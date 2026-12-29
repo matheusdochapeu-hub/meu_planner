@@ -37,7 +37,7 @@
     var prevM = metrics.previousMonth;
 
     var stickersHtml = (state.stickers || []).filter(function (s) { return s.active; }).map(function (s) {
-      return '<span class="sticker-pin" style="left:' + Number(s.x) + '%;top:' + Number(s.y) + '%;">' + esc(s.emoji) + ' ' + esc(s.label) + '</span>';
+      return '<span class="sticker-pin">' + esc(s.emoji) + ' ' + esc(s.label) + '</span>';
     }).join('');
 
     var stickerChips = (state.stickers || []).map(function (s) {
@@ -87,17 +87,17 @@
       '<div class="stack">' +
         '<section class="cover-hero">' +
           coverImg +
-          stickersHtml +
           '<div class="cover-hero-content">' +
             '<span class="cover-greeting">Olá, ' + esc(state.ownerName) + '! · 2027</span>' +
             '<h1>' + esc(state.coverTitle) + '</h1>' +
             '<p>' + esc(state.coverSubtitle) + '</p>' +
             '<div class="row-wrap">' +
-              '<label class="btn btn-sm" style="background:rgba(255,255,255,0.92);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
+              '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
               (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
               '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + p.monthIndex + '">Abrir ' + esc(Cal.MONTHS[p.monthIndex].name) + ' →</button>' +
             '</div>' +
           '</div>' +
+          (stickersHtml ? '<div class="cover-stickers-board">' + stickersHtml + '</div>' : '') +
         '</section>' +
 
         '<section class="card card-soft">' +
