@@ -204,7 +204,7 @@
           '</div>' +
           '<button type="button" class="btn btn-primary" data-action="add-goal">+ Nova Meta</button>' +
         '</div>' +
-        '<div class="grid-2">' + cards + '</div>' +
+        '<div class="stack">' + cards + '</div>' +
       '</div>'
     );
   }
