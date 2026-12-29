@@ -1,0 +1,35 @@
+{
+  "name": "Planner da Scarlet 2027",
+  "short_name": "Planner 2027",
+  "description": "Planner digital 2027 da Scarlet com metas, plano de ação, calendário anual, planejamento mensal, semanal e diário, hábitos e vision board.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "/meu_planner/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#5A0E24",
+  "theme_color": "#5A0E24",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

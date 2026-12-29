@@ -1,0 +1,13 @@
+{
+  "name": "meu-planner-scarlet-2027",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Planner Digital 2027 PWA da Scarlet — metas, plano de ação, calendário anual, planejamento mensal/semanal/diário, hábitos e vision board.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "icons": "node scripts/gerar-icones.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

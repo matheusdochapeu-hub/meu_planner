@@ -1,0 +1,423 @@
+/* Renderizadores de Planejamento Semanal, Rastreador de Hábitos e Carrossel de Mês (Planner Book). */
+(function (root) {
+  'use strict';
+
+  var Sec = root.PlannerSecurity;
+  var Cal = root.PlannerCalendar2027;
+  var Sto = root.PlannerStorage;
+  var Core = root.PlannerViewsCore;
+
+  function esc(v) { return Sec.escapeHtml(v); }
+
+  function renderWeeklyHabitMatrix(state, week) {
+    var habits = state.habits || [];
+    if (!habits.length) {
+      return '<p class="page-subtitle">Cadastre seus hábitos no Rastreador de Hábitos para marcá-los aqui.</p>';
+    }
+    var headCols = week.days.map(function (d) {
+      return '<th>' + esc(Cal.WEEKDAYS_MON[d.weekdayMon]) + '<br><small>' + esc(Cal.formatShortBr(d.iso)) + '</small></th>';
+    }).join('');
+    var rows = habits.map(function (h) {
+      var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
+      var cells = week.days.map(function (d) {
+        var checked = Boolean(logs[d.iso]);
+        return '<td><input class="task-checkbox" type="checkbox" ' + (checked ? 'checked' : '') +
+          ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + esc(d.iso) + '" aria-label="' + esc(h.name + ' em ' + d.iso) + '"></td>';
+      }).join('');
+      return '<tr><td>' + esc(h.name) + '</td>' + cells + '</tr>';
+    }).join('');
+
+    return (
+      '<div class="tracker-scroll">' +
+        '<table class="tracker-table">' +
+          '<thead><tr><th>Hábito</th>' + headCols + '</tr></thead>' +
+          '<tbody>' + rows + '</tbody>' +
+        '</table>' +
+      '</div>'
+    );
+  }
+
+  function renderPlanejamentoSemanal(state, ui) {
+    var weeks = Cal.getYearWeeks2027();
+    var activeId = ui.activeWeekId || Cal.getWeekForDate(ui.selectedDate || Cal.getDefaultPlannerDate()).id;
+    var weekIdx = weeks.findIndex(function (w) { return w.id === activeId; });
+    if (weekIdx < 0) weekIdx = 0;
+    var week = weeks[weekIdx];
+
+    var options = weeks.map(function (w) {
+      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
+    }).join('');
+
+    var tasks = (state.weeklyTasks && state.weeklyTasks[week.id]) || [];
+    var wNote = (state.weeklyNotes && state.weeklyNotes[week.id]) || '';
+
+    var dayCards = week.days.map(function (d) {
+      var list = (state.dailyTasks && state.dailyTasks[d.iso]) || [];
+      return (
+        '<div class="card" style="padding:12px;">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
+            '<strong style="color:var(--bordo);">' + esc(Cal.WEEKDAYS_FULL_MON[d.weekdayMon]) + '</strong>' +
+            '<span class="pill-tag">' + esc(Cal.formatShortBr(d.iso)) + '</span>' +
+          '</div>' +
+          '<div class="task-list">' + Core.renderTaskItems(list, 'daily', d.iso) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="daily" data-key="' + esc(d.iso) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Tarefa do dia..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+          '</form>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Planejamento Semanal</h1>' +
+            '<p class="page-subtitle"><strong>Semana ' + week.weekNumber + ' de 2027</strong> · De ' + esc(Cal.formatBr(week.startIso)) + ' até ' + esc(Cal.formatBr(week.endIso)) + '</p>' +
+          '</div>' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="btn btn-sm" data-action="shift-week" data-delta="-1" ' + (weekIdx === 0 ? 'disabled' : '') + '>◀ Anterior</button>' +
+            '<select class="select" style="width:auto;" data-action="pick-week">' + options + '</select>' +
+            '<button type="button" class="btn btn-sm" data-action="shift-week" data-delta="1" ' + (weekIdx === weeks.length - 1 ? 'disabled' : '') + '>Próxima ▶</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="grid-2">' +
+          '<section class="card">' +
+            '<h3 style="margin-top:0;color:var(--bordo);">Tarefas da Semana ' + week.weekNumber + '</h3>' +
+            '<div class="task-list">' + Core.renderTaskItems(tasks, 'weekly', week.id) + '</div>' +
+            '<form class="add-row" data-action="add-task" data-scope="weekly" data-key="' + esc(week.id) + '">' +
+              '<input class="input" name="text" type="text" placeholder="Nova tarefa semanal..." maxlength="300" required>' +
+              '<button type="submit" class="btn btn-primary">+ Adicionar</button>' +
+            '</form>' +
+          '</section>' +
+          '<section class="card">' +
+            '<h3 style="margin-top:0;color:var(--bordo);">Notas & Foco da Semana</h3>' +
+            '<textarea class="textarea" style="min-height:130px;" placeholder="O que é prioridade máxima nesta semana?" data-action="edit-weekly-note" data-week="' + esc(week.id) + '" maxlength="1500">' + esc(wNote) + '</textarea>' +
+          '</section>' +
+        '</div>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos da Semana</h3>' +
+            '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Gerenciar hábitos</button>' +
+          '</div>' +
+          renderWeeklyHabitMatrix(state, week) +
+        '</section>' +
+
+        '<div class="grid-2">' + dayCards + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderHabitosPage(state) {
+    var habitCards = (state.habits || []).map(function (h) {
+      var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
+      var totalChecked = Object.keys(logs).filter(function (k) { return logs[k]; }).length;
+      return (
+        '<article class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+            '<input class="input" style="flex:1;font-weight:700;" type="text" value="' + esc(h.name) + '" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="name" maxlength="100">' +
+            '<span class="pill-tag">' + totalChecked + ' dias em 2027</span>' +
+            '<button type="button" class="btn btn-sm btn-danger" data-action="delete-habit" data-id="' + esc(h.id) + '">Excluir</button>' +
+          '</div>' +
+          '<div class="grid-4">' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Meta (dias/sem)</label><input class="input" type="number" min="1" max="7" value="' + Number(h.frequency || 7) + '" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="frequency"></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Gatilho</label><input class="input" type="text" value="' + esc(h.trigger || '') + '" placeholder="Quando fazer?" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="trigger" maxlength="120"></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Recompensa</label><input class="input" type="text" value="' + esc(h.reward || '') + '" placeholder="Como celebrar?" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="reward" maxlength="120"></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Mínimo possível</label><input class="input" type="text" value="' + esc(h.minViable || '') + '" placeholder="Em dias difíceis..." data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="minViable" maxlength="120"></div>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    var restCards = (state.restTypes || []).map(function (r) {
+      return (
+        '<div class="task-item">' +
+          '<input class="task-text-input" type="text" value="' + esc(r.name) + '" data-action="edit-rest-type" data-id="' + esc(r.id) + '" maxlength="100">' +
+          '<button type="button" class="btn btn-sm btn-danger" data-action="delete-rest-type" data-id="' + esc(r.id) + '">✕</button>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div><h1 class="page-title">Rastreador de Hábitos & Descansos</h1><p class="page-subtitle">Cadastre e edite seus hábitos e tipos de descanso — sincronizados com os planejamentos mensais e semanais.</p></div>' +
+        '</div>' +
+        '<form class="card card-soft grid-4" data-action="add-habit">' +
+          '<input class="input" name="name" type="text" placeholder="Nome do hábito..." maxlength="100" required>' +
+          '<input class="input" name="trigger" type="text" placeholder="Gatilho (ex.: Após o café)" maxlength="120">' +
+          '<input class="input" name="minViable" type="text" placeholder="Mínimo possível" maxlength="120">' +
+          '<button type="submit" class="btn btn-primary">+ Cadastrar Hábito</button>' +
+        '</form>' +
+        habitCards +
+        '<section class="card">' +
+          '<h3 style="margin-top:0;color:var(--bordo);">Tipos de Descanso (para a tabela mensal)</h3>' +
+          '<div class="task-list">' + restCards + '</div>' +
+          '<form class="add-row" data-action="add-rest-type">' +
+            '<input class="input" name="name" type="text" placeholder="Novo tipo de descanso (ex.: Dia sem redes sociais)..." maxlength="100" required>' +
+            '<button type="submit" class="btn btn-primary">+ Adicionar Descanso</button>' +
+          '</form>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function buildDayChunks(monthInfo, perPage) {
+    var chunks = [];
+    var step = perPage === 2 ? 2 : 3;
+    for (var d = 1; d <= monthInfo.days; d += step) {
+      var list = [];
+      for (var k = d; k < d + step && k <= monthInfo.days; k++) list.push(k);
+      chunks.push(list);
+    }
+    return chunks;
+  }
+
+  function renderMonthOverviewSlide(state, ui, m) {
+    var mc = (state.monthCovers && state.monthCovers[String(m.index)]) || {};
+    var mr = (state.monthReflections && state.monthReflections[String(m.index)]) || {};
+    var metrics = Sto.computePeriodComparison(state, m.index);
+    var cur = metrics.currentMonth;
+    var prev = metrics.previousMonth;
+
+    var coverImg = Sec.isSafeImageDataUrl(mc.imageDataUrl)
+      ? '<img class="month-cover-img" src="' + esc(mc.imageDataUrl) + '" alt="Capa de ' + esc(m.name) + '">'
+      : '';
+
+    // Calendário do mês
+    var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
+    var calCells = [];
+    for (var e = 0; e < firstWk; e++) calCells.push('<div class="cal-day empty"></div>');
+    for (var d = 1; d <= m.days; d++) {
+      var iso = Cal.toIso(2027, m.index, d);
+      var dm = Cal.getDayMeta(iso);
+      var dayTasks = (state.dailyTasks && state.dailyTasks[iso]) || [];
+      var holClass = dm.holidays.length ? (' holiday-' + dm.holidays[0].scope) : '';
+      var badges = [];
+      if (dm.moon) badges.push(dm.moon.icon);
+      if (dm.holidays.length) badges.push('🎉');
+      if (dayTasks.length) badges.push('•' + dayTasks.length);
+      calCells.push(
+        '<button type="button" class="cal-day' + holClass + (ui.selectedDate === iso ? ' selected' : '') + '"' +
+        ' data-action="jump-month-day" data-month="' + m.index + '" data-day="' + d + '" title="' + esc(Cal.formatBr(iso)) + '">' +
+          '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + badges.join(' ') + '</span></div>' +
+          '<div class="season-bar" style="background:' + dm.season.color + ';"></div>' +
+        '</button>'
+      );
+    }
+
+    // Cabeçalho com N dias do mês
+    var dayColsHead = '';
+    for (var dh = 1; dh <= m.days; dh++) dayColsHead += '<th>' + dh + '</th>';
+
+    var habitRows = (state.habits || []).map(function (h) {
+      var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
+      var cells = '';
+      for (var day = 1; day <= m.days; day++) {
+        var diso = Cal.toIso(2027, m.index, day);
+        cells += '<td><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
+          ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + diso + '" aria-label="' + esc(h.name + ' dia ' + day) + '"></td>';
+      }
+      return '<tr><td>' + esc(h.name) + '</td>' + cells + '</tr>';
+    }).join('');
+
+    var restRows = (state.restTypes || []).map(function (r) {
+      var logs = (state.restLogs && state.restLogs[r.id]) || {};
+      var cells = '';
+      for (var day = 1; day <= m.days; day++) {
+        var diso = Cal.toIso(2027, m.index, day);
+        cells += '<td><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
+          ' data-action="toggle-rest-log" data-rest="' + esc(r.id) + '" data-date="' + diso + '" aria-label="' + esc(r.name + ' dia ' + day) + '"></td>';
+      }
+      return '<tr><td>' + esc(r.name) + '</td>' + cells + '</tr>';
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<section class="month-cover-card" style="background:linear-gradient(135deg, ' + m.color + ', #C2185B);">' +
+          coverImg +
+          '<div class="month-cover-inner">' +
+            '<div class="row-wrap" style="justify-content:space-between;">' +
+              '<span class="cover-greeting">' + esc(m.code) + ' · 2027</span>' +
+              '<div class="row-wrap">' +
+                '<label class="btn btn-sm" style="background:rgba(255,255,255,0.92);">📷 Trocar capa do mês<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-month-cover" data-month="' + m.index + '"></label>' +
+                (mc.imageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-month-cover" data-month="' + m.index + '">Remover</button>' : '') +
+              '</div>' +
+            '</div>' +
+            '<h1 style="margin:8px 0 4px;font-family:var(--font-serif);font-size:38px;">' + esc(m.name) + '</h1>' +
+            '<p style="margin:0;opacity:0.95;">' + esc(mc.quote || m.quote) + '</p>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+            '<h3 style="margin:0;color:var(--bordo);">Calendário de ' + esc(m.name) + '</h3>' +
+            '<span class="page-subtitle">Clique em um dia para ir direto ao planejamento diário</span>' +
+          '</div>' +
+          '<div class="cal-grid">' +
+            Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
+            calCells.join('') +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+            '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos (' + m.days + ' dias)</h3>' +
+            '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Editar hábitos</button>' +
+          '</div>' +
+          '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Hábito</th>' + dayColsHead + '</tr></thead><tbody>' + habitRows + '</tbody></table></div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<h3 style="margin:0 0 8px;color:var(--bordo);">Dias de Descanso (' + m.days + ' dias)</h3>' +
+          '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Descanso</th>' + dayColsHead + '</tr></thead><tbody>' + restRows + '</tbody></table></div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<h3 style="margin:0 0 8px;color:var(--bordo);">Resumo & Métricas de ' + esc(m.name) + '</h3>' +
+          '<div class="grid-3">' +
+            '<div class="metric-tile"><small>Feitas vs. Pendentes</small><strong>' + cur.done + ' / ' + cur.totalTasks + '</strong><div class="metric-delta">' + cur.completionPct + '% concluídas' + (prev ? ' (' + (metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prev.monthName) + ')' : '') + '</div></div>' +
+            '<div class="metric-tile"><small>Hábitos no Mês</small><strong>' + cur.habitPct + '%</strong><div class="metric-delta">' + cur.habitChecks + ' marcas feitas</div></div>' +
+            '<div class="metric-tile"><small>Dias de Descanso</small><strong>' + cur.restDays + ' dias</strong><div class="metric-delta">Autocuidado registrado</div></div>' +
+          '</div>' +
+          '<div class="grid-2" style="margin-top:12px;">' +
+            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);">Aprender pelo caminho (o que funcionou / ajustes)</label><textarea class="textarea" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="learned" maxlength="1000">' + esc(mr.learned || '') + '</textarea></div>' +
+            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);">Como foi ' + esc(m.name) + '? (pequenas vitórias)</label><textarea class="textarea" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="highlight" maxlength="400">' + esc(mr.highlight || '') + '</textarea></div>' +
+          '</div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function renderMonthWeeksSlide(state, m) {
+    var weeks = Cal.getMonthWeeks(m.index);
+    var cards = weeks.map(function (w) {
+      var list = (state.weeklyTasks && state.weeklyTasks[w.id]) || [];
+      var note = (state.weeklyNotes && state.weeklyNotes[w.id]) || '';
+      return (
+        '<article class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
+            '<strong style="font-family:var(--font-serif);font-size:22px;color:var(--bordo);">Semana ' + w.weekNumber + '</strong>' +
+            '<span class="pill-tag">' + esc(w.rangeLabel) + '</span>' +
+          '</div>' +
+          '<div class="task-list">' + Core.renderTaskItems(list, 'weekly', w.id) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="weekly" data-key="' + esc(w.id) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Tarefa da semana ' + w.weekNumber + '..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+          '</form>' +
+          '<input class="input" style="margin-top:8px;" type="text" value="' + esc(note) + '" placeholder="Foco / notas da semana..." data-action="edit-weekly-note" data-week="' + esc(w.id) + '" maxlength="1500">' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="card card-soft">' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Semanal de ' + esc(m.name) + '</h2>' +
+          '<p class="page-subtitle">Todas as semanas de ' + esc(m.name) + ' reunidas na mesma página para visão rápida.</p>' +
+        '</div>' +
+        '<div class="grid-2">' + cards + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderMonthDailySlide(state, m, daysSlice) {
+    var colsClass = daysSlice.length <= 2 ? 'grid-2' : 'grid-3';
+    var cards = daysSlice.map(function (dayNum) {
+      var iso = Cal.toIso(2027, m.index, dayNum);
+      var wk = Cal.getWeekdayMon(2027, m.index, dayNum);
+      var dm = Cal.getDayMeta(iso);
+      var list = (state.dailyTasks && state.dailyTasks[iso]) || [];
+      var dn = (state.dailyNotes && state.dailyNotes[iso]) || { goodThing: '', notes: '' };
+      var mood = (state.moods && state.moods[iso]) || '';
+      var moodBtns = Sto.MOOD_OPTIONS.map(function (mo) {
+        return '<button type="button" class="btn btn-sm ' + (mood === mo.id ? 'btn-primary' : '') + '" data-action="set-mood" data-date="' + iso + '" data-mood="' + mo.id + '" title="' + esc(mo.label) + '">' + esc(mo.emoji) + '</button>';
+      }).join('');
+
+      return (
+        '<article class="card stack" style="gap:10px;">' +
+          '<div class="row-wrap" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;">' +
+            '<div>' +
+              '<strong style="font-family:var(--font-serif);font-size:24px;color:var(--bordo);">' + Cal.pad2(dayNum) + ' · ' + esc(Cal.WEEKDAYS_FULL_MON[wk]) + '</strong>' +
+              '<div class="page-subtitle">' + esc(dm.season.icon) + ' ' + esc(dm.season.name) +
+                (dm.moon ? ' · ' + esc(dm.moon.icon) + ' ' + esc(dm.moon.label) : '') +
+                (dm.holidays.length ? ' · 🎉 ' + dm.holidays.map(function (h) { return esc(h.name); }).join(', ') : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="row-wrap">' + moodBtns + '</div>' +
+          '<div class="task-list" style="margin-top:0;">' + Core.renderTaskItems(list, 'daily', iso) + '</div>' +
+          '<form class="add-row" style="margin-top:0;" data-action="add-task" data-scope="daily" data-key="' + iso + '">' +
+            '<input class="input" name="text" type="text" placeholder="Nova tarefa..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+          '</form>' +
+          '<input class="input" type="text" value="' + esc(dn.goodThing || '') + '" placeholder="Coisa boa de hoje..." data-action="edit-daily-note" data-date="' + iso + '" data-field="goodThing" maxlength="500">' +
+          '<textarea class="textarea" style="min-height:60px;" placeholder="Anotações do dia..." data-action="edit-daily-note" data-date="' + iso + '" data-field="notes" maxlength="1500">' + esc(dn.notes || '') + '</textarea>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="card card-soft">' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Diário · ' + esc(m.name) + ' (' + daysSlice[0] + ' a ' + daysSlice[daysSlice.length - 1] + ')</h2>' +
+          '<p class="page-subtitle">Sincronizado automaticamente com a aba Início e Planejamento Semanal.</p>' +
+        '</div>' +
+        '<div class="' + colsClass + '">' + cards + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderMonthBook(state, ui) {
+    var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
+    var m = Cal.MONTHS[mIdx];
+    var chunks = buildDayChunks(m, state.daysPerPage);
+    var totalPages = 2 + chunks.length;
+    var pageIdx = Math.max(0, Math.min(totalPages - 1, Number(ui.monthPage) || 0));
+
+    var pills = [
+      '<button type="button" class="carousel-pill ' + (pageIdx === 0 ? 'active' : '') + '" data-action="set-month-page" data-page="0">1. Mensal</button>',
+      '<button type="button" class="carousel-pill ' + (pageIdx === 1 ? 'active' : '') + '" data-action="set-month-page" data-page="1">2. Semanas</button>'
+    ];
+    chunks.forEach(function (c, i) {
+      var p = i + 2;
+      pills.push('<button type="button" class="carousel-pill ' + (pageIdx === p ? 'active' : '') + '" data-action="set-month-page" data-page="' + p + '">Dias ' + c[0] + '–' + c[c.length - 1] + '</button>');
+    });
+
+    var slideHtml = '';
+    if (pageIdx === 0) slideHtml = renderMonthOverviewSlide(state, ui, m);
+    else if (pageIdx === 1) slideHtml = renderMonthWeeksSlide(state, m);
+    else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 2]);
+
+    var turnClass = ui.turnDir === 'prev' ? ' turn-prev' : '';
+
+    return (
+      '<div class="stack">' +
+        '<div class="carousel-bar">' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="btn btn-sm" data-action="turn-month-page" data-delta="-1" ' + (pageIdx === 0 ? 'disabled' : '') + '>◀ Virar pág.</button>' +
+            '<strong style="font-family:var(--font-serif);font-size:20px;">' + esc(m.name) + ' · Pág. ' + (pageIdx + 1) + '/' + totalPages + '</strong>' +
+            '<button type="button" class="btn btn-sm" data-action="turn-month-page" data-delta="1" ' + (pageIdx === totalPages - 1 ? 'disabled' : '') + '>Virar pág. ▶</button>' +
+          '</div>' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="carousel-pill ' + (state.daysPerPage === 2 ? 'active' : '') + '" data-action="set-days-per-page" data-count="2">2 dias/pág</button>' +
+            '<button type="button" class="carousel-pill ' + (state.daysPerPage === 3 ? 'active' : '') + '" data-action="set-days-per-page" data-count="3">3 dias/pág</button>' +
+          '</div>' +
+          '<div class="carousel-pills" style="width:100%;">' + pills.join('') + '</div>' +
+        '</div>' +
+        '<div class="carousel-stage" id="carouselStage">' +
+          '<div class="carousel-slide' + turnClass + '">' + slideHtml + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  root.PlannerViewsMonth = {
+    buildDayChunks: buildDayChunks,
+    renderPlanejamentoSemanal: renderPlanejamentoSemanal,
+    renderHabitosPage: renderHabitosPage,
+    renderMonthBook: renderMonthBook
+  };
+})(window);

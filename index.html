@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Planner da Scarlet 2027 · Vida Gostosa</title>
+  <meta name="description" content="Planner Digital 2027 PWA da Scarlet — metas, plano de ação, calendário anual, planejamento mensal, semanal e diário, hábitos e vision board.">
+  <meta name="theme-color" content="#5A0E24">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Planner 2027">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-backdrop" id="appBackdrop"></div>
+
+  <header class="mobile-topbar">
+    <button type="button" class="icon-btn" id="mobileMenuBtn" aria-label="Abrir menu de páginas">☰</button>
+    <div class="mobile-title">
+      <span class="brand-dot">✦</span>
+      <span>Planner Scarlet 2027</span>
+    </div>
+    <button type="button" class="pill-btn-sm" id="installAppTopBtn" hidden>Baixar App</button>
+  </header>
+
+  <div class="planner-shell">
+    <!-- Menu Lateral Esquerdo ("Páginas") -->
+    <aside class="sidebar-menu" id="sidebarMenu" aria-label="Menu de Páginas">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <span class="brand-seal">✦</span>
+          <div>
+            <strong>Planner 2027</strong>
+            <small>Edição Scarlet</small>
+          </div>
+        </div>
+        <button type="button" class="icon-btn mobile-only" id="closeMenuBtn" aria-label="Fechar menu">✕</button>
+      </div>
+
+      <div class="sidebar-section-label">Páginas</div>
+      <nav class="menu-list" id="menuList"></nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn-install-sidebar" id="installAppSideBtn" hidden>📲 Instalar no aparelho</button>
+        <button type="button" class="btn-backup-quick" data-action="export-backup">💾 Backup JSON</button>
+      </div>
+    </aside>
+
+    <!-- Folha Central do Planner ("CAPA" / Conteúdo) -->
+    <main class="planner-book" id="plannerBook">
+      <div class="binder-rings" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="book-page-viewport" id="pageViewport" tabindex="-1"></div>
+    </main>
+
+    <!-- Abas Laterais Direitas ("Meses" estilo divisor/sticker) -->
+    <nav class="month-tabs" id="monthTabs" aria-label="Abas dos meses de 2027"></nav>
+  </div>
+
+  <!-- Barra rápida de meses no celular -->
+  <nav class="mobile-months-bar" id="mobileMonthsBar" aria-label="Meses 2027"></nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="js/security.js"></script>
+  <script defer src="js/calendar2027.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/views-core.js"></script>
+  <script defer src="js/views-month.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

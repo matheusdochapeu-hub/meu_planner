@@ -1,0 +1,845 @@
+/* Controlador principal do Planner da Scarlet 2027. */
+(function () {
+  'use strict';
+
+  var Sec = window.PlannerSecurity;
+  var Cal = window.PlannerCalendar2027;
+  var Sto = window.PlannerStorage;
+  var Core = window.PlannerViewsCore;
+  var MonthV = window.PlannerViewsMonth;
+
+  Sec.frameBust();
+
+  var state = Sto.loadState();
+  var ui = {
+    mode: 'tab', // 'tab' | 'month'
+    activeTab: 'inicio',
+    activeMonth: 0,
+    monthPage: 0,
+    turnDir: 'next',
+    selectedDate: Cal.getDefaultPlannerDate(),
+    activeWeekId: Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id,
+    holidayFilter: 'all'
+  };
+
+  var deferredInstallPrompt = null;
+  var touchStartX = null;
+
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  function persist(rerender) {
+    var res = Sto.saveState(state);
+    if (!res.ok) showToast(res.error);
+    if (rerender) render();
+  }
+
+  function getTaskArray(scope, key) {
+    if (scope === 'daily') {
+      if (!Sec.DATE_RE.test(key)) return null;
+      if (!state.dailyTasks[key]) state.dailyTasks[key] = [];
+      return state.dailyTasks[key];
+    }
+    if (scope === 'annual') {
+      if (!state.annualTasks[key]) state.annualTasks[key] = [];
+      return state.annualTasks[key];
+    }
+    if (scope === 'weekly') {
+      if (!state.weeklyTasks[key]) state.weeklyTasks[key] = [];
+      return state.weeklyTasks[key];
+    }
+    if (scope === 'goal-step') {
+      var g = state.goals.find(function (x) { return x.id === key; });
+      return g ? g.steps : null;
+    }
+    if (scope === 'project-task') {
+      var pr = state.projects.find(function (x) { return x.id === key; });
+      return pr ? pr.tasks : null;
+    }
+    if (scope === 'custom') {
+      if (!state.customPages[key]) state.customPages[key] = { notes: '', tasks: [] };
+      return state.customPages[key].tasks;
+    }
+    return null;
+  }
+
+  function renderMenu() {
+    var menuList = document.getElementById('menuList');
+    if (!menuList) return;
+    menuList.innerHTML = (state.menuItems || []).filter(function (m) { return m.visible !== false; }).map(function (item) {
+      var isActive = ui.mode === 'tab' && ui.activeTab === item.id;
+      return (
+        '<button type="button" class="menu-btn ' + (isActive ? 'active' : '') + '" data-action="go-tab" data-tab="' + Sec.escapeHtml(item.id) + '">' +
+          '<span class="menu-btn-icon">' + Sec.escapeHtml(item.icon) + '</span>' +
+          '<span>' + Sec.escapeHtml(item.label) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderMonthTabs() {
+    var homeBtn = '<button type="button" class="month-tab month-tab-home ' + (ui.mode === 'tab' && ui.activeTab === 'inicio' ? 'active' : '') + '" data-action="go-tab" data-tab="inicio" title="Capa / Início">✦</button>';
+    var tabsHtml = homeBtn + Cal.MONTHS.map(function (m) {
+      var isActive = ui.mode === 'month' && ui.activeMonth === m.index;
+      return '<button type="button" class="month-tab ' + (isActive ? 'active' : '') + '" style="background:' + m.color + ';" data-action="open-month" data-month="' + m.index + '">' + m.code + '</button>';
+    }).join('');
+
+    var desktop = document.getElementById('monthTabs');
+    var mobile = document.getElementById('mobileMonthsBar');
+    if (desktop) desktop.innerHTML = tabsHtml;
+    if (mobile) mobile.innerHTML = tabsHtml;
+  }
+
+  function renderViewport() {
+    var vp = document.getElementById('pageViewport');
+    if (!vp) return;
+    if (ui.mode === 'month') {
+      vp.innerHTML = MonthV.renderMonthBook(state, ui);
+      return;
+    }
+    switch (ui.activeTab) {
+      case 'inicio': vp.innerHTML = Core.renderInicio(state, ui); break;
+      case 'metas': vp.innerHTML = Core.renderMetas(state); break;
+      case 'plano': vp.innerHTML = Core.renderPlanoAcao(state); break;
+      case 'calendario': vp.innerHTML = Core.renderCalendarioAnual(state, ui); break;
+      case 'anual': vp.innerHTML = Core.renderPlanejamentoAnual(state); break;
+      case 'semanal': vp.innerHTML = MonthV.renderPlanejamentoSemanal(state, ui); break;
+      case 'habitos': vp.innerHTML = MonthV.renderHabitosPage(state); break;
+      case 'visionboard': vp.innerHTML = Core.renderVisionBoard(state); break;
+      case 'projetos': vp.innerHTML = Core.renderProjetos(state); break;
+      case 'leituras': vp.innerHTML = Core.renderLeituras(state); break;
+      case 'desejos': vp.innerHTML = Core.renderDesejos(state); break;
+      case 'config': vp.innerHTML = Core.renderConfig(state); break;
+      default:
+        var customItem = (state.menuItems || []).find(function (x) { return x.id === ui.activeTab; });
+        vp.innerHTML = customItem ? Core.renderCustomPage(state, customItem) : Core.renderInicio(state, ui);
+    }
+  }
+
+  function render() {
+    renderMenu();
+    renderMonthTabs();
+    renderViewport();
+  }
+
+  function closeDrawer() {
+    document.getElementById('sidebarMenu').classList.remove('open');
+    document.getElementById('appBackdrop').classList.remove('open');
+  }
+
+  function readAndCompressImage(file, maxEdge, cb) {
+    if (!file) return cb(new Error('Nenhum arquivo selecionado.'));
+    if (file.size > Sec.MAX_IMAGE_BYTES) return cb(new Error('Imagem muito grande (máx. 4 MB).'));
+
+    var reader = new FileReader();
+    reader.onload = function () {
+      var buf = new Uint8Array(reader.result);
+      var mime = Sec.validateImageBytes(buf, file.type);
+      if (!mime) return cb(new Error('Arquivo inválido. Use apenas PNG, JPEG, WebP ou GIF válidos.'));
+
+      var blobUrl = URL.createObjectURL(new Blob([buf], { type: mime }));
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(blobUrl);
+        var scale = Math.min(1, (maxEdge || 900) / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        var out = canvas.toDataURL('image/jpeg', 0.82);
+        if (!Sec.isSafeImageDataUrl(out)) return cb(new Error('Falha ao validar imagem processada.'));
+        cb(null, out);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(blobUrl);
+        cb(new Error('Não foi possível ler a imagem.'));
+      };
+      img.src = blobUrl;
+    };
+    reader.onerror = function () { cb(new Error('Erro ao ler arquivo.')); };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function exportBackup() {
+    var payload = Sto.exportBackupPayload(state);
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    var stamp = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(blob);
+    a.download = 'planner-scarlet-2027-backup-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+    showToast('Backup JSON baixado!');
+  }
+
+  // Event delegation para cliques
+  document.addEventListener('click', function (ev) {
+    var target = ev.target.closest('[data-action]');
+    if (!target) return;
+    var action = target.getAttribute('data-action');
+
+    if (action === 'go-tab') {
+      ui.mode = 'tab';
+      ui.activeTab = target.getAttribute('data-tab') || 'inicio';
+      closeDrawer();
+      render();
+      return;
+    }
+
+    if (action === 'open-month') {
+      ui.mode = 'month';
+      ui.activeMonth = Number(target.getAttribute('data-month')) || 0;
+      ui.monthPage = 0;
+      ui.turnDir = 'next';
+      closeDrawer();
+      render();
+      return;
+    }
+
+    if (action === 'set-month-page') {
+      var nextP = Number(target.getAttribute('data-page')) || 0;
+      ui.turnDir = nextP < ui.monthPage ? 'prev' : 'next';
+      ui.monthPage = nextP;
+      render();
+      return;
+    }
+
+    if (action === 'turn-month-page') {
+      var delta = Number(target.getAttribute('data-delta')) || 0;
+      ui.turnDir = delta < 0 ? 'prev' : 'next';
+      ui.monthPage = Math.max(0, ui.monthPage + delta);
+      render();
+      return;
+    }
+
+    if (action === 'set-days-per-page') {
+      state.daysPerPage = Number(target.getAttribute('data-count')) === 2 ? 2 : 3;
+      ui.monthPage = 0;
+      persist(true);
+      return;
+    }
+
+    if (action === 'jump-month-day') {
+      var mIdx = Number(target.getAttribute('data-month')) || 0;
+      var day = Number(target.getAttribute('data-day')) || 1;
+      var step = state.daysPerPage === 2 ? 2 : 3;
+      ui.selectedDate = Cal.toIso(2027, mIdx, day);
+      ui.activeMonth = mIdx;
+      ui.monthPage = 2 + Math.floor((day - 1) / step);
+      ui.turnDir = 'next';
+      render();
+      return;
+    }
+
+    if (action === 'toggle-sticker') {
+      var sid = target.getAttribute('data-id');
+      var st = state.stickers.find(function (s) { return s.id === sid; });
+      if (st) { st.active = !st.active; persist(true); }
+      return;
+    }
+
+    if (action === 'clear-main-cover') {
+      state.coverImageDataUrl = '';
+      persist(true);
+      return;
+    }
+
+    if (action === 'clear-month-cover') {
+      var cm = target.getAttribute('data-month');
+      if (state.monthCovers[cm]) state.monthCovers[cm].imageDataUrl = '';
+      persist(true);
+      return;
+    }
+
+    if (action === 'set-mood') {
+      var mDate = target.getAttribute('data-date');
+      var mVal = target.getAttribute('data-mood');
+      if (Sec.DATE_RE.test(mDate)) {
+        state.moods[mDate] = mVal;
+        persist(true);
+      }
+      return;
+    }
+
+    if (action === 'shift-date') {
+      var dDelta = Number(target.getAttribute('data-delta')) || 0;
+      var parsed = Cal.parseIso(ui.selectedDate) || { year: 2027, monthIndex: 0, day: 1 };
+      var dt = new Date(Date.UTC(parsed.year, parsed.monthIndex, parsed.day + dDelta));
+      var iso = Cal.toIso(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+      if (iso >= '2027-01-01' && iso <= '2027-12-31') {
+        ui.selectedDate = iso;
+        render();
+      }
+      return;
+    }
+
+    if (action === 'delete-task') {
+      var arr = getTaskArray(target.getAttribute('data-scope'), target.getAttribute('data-key'));
+      var tid = target.getAttribute('data-id');
+      if (arr) {
+        var idx = arr.findIndex(function (x) { return x.id === tid; });
+        if (idx >= 0) { arr.splice(idx, 1); persist(true); }
+      }
+      return;
+    }
+
+    if (action === 'add-goal') {
+      var n = state.goals.length + 1;
+      state.goals.push({ id: Sec.makeSafeId('meta'), number: n, title: '', area: 'Pessoal', done: false, steps: [], celebration: '' });
+      persist(true);
+      return;
+    }
+
+    if (action === 'delete-goal') {
+      if (state.goals.length <= 12) return showToast('Mantenha pelo menos 12 espaços de metas.');
+      var gid = target.getAttribute('data-id');
+      state.goals = state.goals.filter(function (g) { return g.id !== gid; });
+      persist(true);
+      return;
+    }
+
+    if (action === 'set-holiday-filter') {
+      ui.holidayFilter = target.getAttribute('data-filter') || 'all';
+      render();
+      return;
+    }
+
+    if (action === 'pick-cal-day') {
+      ui.selectedDate = target.getAttribute('data-date') || '2027-01-01';
+      render();
+      return;
+    }
+
+    if (action === 'shift-week') {
+      var weeks = Cal.getYearWeeks2027();
+      var curIdx = weeks.findIndex(function (w) { return w.id === ui.activeWeekId; });
+      var nxt = Math.max(0, Math.min(weeks.length - 1, curIdx + Number(target.getAttribute('data-delta'))));
+      ui.activeWeekId = weeks[nxt].id;
+      render();
+      return;
+    }
+
+    if (action === 'delete-habit') {
+      var hid = target.getAttribute('data-id');
+      state.habits = state.habits.filter(function (h) { return h.id !== hid; });
+      delete state.habitLogs[hid];
+      persist(true);
+      return;
+    }
+
+    if (action === 'delete-rest-type') {
+      var rid = target.getAttribute('data-id');
+      state.restTypes = state.restTypes.filter(function (r) { return r.id !== rid; });
+      delete state.restLogs[rid];
+      persist(true);
+      return;
+    }
+
+    if (action === 'delete-vb') {
+      var vbid = target.getAttribute('data-id');
+      state.visionBoard = state.visionBoard.filter(function (v) { return v.id !== vbid; });
+      persist(true);
+      return;
+    }
+
+    if (action === 'delete-project') {
+      var pid = target.getAttribute('data-id');
+      state.projects = state.projects.filter(function (p) { return p.id !== pid; });
+      persist(true);
+      return;
+    }
+
+    if (action === 'delete-reading') {
+      var rdid = target.getAttribute('data-id');
+      state.readings = state.readings.filter(function (r) { return r.id !== rdid; });
+      persist(true);
+      return;
+    }
+
+    if (action === 'delete-wish') {
+      var wid = target.getAttribute('data-id');
+      state.wishlist = state.wishlist.filter(function (w) { return w.id !== wid; });
+      persist(true);
+      return;
+    }
+
+    if (action === 'toggle-menu-visible') {
+      var mid = target.getAttribute('data-id');
+      var mi = state.menuItems.find(function (x) { return x.id === mid; });
+      if (mi && !mi.locked) { mi.visible = !mi.visible; persist(true); }
+      return;
+    }
+
+    if (action === 'move-menu') {
+      var mvId = target.getAttribute('data-id');
+      var dir = Number(target.getAttribute('data-dir'));
+      var pos = state.menuItems.findIndex(function (x) { return x.id === mvId; });
+      var to = pos + dir;
+      if (pos >= 0 && to >= 0 && to < state.menuItems.length) {
+        var tmp = state.menuItems[pos];
+        state.menuItems[pos] = state.menuItems[to];
+        state.menuItems[to] = tmp;
+        persist(true);
+      }
+      return;
+    }
+
+    if (action === 'delete-custom-menu') {
+      var cmId = target.getAttribute('data-id');
+      state.menuItems = state.menuItems.filter(function (x) { return !(x.id === cmId && x.custom); });
+      delete state.customPages[cmId];
+      if (ui.activeTab === cmId) ui.activeTab = 'inicio';
+      persist(true);
+      return;
+    }
+
+    if (action === 'export-backup') {
+      exportBackup();
+      return;
+    }
+
+    if (action === 'reset-all') {
+      if (window.confirm('Tem certeza que deseja zerar todo o Planner 2027? Faça um backup antes!') &&
+          window.confirm('Última confirmação: apagar todos os dados locais?')) {
+        state = Sto.createDefaultState();
+        persist(true);
+        showToast('Planner reiniciado.');
+      }
+    }
+  });
+
+  // Event delegation para inputs/checkboxes/selects/files
+  document.addEventListener('change', function (ev) {
+    var target = ev.target.closest('[data-action]');
+    if (!target) return;
+    var action = target.getAttribute('data-action');
+
+    if (action === 'pick-date') {
+      if (Sec.DATE_RE.test(target.value)) {
+        ui.selectedDate = target.value;
+        render();
+      }
+      return;
+    }
+
+    if (action === 'pick-week') {
+      ui.activeWeekId = target.value;
+      render();
+      return;
+    }
+
+    if (action === 'toggle-task') {
+      var arr = getTaskArray(target.getAttribute('data-scope'), target.getAttribute('data-key'));
+      var tid = target.getAttribute('data-id');
+      var item = arr && arr.find(function (x) { return x.id === tid; });
+      if (item) { item.done = Boolean(target.checked); persist(true); }
+      return;
+    }
+
+    if (action === 'toggle-goal-done') {
+      var gid = target.getAttribute('data-id');
+      var g = state.goals.find(function (x) { return x.id === gid; });
+      if (g) { g.done = Boolean(target.checked); persist(true); }
+      return;
+    }
+
+    if (action === 'toggle-habit-log') {
+      var hid = target.getAttribute('data-habit');
+      var diso = target.getAttribute('data-date');
+      if (!Sec.DATE_RE.test(diso) && !/^2026-12-(2[89]|3[01])$/.test(diso)) return;
+      if (!state.habitLogs[hid]) state.habitLogs[hid] = {};
+      if (target.checked) state.habitLogs[hid][diso] = true;
+      else delete state.habitLogs[hid][diso];
+      persist(false);
+      return;
+    }
+
+    if (action === 'toggle-rest-log') {
+      var rid = target.getAttribute('data-rest');
+      var rdate = target.getAttribute('data-date');
+      if (!Sec.DATE_RE.test(rdate)) return;
+      if (!state.restLogs[rid]) state.restLogs[rid] = {};
+      if (target.checked) state.restLogs[rid][rdate] = true;
+      else delete state.restLogs[rid][rdate];
+      persist(false);
+      return;
+    }
+
+    if (action === 'toggle-wish') {
+      var wid = target.getAttribute('data-id');
+      var w = state.wishlist.find(function (x) { return x.id === wid; });
+      if (w) { w.done = Boolean(target.checked); persist(true); }
+      return;
+    }
+
+    if (action === 'edit-goal') {
+      var eg = state.goals.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      var ef = target.getAttribute('data-field');
+      if (eg && (ef === 'area' || ef === 'title' || ef === 'celebration')) {
+        eg[ef] = Sec.cleanText(target.value, 400);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-project') {
+      var pr = state.projects.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      var pf = target.getAttribute('data-field');
+      if (pr && (pf === 'title' || pf === 'status' || pf === 'note')) {
+        pr[pf] = Sec.cleanText(target.value, 800);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-reading') {
+      var rd = state.readings.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      var rf = target.getAttribute('data-field');
+      if (rd && (rf === 'title' || rf === 'author' || rf === 'status' || rf === 'note')) {
+        rd[rf] = Sec.cleanText(target.value, 600);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'upload-main-cover') {
+      var f = target.files && target.files[0];
+      readAndCompressImage(f, 1000, function (err, dataUrl) {
+        if (err) return showToast(err.message);
+        state.coverImageDataUrl = dataUrl;
+        persist(true);
+        showToast('Imagem da capa principal atualizada!');
+      });
+      return;
+    }
+
+    if (action === 'upload-month-cover') {
+      var mIdx = target.getAttribute('data-month');
+      var mf = target.files && target.files[0];
+      readAndCompressImage(mf, 900, function (err, dataUrl) {
+        if (err) return showToast(err.message);
+        if (!state.monthCovers[mIdx]) state.monthCovers[mIdx] = { imageDataUrl: '', quote: '', focus: '' };
+        state.monthCovers[mIdx].imageDataUrl = dataUrl;
+        persist(true);
+        showToast('Capa do mês atualizada!');
+      });
+      return;
+    }
+
+    if (action === 'import-backup') {
+      var bf = target.files && target.files[0];
+      if (!bf) return;
+      if (bf.size > Sec.MAX_BACKUP_BYTES) return showToast('Arquivo maior que 8 MB.');
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          state = Sto.parseBackupJson(String(r.result || ''));
+          persist(true);
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast(err.message || 'Backup inválido.');
+        }
+      };
+      r.readAsText(bf, 'UTF-8');
+    }
+  });
+
+  // Edição ao vivo em campos de texto sem perder foco
+  document.addEventListener('input', function (ev) {
+    var target = ev.target.closest('[data-action]');
+    if (!target) return;
+    var action = target.getAttribute('data-action');
+
+    if (action === 'edit-task') {
+      var arr = getTaskArray(target.getAttribute('data-scope'), target.getAttribute('data-key'));
+      var item = arr && arr.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      if (item) { item.text = Sec.cleanText(target.value, 300); persist(false); }
+      return;
+    }
+
+    if (action === 'edit-daily-note') {
+      var d = target.getAttribute('data-date');
+      var f = target.getAttribute('data-field');
+      if (!Sec.DATE_RE.test(d)) return;
+      if (!state.dailyNotes[d]) state.dailyNotes[d] = { goodThing: '', notes: '' };
+      if (f === 'goodThing' || f === 'notes') {
+        state.dailyNotes[d][f] = Sec.cleanText(target.value, 1500);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-goal') {
+      var g = state.goals.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      var gf = target.getAttribute('data-field');
+      if (g && (gf === 'title' || gf === 'celebration')) {
+        g[gf] = Sec.cleanText(target.value, 400);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-action-plan') {
+      var gid = target.getAttribute('data-id');
+      var af = target.getAttribute('data-field');
+      if (!state.actionPlans[gid]) state.actionPlans[gid] = {};
+      if (['deadline', 'whyItMatters', 'attentionPoints', 'strategiesResources', 'offPlan'].indexOf(af) >= 0) {
+        state.actionPlans[gid][af] = Sec.cleanText(target.value, 1000);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-weekly-note') {
+      var wk = target.getAttribute('data-week');
+      if (Sec.isSafeId(wk)) { state.weeklyNotes[wk] = Sec.cleanText(target.value, 1500); persist(false); }
+      return;
+    }
+
+    if (action === 'edit-habit') {
+      var h = state.habits.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      var hf = target.getAttribute('data-field');
+      if (h && ['name', 'frequency', 'trigger', 'reward', 'minViable'].indexOf(hf) >= 0) {
+        h[hf] = hf === 'frequency' ? Math.max(1, Math.min(7, Number(target.value) || 7)) : Sec.cleanText(target.value, 120);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-rest-type') {
+      var rt = state.restTypes.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      if (rt) { rt.name = Sec.cleanText(target.value, 100); persist(false); }
+      return;
+    }
+
+    if (action === 'edit-month-reflection') {
+      var mIdx = target.getAttribute('data-month');
+      var rf = target.getAttribute('data-field');
+      if (!state.monthReflections[mIdx]) state.monthReflections[mIdx] = {};
+      if (rf === 'learned' || rf === 'highlight') {
+        state.monthReflections[mIdx][rf] = Sec.cleanText(target.value, 1000);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-project' || action === 'edit-reading' || action === 'edit-wish') {
+      var col = action === 'edit-project' ? state.projects : (action === 'edit-reading' ? state.readings : state.wishlist);
+      var obj = col.find(function (x) { return x.id === target.getAttribute('data-id'); });
+      var fld = target.getAttribute('data-field');
+      if (obj && fld && fld !== '__proto__' && fld !== 'constructor') {
+        obj[fld] = Sec.cleanText(target.value, 800);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-custom-notes') {
+      var cid = target.getAttribute('data-id');
+      if (!state.customPages[cid]) state.customPages[cid] = { notes: '', tasks: [] };
+      state.customPages[cid].notes = Sec.cleanText(target.value, 4000);
+      persist(false);
+      return;
+    }
+
+    if (action === 'edit-profile') {
+      var pf = target.getAttribute('data-field');
+      if (pf === 'ownerName' || pf === 'coverTitle' || pf === 'coverSubtitle') {
+        state[pf] = Sec.cleanText(target.value, 140);
+        persist(false);
+      }
+    }
+  });
+
+  // Submissão de formulários
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target.closest('[data-action]');
+    if (!form) return;
+    ev.preventDefault();
+    var action = form.getAttribute('data-action');
+
+    if (action === 'add-task') {
+      var arr = getTaskArray(form.getAttribute('data-scope'), form.getAttribute('data-key'));
+      var txt = Sec.cleanText(form.elements.text && form.elements.text.value, 300);
+      if (arr && txt) {
+        arr.push({ id: Sec.makeSafeId('t'), text: txt, done: false });
+        persist(true);
+      }
+      return;
+    }
+
+    if (action === 'add-habit') {
+      var hname = Sec.cleanText(form.elements.name && form.elements.name.value, 100);
+      if (!hname) return;
+      state.habits.push({
+        id: Sec.makeSafeId('hab'),
+        name: hname,
+        frequency: 7,
+        trigger: Sec.cleanText(form.elements.trigger && form.elements.trigger.value, 120),
+        reward: '',
+        minViable: Sec.cleanText(form.elements.minViable && form.elements.minViable.value, 120)
+      });
+      persist(true);
+      return;
+    }
+
+    if (action === 'add-rest-type') {
+      var rname = Sec.cleanText(form.elements.name && form.elements.name.value, 100);
+      if (!rname) return;
+      state.restTypes.push({ id: Sec.makeSafeId('rest'), name: rname });
+      persist(true);
+      return;
+    }
+
+    if (action === 'add-vb') {
+      var vtitle = Sec.cleanText(form.elements.title && form.elements.title.value, 120);
+      var vcat = Sec.cleanText(form.elements.category && form.elements.category.value, 40) || 'Sonhos';
+      var vnote = Sec.cleanText(form.elements.note && form.elements.note.value, 400);
+      var vfile = form.elements.image && form.elements.image.files && form.elements.image.files[0];
+      if (!vtitle) return;
+      if (vfile) {
+        readAndCompressImage(vfile, 800, function (err, dataUrl) {
+          if (err) return showToast(err.message);
+          state.visionBoard.push({ id: Sec.makeSafeId('vb'), title: vtitle, category: vcat, note: vnote, imageDataUrl: dataUrl });
+          persist(true);
+        });
+      } else {
+        state.visionBoard.push({ id: Sec.makeSafeId('vb'), title: vtitle, category: vcat, note: vnote, imageDataUrl: '' });
+        persist(true);
+      }
+      return;
+    }
+
+    if (action === 'add-project') {
+      var pt = Sec.cleanText(form.elements.title && form.elements.title.value, 140);
+      if (!pt) return;
+      state.projects.push({ id: Sec.makeSafeId('proj'), title: pt, status: 'Planejando', note: '', tasks: [] });
+      persist(true);
+      return;
+    }
+
+    if (action === 'add-reading') {
+      var rt = Sec.cleanText(form.elements.title && form.elements.title.value, 160);
+      if (!rt) return;
+      state.readings.push({
+        id: Sec.makeSafeId('read'),
+        title: rt,
+        author: Sec.cleanText(form.elements.author && form.elements.author.value, 100),
+        status: 'Quero ler',
+        note: ''
+      });
+      persist(true);
+      return;
+    }
+
+    if (action === 'add-wish') {
+      var wt = Sec.cleanText(form.elements.title && form.elements.title.value, 160);
+      if (!wt) return;
+      state.wishlist.push({
+        id: Sec.makeSafeId('wish'),
+        title: wt,
+        category: Sec.cleanText(form.elements.category && form.elements.category.value, 40) || 'Mimo',
+        priority: 'Média',
+        note: '',
+        done: false
+      });
+      persist(true);
+      return;
+    }
+
+    if (action === 'add-custom-menu') {
+      var label = Sec.cleanText(form.elements.label && form.elements.label.value, 40);
+      var icon = Sec.cleanText(form.elements.icon && form.elements.icon.value, 8) || '🌷';
+      if (!label) return;
+      var cid = Sec.makeSafeId('tab');
+      state.menuItems.splice(Math.max(1, state.menuItems.length - 1), 0, {
+        id: cid, label: label, icon: icon, visible: true, locked: false, custom: true
+      });
+      state.customPages[cid] = { notes: '', tasks: [] };
+      persist(true);
+      showToast('Aba "' + label + '" adicionada ao menu!');
+    }
+  });
+
+  // Swipe touch para efeito carrossel nos meses
+  document.addEventListener('touchstart', function (ev) {
+    if (ui.mode === 'month' && ev.touches.length === 1) touchStartX = ev.touches[0].clientX;
+  }, { passive: true });
+
+  document.addEventListener('touchend', function (ev) {
+    if (ui.mode !== 'month' || touchStartX === null || ev.changedTouches.length !== 1) {
+      touchStartX = null;
+      return;
+    }
+    var dx = ev.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(dx) < 60) return;
+    var m = Cal.MONTHS[ui.activeMonth];
+    var total = 2 + MonthV.buildDayChunks(m, state.daysPerPage).length;
+    if (dx < 0 && ui.monthPage < total - 1) {
+      ui.turnDir = 'next';
+      ui.monthPage++;
+      render();
+    } else if (dx > 0 && ui.monthPage > 0) {
+      ui.turnDir = 'prev';
+      ui.monthPage--;
+      render();
+    }
+  }, { passive: true });
+
+  // Drawer mobile e instalação PWA
+  document.getElementById('mobileMenuBtn').addEventListener('click', function () {
+    document.getElementById('sidebarMenu').classList.add('open');
+    document.getElementById('appBackdrop').classList.add('open');
+  });
+  document.getElementById('closeMenuBtn').addEventListener('click', closeDrawer);
+  document.getElementById('appBackdrop').addEventListener('click', closeDrawer);
+
+  function triggerInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.finally(function () {
+        deferredInstallPrompt = null;
+        document.getElementById('installAppTopBtn').hidden = true;
+        document.getElementById('installAppSideBtn').hidden = true;
+      });
+    } else {
+      showToast('No celular: toque em Compartilhar / Menu (⋮) → "Adicionar à tela inicial".');
+    }
+  }
+
+  var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  if (!isStandalone) {
+    document.getElementById('installAppTopBtn').hidden = false;
+    document.getElementById('installAppSideBtn').hidden = false;
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('installAppTopBtn').hidden = false;
+    document.getElementById('installAppSideBtn').hidden = false;
+  });
+
+  document.getElementById('installAppTopBtn').addEventListener('click', triggerInstall);
+  document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js?v=planner-v1').catch(function () {});
+  }
+
+  render();
+})();

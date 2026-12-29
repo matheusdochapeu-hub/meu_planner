@@ -1,0 +1,646 @@
+/* Renderizadores das páginas principais do menu esquerdo (exceto Mês/Semanal/Hábitos em views-month.js). */
+(function (root) {
+  'use strict';
+
+  var Sec = root.PlannerSecurity;
+  var Cal = root.PlannerCalendar2027;
+  var Sto = root.PlannerStorage;
+
+  function esc(v) { return Sec.escapeHtml(v); }
+
+  function renderTaskItems(tasks, scope, key) {
+    if (!tasks || tasks.length === 0) {
+      return '<p class="page-subtitle">Nenhum item por enquanto — adicione abaixo.</p>';
+    }
+    return tasks.map(function (t) {
+      return (
+        '<div class="task-item ' + (t.done ? 'done' : '') + '">' +
+          '<input class="task-checkbox" type="checkbox" ' + (t.done ? 'checked' : '') +
+            ' data-action="toggle-task" data-scope="' + esc(scope) + '" data-key="' + esc(key) + '" data-id="' + esc(t.id) + '" aria-label="Marcar tarefa">' +
+          '<input class="task-text-input" type="text" value="' + esc(t.text) + '"' +
+            ' data-action="edit-task" data-scope="' + esc(scope) + '" data-key="' + esc(key) + '" data-id="' + esc(t.id) + '" maxlength="300">' +
+          '<button type="button" class="btn btn-sm btn-danger" data-action="delete-task" data-scope="' + esc(scope) + '" data-key="' + esc(key) + '" data-id="' + esc(t.id) + '" aria-label="Excluir tarefa">✕</button>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderInicio(state, ui) {
+    var dateIso = ui.selectedDate || Cal.getDefaultPlannerDate();
+    var p = Cal.parseIso(dateIso) || { year: 2027, monthIndex: 0, day: 1 };
+    var meta = Cal.getDayMeta(dateIso);
+    var currentMood = (state.moods && state.moods[dateIso]) || '';
+    var dayTasks = (state.dailyTasks && state.dailyTasks[dateIso]) || [];
+    var dayNote = (state.dailyNotes && state.dailyNotes[dateIso]) || { goodThing: '', notes: '' };
+    var metrics = Sto.computePeriodComparison(state, p.monthIndex);
+    var curM = metrics.currentMonth;
+    var prevM = metrics.previousMonth;
+
+    var stickersHtml = (state.stickers || []).filter(function (s) { return s.active; }).map(function (s) {
+      return '<span class="sticker-pin" style="left:' + Number(s.x) + '%;top:' + Number(s.y) + '%;">' + esc(s.emoji) + ' ' + esc(s.label) + '</span>';
+    }).join('');
+
+    var stickerChips = (state.stickers || []).map(function (s) {
+      return '<button type="button" class="sticker-chip ' + (s.active ? 'active' : '') + '" data-action="toggle-sticker" data-id="' + esc(s.id) + '">' + esc(s.emoji) + ' ' + esc(s.label) + '</button>';
+    }).join('');
+
+    var moodButtons = Sto.MOOD_OPTIONS.map(function (m) {
+      return (
+        '<button type="button" class="mood-btn ' + (currentMood === m.id ? 'selected' : '') + '"' +
+        ' data-action="set-mood" data-date="' + esc(dateIso) + '" data-mood="' + esc(m.id) + '">' +
+          '<span class="mood-emoji">' + esc(m.emoji) + '</span>' +
+          '<span>' + esc(m.label) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    var deltaTaskTxt = prevM
+      ? ((metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prevM.monthName))
+      : 'Primeiro mês do ano';
+    var deltaHabitTxt = prevM
+      ? ((metrics.deltaHabitPct >= 0 ? '+' : '') + metrics.deltaHabitPct + '% vs ' + esc(prevM.monthName))
+      : 'Base inicial de 2027';
+
+    var coverImg = Sec.isSafeImageDataUrl(state.coverImageDataUrl)
+      ? '<img class="cover-hero-bg" src="' + esc(state.coverImageDataUrl) + '" alt="Capa do planner">'
+      : '';
+
+    var dayMetaBadges = [
+      '<span class="pill-tag">' + esc(meta.season.icon) + ' ' + esc(meta.season.name) + '</span>'
+    ];
+    if (meta.moon) dayMetaBadges.push('<span class="pill-tag">' + esc(meta.moon.icon) + ' ' + esc(meta.moon.label) + '</span>');
+    meta.holidays.forEach(function (h) {
+      dayMetaBadges.push('<span class="pill-tag">🎉 ' + esc(h.name) + '</span>');
+    });
+
+    var monthBars = metrics.year.byMonth.map(function (m) {
+      return (
+        '<div style="display:flex;align-items:center;gap:8px;font-size:12px;">' +
+          '<span style="width:34px;font-weight:700;color:var(--bordo);">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
+          '<div class="progress-bar" style="flex:1;margin:0;"><span style="width:' + m.completionPct + '%"></span></div>' +
+          '<span style="width:68px;text-align:right;color:var(--ink-soft);">' + m.done + '/' + m.totalTasks + ' (' + m.completionPct + '%)</span>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<section class="cover-hero">' +
+          coverImg +
+          stickersHtml +
+          '<div class="cover-hero-content">' +
+            '<span class="cover-greeting">Olá, ' + esc(state.ownerName) + '! · 2027</span>' +
+            '<h1>' + esc(state.coverTitle) + '</h1>' +
+            '<p>' + esc(state.coverSubtitle) + '</p>' +
+            '<div class="row-wrap">' +
+              '<label class="btn btn-sm" style="background:rgba(255,255,255,0.92);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
+              (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
+              '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + p.monthIndex + '">Abrir ' + esc(Cal.MONTHS[p.monthIndex].name) + ' →</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card card-soft">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<strong>✨ Stickers da Capa</strong>' +
+            '<span class="page-subtitle">Ative ou desative os adesivos da sua capa</span>' +
+          '</div>' +
+          '<div class="sticker-tray">' + stickerChips + '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<div>' +
+              '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Como está seu humor hoje?</h2>' +
+              '<p class="page-subtitle">Dia selecionado: <strong>' + esc(Cal.formatBr(dateIso)) + '</strong></p>' +
+            '</div>' +
+            '<div class="row-wrap">' +
+              '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="-1">◀ Ontem</button>' +
+              '<input type="date" class="input" style="width:auto;" min="2027-01-01" max="2027-12-31" value="' + esc(dateIso) + '" data-action="pick-date">' +
+              '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="1">Amanhã ▶</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="row-wrap" style="margin-bottom:10px;">' + dayMetaBadges.join('') + '</div>' +
+          '<div class="mood-grid">' + moodButtons + '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<div>' +
+              '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Tarefas do Dia</h2>' +
+              '<p class="page-subtitle">Edite, marque ou adicione tarefas para qualquer dia do ano</p>' +
+            '</div>' +
+            '<span class="pill-tag">' + dayTasks.filter(function (t) { return t.done; }).length + '/' + dayTasks.length + ' concluídas</span>' +
+          '</div>' +
+          '<div class="task-list">' + renderTaskItems(dayTasks, 'daily', dateIso) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="daily" data-key="' + esc(dateIso) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Nova tarefa para ' + esc(Cal.formatShortBr(dateIso)) + '..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-primary">+ Adicionar</button>' +
+          '</form>' +
+          '<div style="margin-top:12px;">' +
+            '<label style="font-size:12px;font-weight:700;color:var(--vinho);display:block;margin-bottom:4px;">Coisa boa de hoje / Nota do dia</label>' +
+            '<input class="input" type="text" value="' + esc(dayNote.goodThing) + '" placeholder="Uma pequena vitória ou momento gostoso de hoje..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="goodThing" maxlength="500">' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<h2 style="margin:0 0 4px;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Métricas & Evolução (' + esc(curM.monthName) + ' e Ano 2027)</h2>' +
+          '<p class="page-subtitle">O que foi feito, o que ficou pendente e a evolução comparada com os períodos anteriores.</p>' +
+          '<div class="grid-4" style="margin-top:12px;">' +
+            '<div class="metric-tile"><small>Tarefas em ' + esc(curM.monthName) + '</small><strong>' + curM.done + ' / ' + curM.totalTasks + '</strong><div class="metric-delta ' + (metrics.deltaCompletionPct >= 0 ? 'up' : 'down') + '">' + curM.completionPct + '% feitas · ' + deltaTaskTxt + '</div></div>' +
+            '<div class="metric-tile"><small>Consistência de Hábitos</small><strong>' + curM.habitPct + '%</strong><div class="metric-delta ' + (metrics.deltaHabitPct >= 0 ? 'up' : 'down') + '">' + curM.habitChecks + ' marcas · ' + deltaHabitTxt + '</div></div>' +
+            '<div class="metric-tile"><small>Descansos em ' + esc(curM.monthName) + '</small><strong>' + curM.restDays + ' dias</strong><div class="metric-delta up">Equilíbrio e pausa</div></div>' +
+            '<div class="metric-tile"><small>Total Anual 2027</small><strong>' + metrics.year.done + ' feitas</strong><div class="metric-delta">' + metrics.year.pending + ' pendentes · ' + metrics.year.doneGoals + '/' + metrics.year.activeGoals + ' metas</div></div>' +
+          '</div>' +
+          '<div class="card card-soft" style="margin-top:14px;">' +
+            '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês (2027)</strong>' +
+            '<div class="stack" style="gap:6px;">' + monthBars + '</div>' +
+          '</div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function renderMetas(state) {
+    var areas = ['Pessoal', 'Profissional', 'Relacionamentos', 'Qualidade de Vida'];
+    var cards = (state.goals || []).map(function (g, idx) {
+      var stepsHtml = renderTaskItems(g.steps, 'goal-step', g.id);
+      var opts = areas.map(function (a) {
+        return '<option value="' + esc(a) + '" ' + (g.area === a ? 'selected' : '') + '>' + esc(a) + '</option>';
+      }).join('');
+      return (
+        '<article class="card goal-card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<div class="row-wrap" style="flex:1;">' +
+              '<span class="goal-num">' + (idx + 1) + '</span>' +
+              '<input class="task-checkbox" type="checkbox" ' + (g.done ? 'checked' : '') + ' data-action="toggle-goal-done" data-id="' + esc(g.id) + '" title="Meta concluída">' +
+              '<input class="input" style="flex:1;min-width:180px;font-weight:600;" type="text" value="' + esc(g.title) + '" placeholder="Escreva sua meta #' + (idx + 1) + '..." data-action="edit-goal" data-id="' + esc(g.id) + '" data-field="title" maxlength="200">' +
+            '</div>' +
+            '<div class="row-wrap">' +
+              '<select class="select" style="width:auto;" data-action="edit-goal" data-id="' + esc(g.id) + '" data-field="area">' + opts + '</select>' +
+              (state.goals.length > 12 ? '<button type="button" class="btn btn-sm btn-danger" data-action="delete-goal" data-id="' + esc(g.id) + '">Excluir</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<label style="font-size:12px;font-weight:700;color:var(--vinho);">Passo a passo para alcançar (tópicos)</label>' +
+          '<div class="task-list">' + stepsHtml + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="goal-step" data-key="' + esc(g.id) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Adicionar passo..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm">+ Passo</button>' +
+          '</form>' +
+          '<div style="margin-top:12px;">' +
+            '<label style="font-size:12px;font-weight:700;color:var(--magenta);">🎉 Como vou comemorar quando alcançar?</label>' +
+            '<input class="input" style="margin-top:4px;" type="text" value="' + esc(g.celebration) + '" placeholder="Ex.: Jantar especial, viagem, um mimo..." data-action="edit-goal" data-id="' + esc(g.id) + '" data-field="celebration" maxlength="400">' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Metas 2027</h1>' +
+            '<p class="page-subtitle">12+ espaços para suas prioridades, passo a passo em caixas de seleção e celebrações. Sincroniza automaticamente com o Plano de Ação.</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary" data-action="add-goal">+ Nova Meta</button>' +
+        '</div>' +
+        '<div class="grid-2">' + cards + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderPlanoAcao(state) {
+    var cards = (state.goals || []).map(function (g, idx) {
+      var ap = (state.actionPlans && state.actionPlans[g.id]) || {};
+      var titleDisplay = g.title && g.title.trim() ? g.title : '(Meta #' + (idx + 1) + ' ainda sem título em Metas 2027)';
+      return (
+        '<article class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<div class="row-wrap">' +
+              '<span class="goal-num">' + (idx + 1) + '</span>' +
+              '<div>' +
+                '<strong style="font-size:16px;color:var(--bordo);">' + esc(titleDisplay) + '</strong>' +
+                '<div class="page-subtitle">Área: ' + esc(g.area || 'Pessoal') + (g.done ? ' · ✅ Concluída' : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="metas">Editar em Metas</button>' +
+          '</div>' +
+          '<div class="action-boxes">' +
+            '<div class="action-box"><label>Prazo</label><input class="input" type="text" value="' + esc(ap.deadline || '') + '" placeholder="Ex.: Março/2027 ou 30/06/2027" data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="deadline" maxlength="80"></div>' +
+            '<div class="action-box"><label>Por que essa meta importa pra você?</label><textarea class="textarea" placeholder="O propósito real por trás dessa meta..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="whyItMatters" maxlength="1000">' + esc(ap.whyItMatters || '') + '</textarea></div>' +
+            '<div class="action-box"><label>Pontos de atenção</label><textarea class="textarea" placeholder="Obstáculos, armadilhas ou cuidados..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="attentionPoints" maxlength="1000">' + esc(ap.attentionPoints || '') + '</textarea></div>' +
+            '<div class="action-box"><label>Estratégias & recursos úteis</label><textarea class="textarea" placeholder="Pessoas, ferramentas, cursos, rotinas..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="strategiesResources" maxlength="1000">' + esc(ap.strategiesResources || '') + '</textarea></div>' +
+            '<div class="action-box full"><label>O que fugiu do plano?</label><textarea class="textarea" placeholder="Imprevistos e ajustes aprendidos no caminho..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="offPlan" maxlength="1000">' + esc(ap.offPlan || '') + '</textarea></div>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Plano de Ação 2027</h1>' +
+            '<p class="page-subtitle">Cada card puxa automaticamente o nome da sua meta cadastrada em Metas 2027.</p>' +
+          '</div>' +
+        '</div>' +
+        cards +
+      '</div>'
+    );
+  }
+
+  function renderCalendarioAnual(state, ui) {
+    var filter = ui.holidayFilter || 'all';
+    var sel = ui.selectedDate || '2027-01-01';
+    var selMeta = Cal.getDayMeta(sel);
+    var selTasks = (state.dailyTasks && state.dailyTasks[sel]) || [];
+
+    var seasonBadges = Object.keys(Cal.SEASONS_INFO).map(function (k) {
+      var s = Cal.SEASONS_INFO[k];
+      return '<div class="season-badge" title="' + esc(s.desc) + '"><span style="width:12px;height:12px;border-radius:4px;background:' + s.color + ';display:inline-block;"></span>' + esc(s.icon) + ' <strong>' + esc(s.name) + '</strong> <small style="color:var(--ink-soft);">' + esc(s.desc) + '</small></div>';
+    }).join('');
+
+    var filterOpts = [
+      ['all', 'Todos os feriados'],
+      ['nacional', 'Nacionais'],
+      ['sp', 'São Paulo (Capital / SP)'],
+      ['ribeirao', 'Ribeirão Preto'],
+      ['saocarlos', 'São Carlos']
+    ].map(function (pair) {
+      return '<button type="button" class="btn btn-sm ' + (filter === pair[0] ? 'btn-primary' : '') + '" data-action="set-holiday-filter" data-filter="' + pair[0] + '">' + pair[1] + '</button>';
+    }).join('');
+
+    var monthsGrid = Cal.MONTHS.map(function (m) {
+      var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
+      var cells = [];
+      for (var e = 0; e < firstWk; e++) cells.push('<div class="cal-day empty"></div>');
+      for (var d = 1; d <= m.days; d++) {
+        var iso = Cal.toIso(2027, m.index, d);
+        var dm = Cal.getDayMeta(iso);
+        var shownHolidays = dm.holidays.filter(function (h) { return filter === 'all' || h.scope === filter; });
+        var holClass = shownHolidays.length ? (' holiday-' + shownHolidays[0].scope) : '';
+        var icons = [];
+        if (dm.moon) icons.push(dm.moon.icon);
+        if (dm.seasonStart) icons.push(dm.season.icon);
+        if (shownHolidays.length) icons.push('🎉');
+        var tip = [Cal.formatBr(iso), dm.season.name];
+        if (dm.moon) tip.push(dm.moon.label);
+        shownHolidays.forEach(function (h) { tip.push(h.name + ' (' + h.desc + ')'); });
+
+        cells.push(
+          '<button type="button" class="cal-day' + holClass + (sel === iso ? ' selected' : '') + '" data-action="pick-cal-day" data-date="' + iso + '" title="' + esc(tip.join(' · ')) + '">' +
+            '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + icons.join('') + '</span></div>' +
+            '<div class="season-bar" style="background:' + dm.season.color + ';"></div>' +
+          '</button>'
+        );
+      }
+
+      var monthHolidays = [];
+      for (var hd = 1; hd <= m.days; hd++) {
+        var hiso = Cal.toIso(2027, m.index, hd);
+        var hlist = (Cal.HOLIDAYS_2027[hiso] || []).filter(function (h) { return filter === 'all' || h.scope === filter; });
+        hlist.forEach(function (h) { monthHolidays.push(Cal.pad2(hd) + '/' + Cal.pad2(m.index + 1) + ' ' + h.name); });
+      }
+
+      return (
+        '<article class="card" style="padding:12px;">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+            '<strong style="font-family:var(--font-serif);font-size:21px;color:' + m.color + ';">' + esc(m.name) + '</strong>' +
+            '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>' +
+          '</div>' +
+          '<div class="cal-grid">' +
+            Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
+            cells.join('') +
+          '</div>' +
+          (monthHolidays.length ? '<div style="margin-top:8px;font-size:11.5px;color:var(--ink-soft);">🎉 ' + esc(monthHolidays.join(' · ')) + '</div>' : '') +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Calendário Anual 2027</h1>' +
+            '<p class="page-subtitle">Feriados de Ribeirão Preto, São Carlos, São Paulo (Capital/Estado) e Nacionais, Fases da Lua e Estações do Ano.</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<section class="card card-soft stack" style="gap:10px;">' +
+          '<div class="row-wrap">' + filterOpts + '</div>' +
+          '<div class="season-legend">' + seasonBadges + '</div>' +
+          '<div class="row-wrap" style="font-size:12px;color:var(--ink-soft);">' +
+            '<span>🌑 Lua Nova</span><span>🌓 Lua Crescente</span><span>🌕 Lua Cheia</span><span>🌗 Lua Minguante</span>' +
+            '<span>·</span>' +
+            '<span class="pill-tag" style="background:#FCE4EC;">Nacional</span>' +
+            '<span class="pill-tag" style="background:#F4E7FA;">São Paulo</span>' +
+            '<span class="pill-tag" style="background:#FFF0E0;">Ribeirão Preto</span>' +
+            '<span class="pill-tag" style="background:#E5F5EE;">São Carlos</span>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<div>' +
+              '<strong>Dia selecionado: ' + esc(Cal.formatBr(sel)) + '</strong>' +
+              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) +
+                (selMeta.moon ? (' · ' + esc(selMeta.moon.icon) + ' ' + esc(selMeta.moon.label)) : '') +
+                (selMeta.holidays.length ? (' · 🎉 ' + selMeta.holidays.map(function (h) { return esc(h.name + ' — ' + h.desc); }).join('; ')) : '') +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="go-tab" data-tab="inicio">Editar tarefas deste dia (' + selTasks.length + ')</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<div class="grid-2">' + monthsGrid + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderPlanejamentoAnual(state) {
+    var cards = Cal.MONTHS.map(function (m) {
+      var list = (state.annualTasks && state.annualTasks[String(m.index)]) || [];
+      return (
+        '<article class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<strong style="font-family:var(--font-serif);font-size:22px;color:' + m.color + ';">' + esc(m.name) + '</strong>' +
+            '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir →</button>' +
+          '</div>' +
+          '<div class="task-list">' + renderTaskItems(list, 'annual', String(m.index)) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="annual" data-key="' + m.index + '">' +
+            '<input class="input" name="text" type="text" placeholder="Objetivo de ' + esc(m.name) + '..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+          '</form>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Planejamento Anual 2027</h1>' +
+            '<p class="page-subtitle">Visão dos 12 meses com caixas de seleção para marcos, viagens, projetos e compromissos.</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid-3">' + cards + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderVisionBoard(state) {
+    var cards = (state.visionBoard || []).map(function (v) {
+      var img = Sec.isSafeImageDataUrl(v.imageDataUrl) ? '<img src="' + esc(v.imageDataUrl) + '" alt="' + esc(v.title) + '">' : '';
+      return (
+        '<article class="card vb-card">' +
+          img +
+          '<div class="vb-card-body">' +
+            '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
+              '<span class="pill-tag">' + esc(v.category || 'Sonhos') + '</span>' +
+              '<button type="button" class="btn btn-sm btn-danger" data-action="delete-vb" data-id="' + esc(v.id) + '">✕</button>' +
+            '</div>' +
+            '<strong>' + esc(v.title) + '</strong>' +
+            (v.note ? '<p class="page-subtitle">' + esc(v.note) + '</p>' : '') +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Vision Board 2027</h1>' +
+            '<p class="page-subtitle">Cole imagens, sonhos e afirmações da vida que você está criando.</p>' +
+          '</div>' +
+        '</div>' +
+        '<form class="card card-soft stack" data-action="add-vb">' +
+          '<div class="grid-3">' +
+            '<input class="input" name="title" type="text" placeholder="Título / Desejo..." maxlength="120" required>' +
+            '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Viagens, Casa, Carreira)" maxlength="40">' +
+            '<input class="input" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">' +
+          '</div>' +
+          '<div class="add-row" style="margin-top:0;">' +
+            '<input class="input" name="note" type="text" placeholder="Frase ou detalhe do sonho..." maxlength="400">' +
+            '<button type="submit" class="btn btn-primary">+ Adicionar ao Vision Board</button>' +
+          '</div>' +
+        '</form>' +
+        (cards ? '<div class="vb-grid">' + cards + '</div>' : '<div class="card"><p class="page-subtitle">Seu Vision Board está aberto para receber suas primeiras imagens e intenções!</p></div>') +
+      '</div>'
+    );
+  }
+
+  function renderProjetos(state) {
+    var list = (state.projects || []).map(function (pr) {
+      var statuses = ['Planejando', 'Em andamento', 'Pausado', 'Concluído'];
+      var opts = statuses.map(function (s) {
+        return '<option value="' + esc(s) + '" ' + (pr.status === s ? 'selected' : '') + '>' + esc(s) + '</option>';
+      }).join('');
+      return (
+        '<article class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<input class="input" style="flex:1;min-width:180px;font-weight:700;" type="text" value="' + esc(pr.title) + '" data-action="edit-project" data-id="' + esc(pr.id) + '" data-field="title" maxlength="140">' +
+            '<select class="select" style="width:auto;" data-action="edit-project" data-id="' + esc(pr.id) + '" data-field="status">' + opts + '</select>' +
+            '<button type="button" class="btn btn-sm btn-danger" data-action="delete-project" data-id="' + esc(pr.id) + '">Excluir</button>' +
+          '</div>' +
+          '<textarea class="textarea" style="margin-top:8px;" placeholder="Notas do projeto..." data-action="edit-project" data-id="' + esc(pr.id) + '" data-field="note" maxlength="800">' + esc(pr.note || '') + '</textarea>' +
+          '<div class="task-list">' + renderTaskItems(pr.tasks, 'project-task', pr.id) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="project-task" data-key="' + esc(pr.id) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Nova etapa do projeto..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm">+ Etapa</button>' +
+          '</form>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div><h1 class="page-title">Projetos</h1><p class="page-subtitle">Espaço aberto para cadastrar e acompanhar seus projetos pessoais e profissionais.</p></div>' +
+        '</div>' +
+        '<form class="card card-soft add-row" style="margin-top:0;" data-action="add-project">' +
+          '<input class="input" name="title" type="text" placeholder="Nome do novo projeto..." maxlength="140" required>' +
+          '<button type="submit" class="btn btn-primary">+ Novo Projeto</button>' +
+        '</form>' +
+        (list || '<div class="card"><p class="page-subtitle">Nenhum projeto cadastrado ainda. Adicione quando quiser!</p></div>') +
+      '</div>'
+    );
+  }
+
+  function renderLeituras(state) {
+    var rows = (state.readings || []).map(function (r) {
+      var statuses = ['Quero ler', 'Lendo', 'Lido'];
+      var opts = statuses.map(function (s) {
+        return '<option value="' + esc(s) + '" ' + (r.status === s ? 'selected' : '') + '>' + esc(s) + '</option>';
+      }).join('');
+      return (
+        '<article class="card">' +
+          '<div class="grid-3">' +
+            '<input class="input" type="text" value="' + esc(r.title) + '" placeholder="Título do livro" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="title" maxlength="160">' +
+            '<input class="input" type="text" value="' + esc(r.author || '') + '" placeholder="Autor(a)" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="author" maxlength="100">' +
+            '<div class="row-wrap"><select class="select" style="flex:1;" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="status">' + opts + '</select><button type="button" class="btn btn-sm btn-danger" data-action="delete-reading" data-id="' + esc(r.id) + '">✕</button></div>' +
+          '</div>' +
+          '<input class="input" style="margin-top:8px;" type="text" value="' + esc(r.note || '') + '" placeholder="Citações, impressões ou nota..." data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="note" maxlength="600">' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div><h1 class="page-title">Leituras</h1><p class="page-subtitle">Cadastre livros desejados, leituras atuais e anotações.</p></div>' +
+        '</div>' +
+        '<form class="card card-soft grid-3" data-action="add-reading">' +
+          '<input class="input" name="title" type="text" placeholder="Título do livro..." maxlength="160" required>' +
+          '<input class="input" name="author" type="text" placeholder="Autor(a)..." maxlength="100">' +
+          '<button type="submit" class="btn btn-primary">+ Adicionar Livro</button>' +
+        '</form>' +
+        (rows || '<div class="card"><p class="page-subtitle">Lista de leituras em aberto para você preencher.</p></div>') +
+      '</div>'
+    );
+  }
+
+  function renderDesejos(state) {
+    var rows = (state.wishlist || []).map(function (w) {
+      return (
+        '<article class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<div class="row-wrap" style="flex:1;">' +
+              '<input class="task-checkbox" type="checkbox" ' + (w.done ? 'checked' : '') + ' data-action="toggle-wish" data-id="' + esc(w.id) + '">' +
+              '<input class="input" style="flex:1;min-width:160px;" type="text" value="' + esc(w.title) + '" data-action="edit-wish" data-id="' + esc(w.id) + '" data-field="title" maxlength="160">' +
+              '<input class="input" style="width:130px;" type="text" value="' + esc(w.category || '') + '" placeholder="Categoria" data-action="edit-wish" data-id="' + esc(w.id) + '" data-field="category" maxlength="40">' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-danger" data-action="delete-wish" data-id="' + esc(w.id) + '">✕</button>' +
+          '</div>' +
+          '<input class="input" style="margin-top:8px;" type="text" value="' + esc(w.note || '') + '" placeholder="Observações, loja ou motivo..." data-action="edit-wish" data-id="' + esc(w.id) + '" data-field="note" maxlength="400">' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div><h1 class="page-title">Lista de Desejos</h1><p class="page-subtitle">Espaço aberto para guardar mimos, presentes e desejos sem pressa.</p></div>' +
+        '</div>' +
+        '<form class="card card-soft grid-3" data-action="add-wish">' +
+          '<input class="input" name="title" type="text" placeholder="O que você deseja..." maxlength="160" required>' +
+          '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Beleza, Casa, Viagem)" maxlength="40">' +
+          '<button type="submit" class="btn btn-primary">+ Adicionar Desejo</button>' +
+        '</form>' +
+        (rows || '<div class="card"><p class="page-subtitle">Lista de desejos aberta para você cadastrar depois.</p></div>') +
+      '</div>'
+    );
+  }
+
+  function renderCustomPage(state, tabItem) {
+    var page = (state.customPages && state.customPages[tabItem.id]) || { notes: '', tasks: [] };
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div><h1 class="page-title">' + esc(tabItem.icon) + ' ' + esc(tabItem.label) + '</h1><p class="page-subtitle">Aba personalizada do seu menu.</p></div>' +
+        '</div>' +
+        '<section class="card">' +
+          '<h3 style="margin-top:0;color:var(--bordo);">Checklist</h3>' +
+          '<div class="task-list">' + renderTaskItems(page.tasks, 'custom', tabItem.id) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="custom" data-key="' + esc(tabItem.id) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Novo item..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-primary">+ Adicionar</button>' +
+          '</form>' +
+        '</section>' +
+        '<section class="card">' +
+          '<h3 style="margin-top:0;color:var(--bordo);">Anotações Livres</h3>' +
+          '<textarea class="textarea" style="min-height:160px;" placeholder="Escreva aqui..." data-action="edit-custom-notes" data-id="' + esc(tabItem.id) + '" maxlength="4000">' + esc(page.notes || '') + '</textarea>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function renderConfig(state) {
+    var menuRows = (state.menuItems || []).map(function (item, idx) {
+      return (
+        '<div class="task-item">' +
+          '<span style="width:26px;text-align:center;">' + esc(item.icon) + '</span>' +
+          '<strong style="flex:1;">' + esc(item.label) + (item.custom ? ' <small style="color:var(--magenta);">(Personalizada)</small>' : '') + '</strong>' +
+          '<button type="button" class="btn btn-sm" data-action="move-menu" data-id="' + esc(item.id) + '" data-dir="-1" ' + (idx === 0 ? 'disabled' : '') + '>↑</button>' +
+          '<button type="button" class="btn btn-sm" data-action="move-menu" data-id="' + esc(item.id) + '" data-dir="1" ' + (idx === state.menuItems.length - 1 ? 'disabled' : '') + '>↓</button>' +
+          (item.locked
+            ? '<span class="pill-tag">Fixo</span>'
+            : '<button type="button" class="btn btn-sm ' + (item.visible ? 'btn-primary' : '') + '" data-action="toggle-menu-visible" data-id="' + esc(item.id) + '">' + (item.visible ? 'Visível' : 'Oculta') + '</button>') +
+          (item.custom ? '<button type="button" class="btn btn-sm btn-danger" data-action="delete-custom-menu" data-id="' + esc(item.id) + '">Remover</button>' : '') +
+        '</div>'
+      );
+    }).join('');
+
+    var monthCoverRows = Cal.MONTHS.map(function (m) {
+      var mc = (state.monthCovers && state.monthCovers[String(m.index)]) || {};
+      return (
+        '<div class="task-item" style="justify-content:space-between;">' +
+          '<span style="font-weight:700;color:' + m.color + ';">' + esc(m.name) + '</span>' +
+          '<div class="row-wrap">' +
+            (mc.imageDataUrl ? '<span class="pill-tag">Com imagem</span>' : '<span class="page-subtitle">Capa padrão</span>') +
+            '<label class="btn btn-sm">📷 Escolher imagem<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-month-cover" data-month="' + m.index + '"></label>' +
+            (mc.imageDataUrl ? '<button type="button" class="btn btn-sm btn-danger" data-action="clear-month-cover" data-month="' + m.index + '">Remover</button>' : '') +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div><h1 class="page-title">Configurações & Backup</h1><p class="page-subtitle">Personalize o menu lateral, as capas dos meses e faça backup completo dos seus dados.</p></div>' +
+        '</div>' +
+
+        '<section class="card stack">' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Personalizar Capa Principal</h2>' +
+          '<div class="grid-3">' +
+            '<div><label style="font-size:12px;font-weight:700;">Nome na saudação</label><input class="input" type="text" value="' + esc(state.ownerName) + '" data-action="edit-profile" data-field="ownerName" maxlength="60"></div>' +
+            '<div><label style="font-size:12px;font-weight:700;">Título da capa</label><input class="input" type="text" value="' + esc(state.coverTitle) + '" data-action="edit-profile" data-field="coverTitle" maxlength="80"></div>' +
+            '<div><label style="font-size:12px;font-weight:700;">Frase / Subtítulo</label><input class="input" type="text" value="' + esc(state.coverSubtitle) + '" data-action="edit-profile" data-field="coverSubtitle" maxlength="140"></div>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card stack">' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Abas do Menu Lateral</h2>' +
+          '<p class="page-subtitle">Oculte, reordene ou crie novas abas personalizadas.</p>' +
+          '<div class="task-list">' + menuRows + '</div>' +
+          '<form class="add-row" data-action="add-custom-menu">' +
+            '<input class="input" name="icon" type="text" value="🌷" style="width:68px;text-align:center;" maxlength="8">' +
+            '<input class="input" name="label" type="text" placeholder="Nome da nova aba do menu..." maxlength="40" required>' +
+            '<button type="submit" class="btn btn-primary">+ Adicionar Aba</button>' +
+          '</form>' +
+        '</section>' +
+
+        '<section class="card stack">' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Imagens das Capas dos Meses</h2>' +
+          '<div class="grid-2">' + monthCoverRows + '</div>' +
+        '</section>' +
+
+        '<section class="card stack">' +
+          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Backup Completo & Restauração</h2>' +
+          '<p class="page-subtitle">Exporte tudo (metas, plano de ação, tarefas, hábitos, descansos, humores, vision board e capas) em um arquivo JSON seguro.</p>' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="btn btn-primary" data-action="export-backup">💾 Baixar Backup Completo (.json)</button>' +
+            '<label class="btn">📥 Restaurar Backup (.json)<input type="file" accept="application/json,.json" hidden data-action="import-backup"></label>' +
+            '<button type="button" class="btn btn-danger" data-action="reset-all">🗑️ Zerar Planner</button>' +
+          '</div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  root.PlannerViewsCore = {
+    renderTaskItems: renderTaskItems,
+    renderInicio: renderInicio,
+    renderMetas: renderMetas,
+    renderPlanoAcao: renderPlanoAcao,
+    renderCalendarioAnual: renderCalendarioAnual,
+    renderPlanejamentoAnual: renderPlanejamentoAnual,
+    renderVisionBoard: renderVisionBoard,
+    renderProjetos: renderProjetos,
+    renderLeituras: renderLeituras,
+    renderDesejos: renderDesejos,
+    renderCustomPage: renderCustomPage,
+    renderConfig: renderConfig
+  };
+})(window);
