@@ -240,7 +240,7 @@
       var step = state.daysPerPage === 2 ? 2 : 3;
       ui.selectedDate = Cal.toIso(2027, mIdx, day);
       ui.activeMonth = mIdx;
-      ui.monthPage = 2 + Math.floor((day - 1) / step);
+      ui.monthPage = 3 + Math.floor((day - 1) / step);
       ui.turnDir = 'next';
       render();
       return;
@@ -684,6 +684,17 @@
       return;
     }
 
+    if (action === 'edit-month-cover') {
+      var mcIdx = target.getAttribute('data-month');
+      var mcf = target.getAttribute('data-field');
+      if (!state.monthCovers[mcIdx]) state.monthCovers[mcIdx] = { imageDataUrl: '', quote: '', focus: '' };
+      if (mcf === 'quote' || mcf === 'focus') {
+        state.monthCovers[mcIdx][mcf] = Sec.cleanText(target.value, 300);
+        persist(false);
+      }
+      return;
+    }
+
     if (action === 'edit-month-reflection') {
       var mIdx = target.getAttribute('data-month');
       var rf = target.getAttribute('data-field');
@@ -954,7 +965,7 @@
     touchStartX = null;
     if (Math.abs(dx) < 60) return;
     var m = Cal.MONTHS[ui.activeMonth];
-    var total = 2 + MonthV.buildDayChunks(m, state.daysPerPage).length;
+    var total = 3 + MonthV.buildDayChunks(m, state.daysPerPage).length;
     if (dx < 0 && ui.monthPage < total - 1) {
       ui.turnDir = 'next';
       ui.monthPage++;
@@ -1028,7 +1039,7 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v7').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v8').catch(function () {});
   }
 
   render();

@@ -175,16 +175,45 @@
     return chunks;
   }
 
-  function renderMonthOverviewSlide(state, ui, m) {
+  function renderMonthCoverSlide(state, m) {
     var mc = (state.monthCovers && state.monthCovers[String(m.index)]) || {};
+    var coverImg = Sec.isSafeImageDataUrl(mc.imageDataUrl)
+      ? '<img class="month-cover-img" src="' + esc(mc.imageDataUrl) + '" alt="Capa de ' + esc(m.name) + '">'
+      : '';
+
+    return (
+      '<section class="month-cover-card month-cover-full" style="background:linear-gradient(145deg, ' + m.color + ' 0%, #7E1635 52%, #C2185B 100%);">' +
+        coverImg +
+        '<div class="month-cover-inner month-cover-full-inner">' +
+          '<div class="row-wrap" style="justify-content:space-between;width:100%;">' +
+            '<span class="cover-greeting">' + esc(m.code) + ' · 2027</span>' +
+            '<div class="row-wrap">' +
+              '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">📷 Trocar capa do mês<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-month-cover" data-month="' + m.index + '"></label>' +
+              (mc.imageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-month-cover" data-month="' + m.index + '">Remover imagem</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="month-cover-center">' +
+            '<small class="month-cover-kicker">CAPA DO MÊS</small>' +
+            '<h1>' + esc(m.name) + '</h1>' +
+            '<input class="month-cover-quote-input" type="text" value="' + esc(mc.quote || m.quote) + '" placeholder="Frase inspiradora do mês..." data-action="edit-month-cover" data-month="' + m.index + '" data-field="quote" maxlength="220">' +
+          '</div>' +
+          '<div class="month-cover-bottom">' +
+            '<div class="month-cover-focus-box">' +
+              '<label>Foco & Intenções de ' + esc(m.name) + '</label>' +
+              '<input class="input" type="text" value="' + esc(mc.focus || '') + '" placeholder="O que merece sua atenção principal neste mês?" data-action="edit-month-cover" data-month="' + m.index + '" data-field="focus" maxlength="300">' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary" data-action="set-month-page" data-page="1">Virar para Planejamento Mensal ▶</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function renderMonthOverviewSlide(state, ui, m) {
     var mr = (state.monthReflections && state.monthReflections[String(m.index)]) || {};
     var metrics = Sto.computePeriodComparison(state, m.index);
     var cur = metrics.currentMonth;
     var prev = metrics.previousMonth;
-
-    var coverImg = Sec.isSafeImageDataUrl(mc.imageDataUrl)
-      ? '<img class="month-cover-img" src="' + esc(mc.imageDataUrl) + '" alt="Capa de ' + esc(m.name) + '">'
-      : '';
 
     // Calendário do mês
     var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
@@ -236,21 +265,6 @@
 
     return (
       '<div class="stack">' +
-        '<section class="month-cover-card" style="background:linear-gradient(135deg, ' + m.color + ', #C2185B);">' +
-          coverImg +
-          '<div class="month-cover-inner">' +
-            '<div class="row-wrap" style="justify-content:space-between;">' +
-              '<span class="cover-greeting">' + esc(m.code) + ' · 2027</span>' +
-              '<div class="row-wrap">' +
-                '<label class="btn btn-sm" style="background:rgba(255,255,255,0.92);">📷 Trocar capa do mês<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-month-cover" data-month="' + m.index + '"></label>' +
-                (mc.imageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-month-cover" data-month="' + m.index + '">Remover</button>' : '') +
-              '</div>' +
-            '</div>' +
-            '<h1 style="margin:8px 0 4px;font-family:var(--font-serif);font-size:38px;">' + esc(m.name) + '</h1>' +
-            '<p style="margin:0;opacity:0.95;">' + esc(mc.quote || m.quote) + '</p>' +
-          '</div>' +
-        '</section>' +
-
         '<section class="card">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
             '<h3 style="margin:0;color:var(--bordo);">Calendário de ' + esc(m.name) + '</h3>' +
@@ -374,22 +388,24 @@
     var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
     var m = Cal.MONTHS[mIdx];
     var chunks = buildDayChunks(m, state.daysPerPage);
-    var totalPages = 2 + chunks.length;
+    var totalPages = 3 + chunks.length;
     var pageIdx = Math.max(0, Math.min(totalPages - 1, Number(ui.monthPage) || 0));
 
     var pills = [
-      '<button type="button" class="carousel-pill ' + (pageIdx === 0 ? 'active' : '') + '" data-action="set-month-page" data-page="0">1. Mensal</button>',
-      '<button type="button" class="carousel-pill ' + (pageIdx === 1 ? 'active' : '') + '" data-action="set-month-page" data-page="1">2. Semanas</button>'
+      '<button type="button" class="carousel-pill ' + (pageIdx === 0 ? 'active' : '') + '" data-action="set-month-page" data-page="0">1. Capa</button>',
+      '<button type="button" class="carousel-pill ' + (pageIdx === 1 ? 'active' : '') + '" data-action="set-month-page" data-page="1">2. Mensal</button>',
+      '<button type="button" class="carousel-pill ' + (pageIdx === 2 ? 'active' : '') + '" data-action="set-month-page" data-page="2">3. Semanas</button>'
     ];
     chunks.forEach(function (c, i) {
-      var p = i + 2;
+      var p = i + 3;
       pills.push('<button type="button" class="carousel-pill ' + (pageIdx === p ? 'active' : '') + '" data-action="set-month-page" data-page="' + p + '">Dias ' + c[0] + '–' + c[c.length - 1] + '</button>');
     });
 
     var slideHtml = '';
-    if (pageIdx === 0) slideHtml = renderMonthOverviewSlide(state, ui, m);
-    else if (pageIdx === 1) slideHtml = renderMonthWeeksSlide(state, m);
-    else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 2]);
+    if (pageIdx === 0) slideHtml = renderMonthCoverSlide(state, m);
+    else if (pageIdx === 1) slideHtml = renderMonthOverviewSlide(state, ui, m);
+    else if (pageIdx === 2) slideHtml = renderMonthWeeksSlide(state, m);
+    else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 3]);
 
     var turnClass = ui.turnDir === 'prev' ? ' turn-prev' : '';
 

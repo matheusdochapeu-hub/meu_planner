@@ -136,8 +136,9 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(core.renderConfig(state).includes('Backup Completo'));
     assert.ok(monthV.renderPlanejamentoSemanal(state, ui).includes('Semana 3 de 2027'));
     assert.ok(monthV.renderHabitosPage(state).includes('Beber 2L de água'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 0 }).includes('Dias de Descanso'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 1 }).includes('Planejamento Semanal de Janeiro'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 2 }).includes('Planejamento Diário'));
+    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 0 }).includes('CAPA DO MÊS'));
+    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 1 }).includes('Dias de Descanso'));
+    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 2 }).includes('Planejamento Semanal de Janeiro'));
+    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 3 }).includes('Planejamento Diário'));
   });
 });
