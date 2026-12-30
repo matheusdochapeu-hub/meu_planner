@@ -838,7 +838,7 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v3').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v4').catch(function () {});
   }
 
   render();

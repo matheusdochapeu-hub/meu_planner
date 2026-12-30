@@ -257,13 +257,13 @@
 
     var seasonBadges = Object.keys(Cal.SEASONS_INFO).map(function (k) {
       var s = Cal.SEASONS_INFO[k];
-      return '<div class="season-badge" title="' + esc(s.desc) + '"><span style="width:12px;height:12px;border-radius:4px;background:' + s.color + ';display:inline-block;"></span>' + esc(s.icon) + ' <strong>' + esc(s.name) + '</strong> <small style="color:var(--ink-soft);">' + esc(s.desc) + '</small></div>';
+      return '<span class="cal-legend-item" title="' + esc(s.desc) + '"><span class="cal-dot" style="background:' + s.color + ';"></span>' + esc(s.icon) + ' ' + esc(s.name) + '</span>';
     }).join('');
 
     var filterOpts = [
-      ['all', 'Todos os feriados'],
+      ['all', 'Todos'],
       ['nacional', 'Nacionais'],
-      ['sp', 'São Paulo (Capital / SP)'],
+      ['sp', 'São Paulo'],
       ['ribeirao', 'Ribeirão Preto'],
       ['saocarlos', 'São Carlos']
     ].map(function (pair) {
@@ -322,28 +322,16 @@
         '<div class="page-header">' +
           '<div>' +
             '<h1 class="page-title">Calendário Anual 2027</h1>' +
-            '<p class="page-subtitle">Feriados de Ribeirão Preto, São Carlos, São Paulo (Capital/Estado) e Nacionais, Fases da Lua e Estações do Ano.</p>' +
+            '<p class="page-subtitle">Feriados, Fases da Lua e Estações do Ano.</p>' +
           '</div>' +
+          '<div class="row-wrap">' + filterOpts + '</div>' +
         '</div>' +
 
-        '<section class="card card-soft stack" style="gap:10px;">' +
-          '<div class="row-wrap">' + filterOpts + '</div>' +
-          '<div class="season-legend">' + seasonBadges + '</div>' +
-          '<div class="row-wrap" style="font-size:12px;color:var(--ink-soft);">' +
-            '<span>🌑 Lua Nova</span><span>🌓 Lua Crescente</span><span>🌕 Lua Cheia</span><span>🌗 Lua Minguante</span>' +
-            '<span>·</span>' +
-            '<span class="pill-tag" style="background:#FCE4EC;">Nacional</span>' +
-            '<span class="pill-tag" style="background:#F4E7FA;">São Paulo</span>' +
-            '<span class="pill-tag" style="background:#FFF0E0;">Ribeirão Preto</span>' +
-            '<span class="pill-tag" style="background:#E5F5EE;">São Carlos</span>' +
-          '</div>' +
-        '</section>' +
-
-        '<section class="card">' +
+        '<section class="card" style="padding:12px 16px;">' +
           '<div class="row-wrap" style="justify-content:space-between;">' +
             '<div>' +
               '<strong>Dia selecionado: ' + esc(Cal.formatBr(sel)) + '</strong>' +
-              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) +
+              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) + ' (' + esc(selMeta.season.desc) + ')' +
                 (selMeta.moon ? (' · ' + esc(selMeta.moon.icon) + ' ' + esc(selMeta.moon.label)) : '') +
                 (selMeta.holidays.length ? (' · 🎉 ' + selMeta.holidays.map(function (h) { return esc(h.name + ' — ' + h.desc); }).join('; ')) : '') +
               '</div>' +
@@ -353,6 +341,19 @@
         '</section>' +
 
         '<div class="grid-2">' + monthsGrid + '</div>' +
+
+        '<footer class="cal-legend-bar" aria-label="Legenda do calendário">' +
+          '<span class="cal-legend-group">' + seasonBadges + '</span>' +
+          '<span class="cal-legend-sep">·</span>' +
+          '<span class="cal-legend-group">🌑 Nova · 🌓 Cresc. · 🌕 Cheia · 🌗 Ming.</span>' +
+          '<span class="cal-legend-sep">·</span>' +
+          '<span class="cal-legend-group">' +
+            '<span class="cal-legend-item"><span class="cal-dot" style="background:#E58AAA;"></span>Nacional</span>' +
+            '<span class="cal-legend-item"><span class="cal-dot" style="background:#C79AE0;"></span>São Paulo</span>' +
+            '<span class="cal-legend-item"><span class="cal-dot" style="background:#E8B174;"></span>Ribeirão Preto</span>' +
+            '<span class="cal-legend-item"><span class="cal-dot" style="background:#82C7A7;"></span>São Carlos</span>' +
+          '</span>' +
+        '</footer>' +
       '</div>'
     );
   }
