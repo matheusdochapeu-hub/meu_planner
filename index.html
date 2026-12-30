@@ -31,7 +31,7 @@
     <button type="button" class="pill-btn-sm" id="installAppTopBtn" hidden>Baixar App</button>
   </header>
 
-  <div class="planner-shell">
+  <div class="planner-shell" id="plannerShell">
     <!-- Menu Lateral Esquerdo ("Páginas") -->
     <aside class="sidebar-menu" id="sidebarMenu" aria-label="Menu de Páginas">
       <div class="sidebar-header">
@@ -42,6 +42,7 @@
             <small>Edição Scarlet</small>
           </div>
         </div>
+        <button type="button" class="icon-btn desktop-only" id="toggleSidebarBtn" aria-label="Recolher menu lateral" title="Recolher menu">‹</button>
         <button type="button" class="icon-btn mobile-only" id="closeMenuBtn" aria-label="Fechar menu">✕</button>
       </div>
 
@@ -49,8 +50,8 @@
       <nav class="menu-list" id="menuList"></nav>
 
       <div class="sidebar-footer">
-        <button type="button" class="btn-install-sidebar" id="installAppSideBtn" hidden>📲 Instalar no aparelho</button>
-        <button type="button" class="btn-backup-quick" data-action="export-backup">💾 Backup</button>
+        <button type="button" class="btn-install-sidebar" id="installAppSideBtn" title="Instalar no aparelho" hidden>📲 <span class="btn-label">Instalar no aparelho</span></button>
+        <button type="button" class="btn-backup-quick" data-action="export-backup" title="Backup">💾 <span class="btn-label">Backup</span></button>
       </div>
     </aside>
 

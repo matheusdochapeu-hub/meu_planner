@@ -57,6 +57,49 @@ button { cursor: pointer; }
   gap: 0;
   min-height: 100vh;
   align-items: stretch;
+  transition: grid-template-columns 0.2s ease;
+}
+
+.planner-shell.sidebar-collapsed {
+  grid-template-columns: 68px minmax(0, 1fr) 56px;
+}
+
+.planner-shell.sidebar-collapsed .sidebar-menu {
+  padding: 18px 8px 14px;
+  align-items: center;
+}
+
+.planner-shell.sidebar-collapsed .sidebar-header {
+  justify-content: center;
+  width: 100%;
+  padding: 2px 0 12px;
+}
+
+.planner-shell.sidebar-collapsed .sidebar-brand,
+.planner-shell.sidebar-collapsed .sidebar-section-label,
+.planner-shell.sidebar-collapsed .menu-btn > span:last-child,
+.planner-shell.sidebar-collapsed .btn-label {
+  display: none;
+}
+
+.planner-shell.sidebar-collapsed .menu-list {
+  width: 100%;
+  padding-right: 0;
+}
+
+.planner-shell.sidebar-collapsed .menu-btn {
+  justify-content: center;
+  padding: 9px 0;
+}
+
+.planner-shell.sidebar-collapsed .sidebar-footer {
+  width: 100%;
+}
+
+.planner-shell.sidebar-collapsed .btn-install-sidebar,
+.planner-shell.sidebar-collapsed .btn-backup-quick {
+  padding: 8px 0;
+  text-align: center;
 }
 
 /* Menu Lateral Esquerdo */
@@ -1057,8 +1100,10 @@ button { cursor: pointer; }
   }
 
   .mobile-only { display: inline-grid; place-items: center; }
+  .desktop-only { display: none; }
 
-  .planner-shell {
+  .planner-shell,
+  .planner-shell.sidebar-collapsed {
     grid-template-columns: 1fr;
     padding: 10px 10px 76px;
   }

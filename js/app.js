@@ -77,7 +77,7 @@
     menuList.innerHTML = (state.menuItems || []).filter(function (m) { return m.visible !== false; }).map(function (item) {
       var isActive = ui.mode === 'tab' && ui.activeTab === item.id;
       return (
-        '<button type="button" class="menu-btn ' + (isActive ? 'active' : '') + '" data-action="go-tab" data-tab="' + Sec.escapeHtml(item.id) + '">' +
+        '<button type="button" class="menu-btn ' + (isActive ? 'active' : '') + '" data-action="go-tab" data-tab="' + Sec.escapeHtml(item.id) + '" title="' + Sec.escapeHtml(item.label) + '">' +
           '<span class="menu-btn-icon">' + Sec.escapeHtml(item.icon) + '</span>' +
           '<span>' + Sec.escapeHtml(item.label) + '</span>' +
         '</button>'
@@ -974,6 +974,30 @@
   document.getElementById('closeMenuBtn').addEventListener('click', closeDrawer);
   document.getElementById('appBackdrop').addEventListener('click', closeDrawer);
 
+  var SIDEBAR_KEY = 'scarlet_planner_sidebar_collapsed';
+  var plannerShellEl = document.getElementById('plannerShell');
+  var toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+
+  function applySidebarCollapsed(collapsed) {
+    if (!plannerShellEl || !toggleSidebarBtn) return;
+    plannerShellEl.classList.toggle('sidebar-collapsed', collapsed);
+    toggleSidebarBtn.textContent = collapsed ? '›' : '‹';
+    toggleSidebarBtn.title = collapsed ? 'Expandir menu' : 'Recolher menu';
+    toggleSidebarBtn.setAttribute('aria-label', collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral');
+  }
+
+  try {
+    applySidebarCollapsed(localStorage.getItem(SIDEBAR_KEY) === '1');
+  } catch (_) {}
+
+  if (toggleSidebarBtn) {
+    toggleSidebarBtn.addEventListener('click', function () {
+      var next = !plannerShellEl.classList.contains('sidebar-collapsed');
+      applySidebarCollapsed(next);
+      try { localStorage.setItem(SIDEBAR_KEY, next ? '1' : '0'); } catch (_) {}
+    });
+  }
+
   function triggerInstall() {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
@@ -1004,7 +1028,7 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v6').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v7').catch(function () {});
   }
 
   render();
