@@ -389,44 +389,97 @@
     );
   }
 
-  function renderVisionBoard(state) {
-    var cards = (state.visionBoard || []).map(function (v) {
-      var img = Sec.isSafeImageDataUrl(v.imageDataUrl) ? '<img src="' + esc(v.imageDataUrl) + '" alt="' + esc(v.title) + '">' : '';
+  function renderVisionBoard(state, ui) {
+    var items = state.visionBoard || [];
+    var selId = (ui && ui.selectedVbId) || (items[0] && items[0].id) || '';
+    var selectedItem = items.find(function (x) { return x.id === selId; }) || null;
+
+    var cutouts = items.map(function (v) {
+      var hasImg = Sec.isSafeImageDataUrl(v.imageDataUrl);
+      var img = hasImg ? '<img src="' + esc(v.imageDataUrl) + '" alt="' + esc(v.title || 'Recorte') + '" draggable="false">' : '';
+      var frame = v.frame || (hasImg ? 'polaroid' : 'nota');
+      var isSel = selectedItem && selectedItem.id === v.id;
+      var style = 'left:' + Number(v.x || 0) + '%;top:' + Number(v.y || 0) + '%;width:' + Number(v.w || 210) + 'px;z-index:' + Number(v.z || 1) + ';transform:rotate(' + Number(v.rot || 0) + 'deg);';
+      var captionHtml = (frame !== 'recorte' && (v.title || v.note || !hasImg))
+        ? '<div class="vb-cutout-caption">' +
+            (v.title ? '<strong>' + esc(v.title) + '</strong>' : '') +
+            (v.note ? '<small>' + esc(v.note) + '</small>' : '') +
+          '</div>'
+        : '';
+
       return (
-        '<article class="card vb-card">' +
+        '<article class="vb-cutout vb-frame-' + esc(frame) + (isSel ? ' selected' : '') + '" style="' + style + '" data-vb-id="' + esc(v.id) + '" data-action="select-vb" data-id="' + esc(v.id) + '">' +
+          (frame === 'fita' ? '<span class="vb-washi" aria-hidden="true"></span>' : '') +
           img +
-          '<div class="vb-card-body">' +
-            '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
-              '<span class="pill-tag">' + esc(v.category || 'Sonhos') + '</span>' +
-              '<button type="button" class="btn btn-sm btn-danger" data-action="delete-vb" data-id="' + esc(v.id) + '">✕</button>' +
-            '</div>' +
-            '<strong>' + esc(v.title) + '</strong>' +
-            (v.note ? '<p class="page-subtitle">' + esc(v.note) + '</p>' : '') +
-          '</div>' +
+          captionHtml +
         '</article>'
       );
     }).join('');
+
+    var inspectorHtml = '';
+    if (selectedItem) {
+      var frameOpts = [
+        ['polaroid', 'Polaroid'],
+        ['recorte', 'Recorte (só imagem)'],
+        ['fita', 'Com fita washi'],
+        ['nota', 'Post-it / Nota']
+      ].map(function (p) {
+        return '<option value="' + p[0] + '" ' + ((selectedItem.frame || 'polaroid') === p[0] ? 'selected' : '') + '>' + p[1] + '</option>';
+      }).join('');
+
+      inspectorHtml = (
+        '<section class="card card-soft stack" style="gap:10px;">' +
+          '<div class="row-wrap" style="justify-content:space-between;">' +
+            '<strong style="color:var(--bordo);">✂️ Editar recorte selecionado</strong>' +
+            '<div class="row-wrap">' +
+              '<button type="button" class="btn btn-sm" data-action="vb-layer" data-id="' + esc(selectedItem.id) + '" data-dir="front">⬆️ Trazer p/ frente</button>' +
+              '<button type="button" class="btn btn-sm" data-action="vb-layer" data-id="' + esc(selectedItem.id) + '" data-dir="back">⬇️ Enviar p/ trás</button>' +
+              '<button type="button" class="btn btn-sm btn-danger" data-action="delete-vb" data-id="' + esc(selectedItem.id) + '">🗑️ Excluir</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid-4">' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Título</label><input class="input" type="text" value="' + esc(selectedItem.title || '') + '" placeholder="Opcional" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="title" maxlength="120"></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Frase / Nota</label><input class="input" type="text" value="' + esc(selectedItem.note || '') + '" placeholder="Opcional" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="note" maxlength="400"></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Estilo</label><select class="select" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="frame">' + frameOpts + '</select></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Trocar imagem</label><label class="btn btn-sm" style="display:block;text-align:center;">📷 Escolher<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="replace-vb-image" data-id="' + esc(selectedItem.id) + '"></label></div>' +
+          '</div>' +
+          '<div class="grid-2">' +
+            '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Tamanho (' + Number(selectedItem.w || 210) + 'px)<input style="flex:1;accent-color:var(--magenta);" type="range" min="120" max="420" value="' + Number(selectedItem.w || 210) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="w"></label>' +
+            '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Inclinação (' + Number(selectedItem.rot || 0) + '°)<input style="flex:1;accent-color:var(--magenta);" type="range" min="-25" max="25" value="' + Number(selectedItem.rot || 0) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="rot"></label>' +
+          '</div>' +
+        '</section>'
+      );
+    }
 
     return (
       '<div class="stack">' +
         '<div class="page-header">' +
           '<div>' +
             '<h1 class="page-title">Vision Board 2027</h1>' +
-            '<p class="page-subtitle">Cole imagens, sonhos e afirmações da vida que você está criando.</p>' +
+            '<p class="page-subtitle">Recorte e cole: adicione imagens, arraste para qualquer lugar, redimensione, gire e sobreponha umas sobre as outras.</p>' +
           '</div>' +
         '</div>' +
         '<form class="card card-soft stack" data-action="add-vb">' +
           '<div class="grid-3">' +
-            '<input class="input" name="title" type="text" placeholder="Título / Desejo..." maxlength="120" required>' +
-            '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Viagens, Casa, Carreira)" maxlength="40">' +
-            '<input class="input" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">' +
+            '<input class="input" name="title" type="text" placeholder="Título / Desejo (opcional se tiver imagem)..." maxlength="120">' +
+            '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Viagens, Casa)" maxlength="40">' +
+            '<input class="input" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>' +
           '</div>' +
           '<div class="add-row" style="margin-top:0;">' +
-            '<input class="input" name="note" type="text" placeholder="Frase ou detalhe do sonho..." maxlength="400">' +
-            '<button type="submit" class="btn btn-primary">+ Adicionar ao Vision Board</button>' +
+            '<input class="input" name="note" type="text" placeholder="Frase ou detalhe do sonho (opcional)..." maxlength="400">' +
+            '<select class="select" name="frame" style="width:auto;">' +
+              '<option value="polaroid">Polaroid</option>' +
+              '<option value="recorte">Recorte (só foto)</option>' +
+              '<option value="fita">Com fita washi</option>' +
+              '<option value="nota">Post-it</option>' +
+            '</select>' +
+            '<button type="submit" class="btn btn-primary">+ Colar no Mural</button>' +
           '</div>' +
         '</form>' +
-        (cards ? '<div class="vb-grid">' + cards + '</div>' : '<div class="card"><p class="page-subtitle">Seu Vision Board está aberto para receber suas primeiras imagens e intenções!</p></div>') +
+        inspectorHtml +
+        '<div class="vb-canvas" id="vbCanvas">' +
+          (cutouts || '<div class="vb-empty-hint">Seu mural de recorte e cole está vazio. Envie uma ou várias imagens acima e arraste como quiser!</div>') +
+        '</div>' +
       '</div>'
     );
   }

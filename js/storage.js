@@ -350,13 +350,21 @@
     }
 
     if (Array.isArray(clean.visionBoard)) {
-      base.visionBoard = clean.visionBoard.slice(0, 60).map(function (v) {
+      var validFrames = { polaroid: true, recorte: true, fita: true, nota: true };
+      base.visionBoard = clean.visionBoard.slice(0, 60).map(function (v, idx) {
+        var frame = v && validFrames[v.frame] ? v.frame : (v && v.imageDataUrl ? 'polaroid' : 'nota');
         return {
           id: Sec.isSafeId(v && v.id) ? v.id : Sec.makeSafeId('vb'),
           title: Sec.cleanText(v && v.title, 120),
           category: Sec.cleanText(v && v.category, 40) || 'Sonhos',
           note: Sec.cleanText(v && v.note, 400),
-          imageDataUrl: Sec.isSafeImageDataUrl(v && v.imageDataUrl) ? v.imageDataUrl : ''
+          imageDataUrl: Sec.isSafeImageDataUrl(v && v.imageDataUrl) ? v.imageDataUrl : '',
+          x: Math.max(0, Math.min(88, Number.isFinite(Number(v && v.x)) ? Number(v.x) : ((idx % 4) * 22 + 3))),
+          y: Math.max(0, Math.min(86, Number.isFinite(Number(v && v.y)) ? Number(v.y) : (Math.floor(idx / 4) * 28 + 4))),
+          w: Math.max(120, Math.min(440, Number(v && v.w) || 210)),
+          rot: Math.max(-30, Math.min(30, Number.isFinite(Number(v && v.rot)) ? Number(v.rot) : ((idx % 2 === 0 ? -2 : 2)))),
+          z: Math.max(1, Math.min(9999, Number(v && v.z) || (idx + 1))),
+          frame: frame
         };
       });
     }

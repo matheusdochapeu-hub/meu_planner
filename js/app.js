@@ -19,11 +19,13 @@
     turnDir: 'next',
     selectedDate: Cal.getDefaultPlannerDate(),
     activeWeekId: Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id,
-    holidayFilter: 'all'
+    holidayFilter: 'all',
+    selectedVbId: ''
   };
 
   var deferredInstallPrompt = null;
   var touchStartX = null;
+  var vbDrag = null;
 
   function showToast(msg) {
     var el = document.getElementById('toast');
@@ -111,7 +113,7 @@
       case 'anual': vp.innerHTML = Core.renderPlanejamentoAnual(state); break;
       case 'semanal': vp.innerHTML = MonthV.renderPlanejamentoSemanal(state, ui); break;
       case 'habitos': vp.innerHTML = MonthV.renderHabitosPage(state); break;
-      case 'visionboard': vp.innerHTML = Core.renderVisionBoard(state); break;
+      case 'visionboard': vp.innerHTML = Core.renderVisionBoard(state, ui); break;
       case 'projetos': vp.innerHTML = Core.renderProjetos(state); break;
       case 'leituras': vp.innerHTML = Core.renderLeituras(state); break;
       case 'desejos': vp.innerHTML = Core.renderDesejos(state); break;
@@ -348,9 +350,38 @@
       return;
     }
 
+    if (action === 'select-vb') {
+      ui.selectedVbId = target.getAttribute('data-id') || '';
+      render();
+      return;
+    }
+
+    if (action === 'vb-layer') {
+      var lId = target.getAttribute('data-id');
+      var dir = target.getAttribute('data-dir');
+      var vbItem = state.visionBoard.find(function (v) { return v.id === lId; });
+      if (!vbItem) return;
+      var zs = state.visionBoard.map(function (v) { return Number(v.z) || 1; });
+      if (dir === 'front') {
+        vbItem.z = Math.max.apply(null, zs.concat([1])) + 1;
+      } else {
+        var minZ = Math.min.apply(null, zs.concat([1]));
+        if (minZ <= 1) {
+          state.visionBoard.forEach(function (v) { v.z = (Number(v.z) || 1) + 1; });
+          vbItem.z = 1;
+        } else {
+          vbItem.z = minZ - 1;
+        }
+      }
+      ui.selectedVbId = lId;
+      persist(true);
+      return;
+    }
+
     if (action === 'delete-vb') {
       var vbid = target.getAttribute('data-id');
       state.visionBoard = state.visionBoard.filter(function (v) { return v.id !== vbid; });
+      if (ui.selectedVbId === vbid) ui.selectedVbId = (state.visionBoard[0] && state.visionBoard[0].id) || '';
       persist(true);
       return;
     }
@@ -515,6 +546,34 @@
       return;
     }
 
+    if (action === 'edit-vb') {
+      var vbSel = state.visionBoard.find(function (v) { return v.id === target.getAttribute('data-id'); });
+      var vbf = target.getAttribute('data-field');
+      if (vbSel && vbf === 'frame' && ['polaroid', 'recorte', 'fita', 'nota'].indexOf(target.value) >= 0) {
+        vbSel.frame = target.value;
+        persist(true);
+      }
+      return;
+    }
+
+    if (action === 'edit-vb-range') {
+      persist(true);
+      return;
+    }
+
+    if (action === 'replace-vb-image') {
+      var rvb = state.visionBoard.find(function (v) { return v.id === target.getAttribute('data-id'); });
+      var rfile = target.files && target.files[0];
+      if (!rvb || !rfile) return;
+      readAndCompressImage(rfile, 800, function (err, dataUrl) {
+        if (err) return showToast(err.message);
+        rvb.imageDataUrl = dataUrl;
+        persist(true);
+        showToast('Imagem do recorte atualizada!');
+      });
+      return;
+    }
+
     if (action === 'upload-main-cover') {
       var f = target.files && target.files[0];
       readAndCompressImage(f, 1000, function (err, dataUrl) {
@@ -636,6 +695,41 @@
       return;
     }
 
+    if (action === 'edit-vb') {
+      var vbEdit = state.visionBoard.find(function (v) { return v.id === target.getAttribute('data-id'); });
+      var vef = target.getAttribute('data-field');
+      if (vbEdit && (vef === 'title' || vef === 'note')) {
+        vbEdit[vef] = Sec.cleanText(target.value, vef === 'title' ? 120 : 400);
+        var cardNode = document.querySelector('.vb-cutout[data-vb-id="' + vbEdit.id + '"]');
+        if (cardNode) {
+          var cap = cardNode.querySelector('.vb-cutout-caption');
+          if (cap) {
+            cap.innerHTML = (vbEdit.title ? '<strong>' + Sec.escapeHtml(vbEdit.title) + '</strong>' : '') +
+                            (vbEdit.note ? '<small>' + Sec.escapeHtml(vbEdit.note) + '</small>' : '');
+          }
+        }
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-vb-range') {
+      var vbR = state.visionBoard.find(function (v) { return v.id === target.getAttribute('data-id'); });
+      var vrf = target.getAttribute('data-field');
+      if (vbR && (vrf === 'w' || vrf === 'rot')) {
+        vbR[vrf] = vrf === 'w'
+          ? Math.max(120, Math.min(440, Number(target.value) || 210))
+          : Math.max(-30, Math.min(30, Number(target.value) || 0));
+        var node = document.querySelector('.vb-cutout[data-vb-id="' + vbR.id + '"]');
+        if (node) {
+          node.style.width = vbR.w + 'px';
+          node.style.transform = 'rotate(' + vbR.rot + 'deg)';
+        }
+        persist(false);
+      }
+      return;
+    }
+
     if (action === 'edit-project' || action === 'edit-reading' || action === 'edit-wish') {
       var col = action === 'edit-project' ? state.projects : (action === 'edit-reading' ? state.readings : state.wishlist);
       var obj = col.find(function (x) { return x.id === target.getAttribute('data-id'); });
@@ -708,16 +802,44 @@
       var vtitle = Sec.cleanText(form.elements.title && form.elements.title.value, 120);
       var vcat = Sec.cleanText(form.elements.category && form.elements.category.value, 40) || 'Sonhos';
       var vnote = Sec.cleanText(form.elements.note && form.elements.note.value, 400);
-      var vfile = form.elements.image && form.elements.image.files && form.elements.image.files[0];
-      if (!vtitle) return;
-      if (vfile) {
-        readAndCompressImage(vfile, 800, function (err, dataUrl) {
-          if (err) return showToast(err.message);
-          state.visionBoard.push({ id: Sec.makeSafeId('vb'), title: vtitle, category: vcat, note: vnote, imageDataUrl: dataUrl });
-          persist(true);
+      var vframe = form.elements.frame && form.elements.frame.value;
+      var vfiles = form.elements.image && form.elements.image.files ? Array.prototype.slice.call(form.elements.image.files) : [];
+      if (!vtitle && !vnote && vfiles.length === 0) return showToast('Escolha uma imagem ou escreva um título/frase.');
+
+      function pushVbItem(dataUrl, offset) {
+        var idx = state.visionBoard.length;
+        var maxZ = state.visionBoard.reduce(function (m, it) { return Math.max(m, Number(it.z) || 1); }, 0);
+        var frame = ['polaroid', 'recorte', 'fita', 'nota'].indexOf(vframe) >= 0 ? vframe : (dataUrl ? 'polaroid' : 'nota');
+        var item = {
+          id: Sec.makeSafeId('vb'),
+          title: vtitle,
+          category: vcat,
+          note: vnote,
+          imageDataUrl: dataUrl || '',
+          x: ((idx + offset) % 4) * 21 + 4,
+          y: (Math.floor((idx + offset) / 4) % 3) * 26 + 5,
+          w: 210,
+          rot: (idx % 2 === 0 ? -2 : 2),
+          z: maxZ + 1,
+          frame: frame
+        };
+        state.visionBoard.push(item);
+        ui.selectedVbId = item.id;
+      }
+
+      if (vfiles.length > 0) {
+        var pending = vfiles.slice(0, 10);
+        var doneCount = 0;
+        pending.forEach(function (file, i) {
+          readAndCompressImage(file, 800, function (err, dataUrl) {
+            if (err) showToast(err.message);
+            else pushVbItem(dataUrl, i);
+            doneCount++;
+            if (doneCount === pending.length) persist(true);
+          });
         });
       } else {
-        state.visionBoard.push({ id: Sec.makeSafeId('vb'), title: vtitle, category: vcat, note: vnote, imageDataUrl: '' });
+        pushVbItem('', 0);
         persist(true);
       }
       return;
@@ -772,6 +894,50 @@
       persist(true);
       showToast('Aba "' + label + '" adicionada ao menu!');
     }
+  });
+
+  // Arrastar e soltar livremente recortes no Vision Board
+  document.addEventListener('pointerdown', function (ev) {
+    var cutout = ev.target.closest('.vb-cutout');
+    var canvas = document.getElementById('vbCanvas');
+    if (!cutout || !canvas) return;
+    var vbId = cutout.getAttribute('data-vb-id');
+    var item = state.visionBoard.find(function (v) { return v.id === vbId; });
+    if (!item) return;
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    vbDrag = {
+      id: vbId,
+      node: cutout,
+      rect: rect,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      origX: Number(item.x) || 0,
+      origY: Number(item.y) || 0,
+      moved: false
+    };
+    ui.selectedVbId = vbId;
+  });
+
+  document.addEventListener('pointermove', function (ev) {
+    if (!vbDrag) return;
+    var dx = ev.clientX - vbDrag.startX;
+    var dy = ev.clientY - vbDrag.startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) vbDrag.moved = true;
+    if (!vbDrag.moved) return;
+    var nx = Math.max(0, Math.min(88, vbDrag.origX + (dx / vbDrag.rect.width) * 100));
+    var ny = Math.max(0, Math.min(86, vbDrag.origY + (dy / vbDrag.rect.height) * 100));
+    vbDrag.node.style.left = nx.toFixed(2) + '%';
+    vbDrag.node.style.top = ny.toFixed(2) + '%';
+    var item = state.visionBoard.find(function (v) { return v.id === vbDrag.id; });
+    if (item) { item.x = Number(nx.toFixed(2)); item.y = Number(ny.toFixed(2)); }
+  });
+
+  document.addEventListener('pointerup', function () {
+    if (!vbDrag) return;
+    var didMove = vbDrag.moved;
+    vbDrag = null;
+    if (didMove) persist(true);
   });
 
   // Swipe touch para efeito carrossel nos meses
@@ -838,7 +1004,7 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v5').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v6').catch(function () {});
   }
 
   render();

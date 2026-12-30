@@ -120,7 +120,16 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(core.renderPlanoAcao(state).includes('Meta Teste Sincronizada'));
     assert.ok(core.renderCalendarioAnual(state, ui).includes('Ribeirão Preto'));
     assert.ok(core.renderPlanejamentoAnual(state).includes('Janeiro'));
-    assert.ok(core.renderVisionBoard(state).includes('Vision Board'));
+    assert.ok(core.renderVisionBoard(state, ui).includes('Vision Board'));
+    const sanitized = Sto.sanitizeState({
+      visionBoard: [{ id: 'vb_1', title: 'Paris', x: 150, y: -10, w: 999, rot: 80, z: 5, frame: 'recorte' }]
+    });
+    assert.equal(sanitized.visionBoard[0].x, 88);
+    assert.equal(sanitized.visionBoard[0].y, 0);
+    assert.equal(sanitized.visionBoard[0].w, 440);
+    assert.equal(sanitized.visionBoard[0].rot, 30);
+    assert.equal(sanitized.visionBoard[0].z, 5);
+    assert.equal(sanitized.visionBoard[0].frame, 'recorte');
     assert.ok(core.renderProjetos(state).includes('Projetos'));
     assert.ok(core.renderLeituras(state).includes('Leituras'));
     assert.ok(core.renderDesejos(state).includes('Lista de Desejos'));
