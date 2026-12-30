@@ -1039,7 +1039,7 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v8').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v9').catch(function () {});
   }
 
   render();

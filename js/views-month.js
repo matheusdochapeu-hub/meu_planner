@@ -411,21 +411,23 @@
 
     return (
       '<div class="stack">' +
-        '<div class="carousel-bar">' +
+        '<div class="carousel-book-wrap">' +
+          '<button type="button" class="carousel-side-btn" data-action="turn-month-page" data-delta="-1" aria-label="Página anterior" title="Retroceder página" ' + (pageIdx === 0 ? 'disabled' : '') + '>‹</button>' +
+          '<div class="carousel-stage" id="carouselStage">' +
+            '<div class="carousel-slide' + turnClass + '">' + slideHtml + '</div>' +
+          '</div>' +
+          '<button type="button" class="carousel-side-btn" data-action="turn-month-page" data-delta="1" aria-label="Próxima página" title="Avançar página" ' + (pageIdx === totalPages - 1 ? 'disabled' : '') + '>›</button>' +
+        '</div>' +
+        '<footer class="carousel-bar carousel-bar-bottom">' +
           '<div class="row-wrap">' +
-            '<button type="button" class="btn btn-sm" data-action="turn-month-page" data-delta="-1" ' + (pageIdx === 0 ? 'disabled' : '') + '>◀ Virar pág.</button>' +
             '<strong style="font-family:var(--font-serif);font-size:20px;">' + esc(m.name) + ' · Pág. ' + (pageIdx + 1) + '/' + totalPages + '</strong>' +
-            '<button type="button" class="btn btn-sm" data-action="turn-month-page" data-delta="1" ' + (pageIdx === totalPages - 1 ? 'disabled' : '') + '>Virar pág. ▶</button>' +
           '</div>' +
           '<div class="row-wrap">' +
             '<button type="button" class="carousel-pill ' + (state.daysPerPage === 2 ? 'active' : '') + '" data-action="set-days-per-page" data-count="2">2 dias/pág</button>' +
             '<button type="button" class="carousel-pill ' + (state.daysPerPage === 3 ? 'active' : '') + '" data-action="set-days-per-page" data-count="3">3 dias/pág</button>' +
           '</div>' +
           '<div class="carousel-pills" style="width:100%;">' + pills.join('') + '</div>' +
-        '</div>' +
-        '<div class="carousel-stage" id="carouselStage">' +
-          '<div class="carousel-slide' + turnClass + '">' + slideHtml + '</div>' +
-        '</div>' +
+        '</footer>' +
       '</div>'
     );
   }
