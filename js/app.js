@@ -494,6 +494,11 @@
       if (!state.habitLogs[hid]) state.habitLogs[hid] = {};
       if (target.checked) state.habitLogs[hid][diso] = true;
       else delete state.habitLogs[hid][diso];
+      document.querySelectorAll('[data-action="toggle-habit-log"][data-habit="' + hid + '"][data-date="' + diso + '"]').forEach(function (el) {
+        el.checked = target.checked;
+        var pill = el.closest('.quick-check-pill');
+        if (pill) pill.classList.toggle('checked', target.checked);
+      });
       persist(false);
       return;
     }
@@ -505,6 +510,11 @@
       if (!state.restLogs[rid]) state.restLogs[rid] = {};
       if (target.checked) state.restLogs[rid][rdate] = true;
       else delete state.restLogs[rid][rdate];
+      document.querySelectorAll('[data-action="toggle-rest-log"][data-rest="' + rid + '"][data-date="' + rdate + '"]').forEach(function (el) {
+        el.checked = target.checked;
+        var pill = el.closest('.quick-check-pill');
+        if (pill) pill.classList.toggle('checked', target.checked);
+      });
       persist(false);
       return;
     }
@@ -821,15 +831,16 @@
         var idx = state.visionBoard.length;
         var maxZ = state.visionBoard.reduce(function (m, it) { return Math.max(m, Number(it.z) || 1); }, 0);
         var frame = ['polaroid', 'recorte', 'fita', 'nota'].indexOf(vframe) >= 0 ? vframe : (dataUrl ? 'polaroid' : 'nota');
+        var isNarrow = typeof window !== 'undefined' && window.innerWidth < 640;
         var item = {
           id: Sec.makeSafeId('vb'),
           title: vtitle,
           category: vcat,
           note: vnote,
           imageDataUrl: dataUrl || '',
-          x: ((idx + offset) % 4) * 21 + 4,
-          y: (Math.floor((idx + offset) / 4) % 3) * 26 + 5,
-          w: 210,
+          x: isNarrow ? ((idx + offset) % 2) * 32 + 4 : ((idx + offset) % 4) * 21 + 4,
+          y: (Math.floor((idx + offset) / (isNarrow ? 2 : 4)) % 3) * 26 + 5,
+          w: isNarrow ? 155 : 210,
           rot: (idx % 2 === 0 ? -2 : 2),
           z: maxZ + 1,
           frame: frame
@@ -1009,37 +1020,60 @@
     });
   }
 
+  function openInstallModal() {
+    var modal = document.getElementById('installModal');
+    var stepsEl = document.getElementById('installModalSteps');
+    if (!modal || !stepsEl) return;
+    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+    stepsEl.innerHTML = isIos
+      ? '<li>Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima) no Safari.</li>' +
+        '<li>Role e toque em <strong>Adicionar à Tela de Início</strong>.</li>' +
+        '<li>Toque em <strong>Adicionar</strong> para abrir como aplicativo.</li>'
+      : '<li>Abra o menu do navegador (<strong>⋮</strong> ou ícone de instalar na barra de endereço).</li>' +
+        '<li>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>';
+    modal.hidden = false;
+  }
+
+  function closeInstallModal() {
+    var modal = document.getElementById('installModal');
+    if (modal) modal.hidden = true;
+  }
+
   function triggerInstall() {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
       deferredInstallPrompt.userChoice.finally(function () {
         deferredInstallPrompt = null;
-        document.getElementById('installAppTopBtn').hidden = true;
         document.getElementById('installAppSideBtn').hidden = true;
       });
     } else {
-      showToast('No celular: toque em Compartilhar / Menu (⋮) → "Adicionar à tela inicial".');
+      openInstallModal();
     }
   }
 
   var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   if (!isStandalone) {
-    document.getElementById('installAppTopBtn').hidden = false;
     document.getElementById('installAppSideBtn').hidden = false;
   }
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredInstallPrompt = e;
-    document.getElementById('installAppTopBtn').hidden = false;
     document.getElementById('installAppSideBtn').hidden = false;
   });
 
-  document.getElementById('installAppTopBtn').addEventListener('click', triggerInstall);
+  window.addEventListener('appinstalled', function () {
+    deferredInstallPrompt = null;
+    document.getElementById('installAppSideBtn').hidden = true;
+    closeInstallModal();
+  });
+
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
+  document.getElementById('closeInstallModalBtn').addEventListener('click', closeInstallModal);
+  document.getElementById('okInstallModalBtn').addEventListener('click', closeInstallModal);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v9').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v12').catch(function () {});
   }
 
   render();

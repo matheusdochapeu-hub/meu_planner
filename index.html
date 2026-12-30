@@ -28,7 +28,7 @@
       <span class="brand-dot">✦</span>
       <span>Planner Scarlet 2027</span>
     </div>
-    <button type="button" class="pill-btn-sm" id="installAppTopBtn" hidden>Baixar App</button>
+    <button type="button" class="pill-btn-sm" data-action="go-tab" data-tab="inicio" title="Voltar para Hoje">📅 Hoje</button>
   </header>
 
   <div class="planner-shell" id="plannerShell">
@@ -71,6 +71,20 @@
   <nav class="mobile-months-bar" id="mobileMonthsBar" aria-label="Meses 2027"></nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="row-wrap" style="justify-content:space-between;">
+        <strong id="installModalTitle" style="font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Instalar Planner 2027</strong>
+        <button type="button" class="btn btn-sm" id="closeInstallModalBtn" aria-label="Fechar">✕</button>
+      </div>
+      <p class="page-subtitle" style="margin-top:8px;">Tenha o planner como aplicativo na tela inicial do seu aparelho:</p>
+      <ul class="install-steps" id="installModalSteps"></ul>
+      <div class="row-wrap" style="justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="btn btn-primary" id="okInstallModalBtn">Entendi</button>
+      </div>
+    </div>
+  </div>
 
   <script defer src="js/security.js"></script>
   <script defer src="js/calendar2027.js"></script>

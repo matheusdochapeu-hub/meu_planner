@@ -195,7 +195,7 @@
           '<div class="month-cover-center">' +
             '<small class="month-cover-kicker">CAPA DO MÊS</small>' +
             '<h1>' + esc(m.name) + '</h1>' +
-            '<input class="month-cover-quote-input" type="text" value="' + esc(mc.quote || m.quote) + '" placeholder="Frase inspiradora do mês..." data-action="edit-month-cover" data-month="' + m.index + '" data-field="quote" maxlength="220">' +
+            '<textarea class="month-cover-quote-input" rows="2" placeholder="Frase inspiradora do mês..." data-action="edit-month-cover" data-month="' + m.index + '" data-field="quote" maxlength="220">' + esc(mc.quote || m.quote) + '</textarea>' +
           '</div>' +
           '<div class="month-cover-bottom">' +
             '<div class="month-cover-focus-box">' +
@@ -237,16 +237,45 @@
       );
     }
 
+    // Dia em foco dentro do mês para check rápido no celular
+    var selP = Cal.parseIso(ui.selectedDate);
+    var focusDay = (selP && selP.year === 2027 && selP.monthIndex === m.index) ? selP.day : 1;
+    var focusIso = Cal.toIso(2027, m.index, focusDay);
+
+    var quickHabitPills = (state.habits || []).map(function (h) {
+      var checked = Boolean(state.habitLogs && state.habitLogs[h.id] && state.habitLogs[h.id][focusIso]);
+      return (
+        '<label class="quick-check-pill ' + (checked ? 'checked' : '') + '">' +
+          '<input class="task-checkbox" type="checkbox" ' + (checked ? 'checked' : '') +
+            ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + focusIso + '">' +
+          '<span>' + esc(h.name) + '</span>' +
+        '</label>'
+      );
+    }).join('');
+
+    var quickRestPills = (state.restTypes || []).map(function (r) {
+      var checked = Boolean(state.restLogs && state.restLogs[r.id] && state.restLogs[r.id][focusIso]);
+      return (
+        '<label class="quick-check-pill ' + (checked ? 'checked' : '') + '">' +
+          '<input class="task-checkbox" type="checkbox" ' + (checked ? 'checked' : '') +
+            ' data-action="toggle-rest-log" data-rest="' + esc(r.id) + '" data-date="' + focusIso + '">' +
+          '<span>' + esc(r.name) + '</span>' +
+        '</label>'
+      );
+    }).join('');
+
     // Cabeçalho com N dias do mês
     var dayColsHead = '';
-    for (var dh = 1; dh <= m.days; dh++) dayColsHead += '<th>' + dh + '</th>';
+    for (var dh = 1; dh <= m.days; dh++) {
+      dayColsHead += '<th class="' + (dh === focusDay ? 'is-today-col' : '') + '">' + dh + '</th>';
+    }
 
     var habitRows = (state.habits || []).map(function (h) {
       var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
       var cells = '';
       for (var day = 1; day <= m.days; day++) {
         var diso = Cal.toIso(2027, m.index, day);
-        cells += '<td><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
+        cells += '<td class="' + (day === focusDay ? 'is-today-col' : '') + '"><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
           ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + diso + '" aria-label="' + esc(h.name + ' dia ' + day) + '"></td>';
       }
       return '<tr><td>' + esc(h.name) + '</td>' + cells + '</tr>';
@@ -257,7 +286,7 @@
       var cells = '';
       for (var day = 1; day <= m.days; day++) {
         var diso = Cal.toIso(2027, m.index, day);
-        cells += '<td><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
+        cells += '<td class="' + (day === focusDay ? 'is-today-col' : '') + '"><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
           ' data-action="toggle-rest-log" data-rest="' + esc(r.id) + '" data-date="' + diso + '" aria-label="' + esc(r.name + ' dia ' + day) + '"></td>';
       }
       return '<tr><td>' + esc(r.name) + '</td>' + cells + '</tr>';
@@ -281,11 +310,13 @@
             '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos (' + m.days + ' dias)</h3>' +
             '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Editar hábitos</button>' +
           '</div>' +
+          '<div class="quick-day-strip"><strong>Check rápido · dia ' + Cal.pad2(focusDay) + '/' + Cal.pad2(m.index + 1) + ':</strong><div class="row-wrap">' + (quickHabitPills || '<span class="page-subtitle">Sem hábitos</span>') + '</div></div>' +
           '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Hábito</th>' + dayColsHead + '</tr></thead><tbody>' + habitRows + '</tbody></table></div>' +
         '</section>' +
 
         '<section class="card">' +
           '<h3 style="margin:0 0 8px;color:var(--bordo);">Dias de Descanso (' + m.days + ' dias)</h3>' +
+          '<div class="quick-day-strip"><strong>Check rápido · dia ' + Cal.pad2(focusDay) + '/' + Cal.pad2(m.index + 1) + ':</strong><div class="row-wrap">' + (quickRestPills || '<span class="page-subtitle">Sem descansos</span>') + '</div></div>' +
           '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Descanso</th>' + dayColsHead + '</tr></thead><tbody>' + restRows + '</tbody></table></div>' +
         '</section>' +
 
@@ -411,6 +442,11 @@
 
     return (
       '<div class="stack">' +
+        '<div class="mobile-page-turn-bar">' +
+          '<button type="button" class="btn btn-sm" data-action="turn-month-page" data-delta="-1" ' + (pageIdx === 0 ? 'disabled' : '') + '>◀ Anterior</button>' +
+          '<span>' + esc(m.name) + ' · ' + (pageIdx + 1) + '/' + totalPages + '</span>' +
+          '<button type="button" class="btn btn-sm" data-action="turn-month-page" data-delta="1" ' + (pageIdx === totalPages - 1 ? 'disabled' : '') + '>Próxima ▶</button>' +
+        '</div>' +
         '<div class="carousel-book-wrap">' +
           '<button type="button" class="carousel-side-btn" data-action="turn-month-page" data-delta="-1" aria-label="Página anterior" title="Retroceder página" ' + (pageIdx === 0 ? 'disabled' : '') + '>‹</button>' +
           '<div class="carousel-stage" id="carouselStage">' +

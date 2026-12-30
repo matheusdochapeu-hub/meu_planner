@@ -1,6 +1,6 @@
 /* Service Worker do Planner da Scarlet 2027.
    Incrementar CACHE_VERSION a cada publicação para atualizar o cache offline. */
-var CACHE_VERSION = 'planner-v9';
+var CACHE_VERSION = 'planner-v12';
 var CORE_CACHE = CACHE_VERSION + '-core';
 var RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 
@@ -74,14 +74,14 @@ self.addEventListener('fetch', function (event) {
 
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(req).then(function (cached) {
-        return cached || fetch(req).then(function (res) {
-          if (res && res.ok) {
-            var copy = res.clone();
-            caches.open(CORE_CACHE).then(function (c) { c.put(req, copy); });
-          }
-          return res;
-        });
+      fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CORE_CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req);
       })
     );
   }
