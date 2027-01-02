@@ -114,6 +114,15 @@
     var habitCards = (state.habits || []).map(function (h) {
       var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
       var totalChecked = Object.keys(logs).filter(function (k) { return logs[k]; }).length;
+      var hDays = Array.isArray(h.days) ? h.days : [];
+      var allDays = hDays.length === 0;
+      var dayPickers =
+        '<button type="button" class="btn btn-sm ' + (allDays ? 'btn-primary' : '') + '" data-action="toggle-habit-day" data-id="' + esc(h.id) + '" data-day="all">Todos os dias</button>' +
+        Cal.WEEKDAYS_MON.map(function (wLabel, wIdx) {
+          var activeDay = !allDays && hDays.indexOf(wIdx) >= 0;
+          return '<button type="button" class="btn btn-sm ' + (activeDay ? 'btn-primary' : '') + '" data-action="toggle-habit-day" data-id="' + esc(h.id) + '" data-day="' + wIdx + '" aria-pressed="' + (activeDay ? 'true' : 'false') + '">' + esc(wLabel) + '</button>';
+        }).join('');
+
       return (
         '<article class="card">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
@@ -127,7 +136,20 @@
             '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Recompensa</label><input class="input" type="text" value="' + esc(h.reward || '') + '" placeholder="Como celebrar?" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="reward" maxlength="120"></div>' +
             '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Mínimo possível</label><input class="input" type="text" value="' + esc(h.minViable || '') + '" placeholder="Em dias difíceis..." data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="minViable" maxlength="120"></div>' +
           '</div>' +
+          '<div class="habit-days-bar">' +
+            '<span class="habit-days-label">Dias no planejamento diário:</span>' +
+            '<div class="row-wrap">' + dayPickers + '</div>' +
+          '</div>' +
         '</article>'
+      );
+    }).join('');
+
+    var addDayChecks = Cal.WEEKDAYS_MON.map(function (wLabel, wIdx) {
+      return (
+        '<label class="quick-check-pill">' +
+          '<input class="task-checkbox" type="checkbox" name="days" value="' + wIdx + '">' +
+          '<span>' + esc(wLabel) + '</span>' +
+        '</label>'
       );
     }).join('');
 
@@ -143,13 +165,19 @@
     return (
       '<div class="stack">' +
         '<div class="page-header">' +
-          '<div><h1 class="page-title">Rastreador de Hábitos & Descansos</h1><p class="page-subtitle">Cadastre e edite seus hábitos e tipos de descanso — sincronizados com os planejamentos mensais e semanais.</p></div>' +
+          '<div><h1 class="page-title">Rastreador de Hábitos & Descansos</h1><p class="page-subtitle">Cadastre e edite seus hábitos e direcione para dias específicos da semana quando quiser.</p></div>' +
         '</div>' +
-        '<form class="card card-soft grid-4" data-action="add-habit">' +
-          '<input class="input" name="name" type="text" placeholder="Nome do hábito..." maxlength="100" required>' +
-          '<input class="input" name="trigger" type="text" placeholder="Gatilho · ex.: Após o café" maxlength="120">' +
-          '<input class="input" name="minViable" type="text" placeholder="Mínimo possível" maxlength="120">' +
-          '<button type="submit" class="btn btn-primary">+ Cadastrar Hábito</button>' +
+        '<form class="card card-soft stack" style="gap:10px;" data-action="add-habit">' +
+          '<div class="grid-4">' +
+            '<input class="input" name="name" type="text" placeholder="Nome do hábito..." maxlength="100" required>' +
+            '<input class="input" name="trigger" type="text" placeholder="Gatilho · ex.: Após o café" maxlength="120">' +
+            '<input class="input" name="minViable" type="text" placeholder="Mínimo possível" maxlength="120">' +
+            '<button type="submit" class="btn btn-primary">+ Cadastrar Hábito</button>' +
+          '</div>' +
+          '<div class="habit-days-bar">' +
+            '<span class="habit-days-label">Dias específicos · deixe desmarcado para todos os dias:</span>' +
+            '<div class="row-wrap">' + addDayChecks + '</div>' +
+          '</div>' +
         '</form>' +
         habitCards +
         '<section class="card">' +
@@ -406,23 +434,67 @@
       var dn = (state.dailyNotes && state.dailyNotes[iso]) || { goodThing: '', notes: '' };
       var trackerBtns = Core.renderDailyTrackerButtons(state, iso);
 
+      var dayMoods = Sto.getMoodList(state, iso);
+      var moodsHtml = dayMoods.length
+        ? (
+          '<div class="daily-mood-pills" aria-label="Sentimento do dia">' +
+            dayMoods.map(function (label) {
+              var info = Sto.MOOD_BY_LABEL && Sto.MOOD_BY_LABEL[label];
+              var dotCol = info ? info.color : 'var(--magenta)';
+              var borderCol = info ? info.borderColor : 'var(--bordo)';
+              return (
+                '<span class="daily-mood-pill">' +
+                  '<span class="mood-dot" style="background:' + esc(dotCol) + ';border-color:' + esc(borderCol) + ';" aria-hidden="true"></span>' +
+                  '<span>' + esc(label) + '</span>' +
+                '</span>'
+              );
+            }).join('') +
+          '</div>'
+        )
+        : '';
+
+      var dayHabits = (state.habits || []).filter(function (h) {
+        return Sto.isHabitActiveForDate(h, iso);
+      });
+      var dayHabitsHtml = dayHabits.length
+        ? (
+          '<div class="daily-habits-box">' +
+            '<span class="daily-habits-title">Hábitos do dia</span>' +
+            '<div class="row-wrap">' +
+              dayHabits.map(function (h) {
+                var checked = Boolean(state.habitLogs && state.habitLogs[h.id] && state.habitLogs[h.id][iso]);
+                return (
+                  '<label class="quick-check-pill ' + (checked ? 'checked' : '') + '">' +
+                    '<input class="task-checkbox" type="checkbox" ' + (checked ? 'checked' : '') +
+                      ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + esc(iso) + '">' +
+                    '<span>' + esc(h.name) + '</span>' +
+                  '</label>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        )
+        : '';
+
       return (
         '<article class="card stack" style="gap:10px;">' +
           '<div class="row-wrap" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;">' +
             '<div>' +
-              '<strong style="font-family:var(--font-serif);font-size:24px;color:var(--bordo);">' + Cal.pad2(dayNum) + ' · ' + esc(Cal.WEEKDAYS_FULL_MON[wk]) + '</strong>' +
+              '<strong style="font-family:var(--font-serif);font-size:24px;color:var(--bordo);">' + esc(Cal.formatShortBr(iso)) + ' ' + esc(Cal.WEEKDAYS_FULL_MON[wk]) + '</strong>' +
               '<div class="page-subtitle">' + esc(dm.season.icon) + ' ' + esc(dm.season.name) + ' · ' + esc(dm.zodiac.icon) + ' ' + esc(dm.zodiac.name) +
                 (dm.moon ? ' · ' + esc(dm.moon.icon) + ' ' + esc(dm.moon.label) : '') +
                 (dm.holidays.length ? ' · 🎉 ' + dm.holidays.map(function (h) { return esc(h.name); }).join(', ') : '') +
               '</div>' +
             '</div>' +
           '</div>' +
+          moodsHtml +
           '<div class="daily-tracker-row">' + trackerBtns + '</div>' +
           '<div class="task-list" style="margin-top:0;">' + Core.renderTaskItems(list, 'daily', iso) + '</div>' +
           '<form class="add-row" style="margin-top:0;" data-action="add-task" data-scope="daily" data-key="' + iso + '">' +
             '<input class="input" name="text" type="text" placeholder="Nova tarefa..." maxlength="300" required>' +
             '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
           '</form>' +
+          dayHabitsHtml +
           '<input class="input" type="text" value="' + esc(dn.goodThing || '') + '" placeholder="Coisa boa de hoje..." data-action="edit-daily-note" data-date="' + iso + '" data-field="goodThing" maxlength="500">' +
           '<textarea class="textarea" style="min-height:60px;" placeholder="Anotações do dia..." data-action="edit-daily-note" data-date="' + iso + '" data-field="notes" maxlength="1500">' + esc(dn.notes || '') + '</textarea>' +
         '</article>'

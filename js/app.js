@@ -1023,6 +1023,28 @@
       return;
     }
 
+    if (action === 'toggle-habit-day') {
+      var thId = target.getAttribute('data-id');
+      var thDay = target.getAttribute('data-day');
+      var thObj = (state.habits || []).find(function (h) { return h.id === thId; });
+      if (thObj) {
+        if (thDay === 'all') {
+          thObj.days = [];
+        } else {
+          var dNum = Number(thDay);
+          if (Number.isInteger(dNum) && dNum >= 0 && dNum <= 6) {
+            if (!Array.isArray(thObj.days)) thObj.days = [];
+            var dPos = thObj.days.indexOf(dNum);
+            if (dPos >= 0) thObj.days.splice(dPos, 1);
+            else thObj.days.push(dNum);
+            thObj.days.sort(function (a, b) { return a - b; });
+          }
+        }
+        persist(true);
+      }
+      return;
+    }
+
     if (action === 'delete-habit') {
       var hid = target.getAttribute('data-id');
       var hObj = state.habits.find(function (h) { return h.id === hid; });
@@ -1853,13 +1875,20 @@
     if (action === 'add-habit') {
       var hname = Sec.cleanText(form.elements.name && form.elements.name.value, 100);
       if (!hname) return;
+      var checkedDays = [];
+      form.querySelectorAll('input[name="days"]:checked').forEach(function (cb) {
+        var n = Number(cb.value);
+        if (Number.isInteger(n) && n >= 0 && n <= 6 && checkedDays.indexOf(n) < 0) checkedDays.push(n);
+      });
+      checkedDays.sort(function (a, b) { return a - b; });
       state.habits.push({
         id: Sec.makeSafeId('hab'),
         name: hname,
-        frequency: 7,
+        frequency: checkedDays.length ? checkedDays.length : 7,
         trigger: Sec.cleanText(form.elements.trigger && form.elements.trigger.value, 120),
         reward: '',
-        minViable: Sec.cleanText(form.elements.minViable && form.elements.minViable.value, 120)
+        minViable: Sec.cleanText(form.elements.minViable && form.elements.minViable.value, 120),
+        days: checkedDays
       });
       persist(true);
       return;
@@ -2516,7 +2545,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v49').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v50').catch(function () {});
   }
 
   render();

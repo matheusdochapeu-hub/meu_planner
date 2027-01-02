@@ -700,4 +700,52 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(!monthOverviewHtml.includes('Rastreador de Hábitos ·'), 'não deve exibir Rastreador de Hábitos na página do calendário do mês');
     assert.ok(!monthOverviewHtml.includes('Dias de Descanso ·'), 'não deve exibir Dias de Descanso na página do calendário do mês');
   });
+
+  it('exibe 01/01 Sexta, sentimento do dia antes dos botões e hábitos direcionados depois das tarefas no Planejamento Diário', () => {
+    const state = Sto.createDefaultState();
+    state.moods['2027-01-01'] = ['Entusiasmada'];
+    state.habits.push({
+      id: 'hab_sexta',
+      name: 'Treino de Sexta',
+      frequency: 1,
+      trigger: '',
+      reward: '',
+      minViable: '',
+      days: [4] // Sexta-feira apenas
+    });
+
+    const restored = Sto.parseBackupJson(JSON.stringify(Sto.exportBackupPayload(state)));
+    assert.deepEqual(Array.from(restored.habits.find((h) => h.id === 'hab_sexta').days), [4]);
+    assert.equal(Sto.isHabitActiveForDate(restored.habits.find((h) => h.id === 'hab_sexta'), '2027-01-01'), true);
+    assert.equal(Sto.isHabitActiveForDate(restored.habits.find((h) => h.id === 'hab_sexta'), '2027-01-02'), false);
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const monthCode = fs.readFileSync(path.join(__dirname, '../js/views-month.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    vm.runInContext(monthCode, sb);
+
+    const dailyHtml = sb.window.PlannerViewsMonth.renderMonthBook(restored, { activeMonth: 0, monthPage: 4, selectedDate: '2027-01-01' });
+    assert.ok(dailyHtml.includes('01/01 Sexta'));
+    assert.ok(dailyHtml.includes('02/01 Sábado'));
+    const jan1Start = dailyHtml.indexOf('01/01 Sexta');
+    const jan2Start = dailyHtml.indexOf('02/01 Sábado');
+    const jan1Block = dailyHtml.slice(jan1Start, jan2Start);
+    const jan2Block = dailyHtml.slice(jan2Start);
+
+    assert.ok(jan1Block.includes('Entusiasmada'));
+    assert.ok(jan1Block.indexOf('daily-mood-pills') < jan1Block.indexOf('daily-tracker-row'), 'sentimento deve aparecer antes dos botões rápidos');
+    assert.ok(jan1Block.includes('Treino de Sexta'));
+    assert.ok(jan1Block.indexOf('add-task') < jan1Block.indexOf('daily-habits-box'), 'hábitos devem aparecer depois das tarefas');
+
+    assert.ok(!jan2Block.includes('daily-mood-pills'), 'dia sem humor marcado deve ficar em branco antes dos botões');
+    assert.ok(!jan2Block.includes('Treino de Sexta'), 'hábito direcionado só para Sexta não deve aparecer no Sábado');
+  });
 });

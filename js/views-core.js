@@ -276,8 +276,11 @@
       dayMetaBadges.push('<span class="cover-meta-pill">' + esc(ev.emoji) + ' ' + esc(ev.title) + '</span>');
     });
 
-    var dayHabitsHtml = (state.habits || []).length
-      ? (state.habits || []).map(function (h) {
+    var dayHabits = (state.habits || []).filter(function (h) {
+      return Sto.isHabitActiveForDate(h, dateIso);
+    });
+    var dayHabitsHtml = dayHabits.length
+      ? dayHabits.map(function (h) {
           var checked = Boolean(state.habitLogs && state.habitLogs[h.id] && state.habitLogs[h.id][dateIso]);
           return (
             '<label class="quick-check-pill ' + (checked ? 'checked' : '') + '">' +
@@ -287,7 +290,7 @@
             '</label>'
           );
         }).join('')
-      : '<p class="page-subtitle">Nenhum hábito ainda. Use \'Gerenciar hábitos\' para criar os seus.</p>';
+      : '<p class="page-subtitle">Nenhum hábito programado para este dia.</p>';
 
     var weather = (ui && ui.weather) || {};
     var tempTxt = weather.temp != null ? (Math.round(weather.temp) + '°C') : '--°C';

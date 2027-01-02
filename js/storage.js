@@ -304,9 +304,9 @@
       weeklyTasks: {},
       weeklyNotes: {},
       habits: [
-        { id: 'hab_agua', name: 'Beber 2L de água', frequency: 7, trigger: 'Ao acordar', reward: 'Mais disposição', minViable: '1 copo logo cedo' },
-        { id: 'hab_movimento', name: 'Movimentar o corpo', frequency: 4, trigger: 'Fim da tarde', reward: 'Banho relaxante', minViable: '15 min de alongamento' },
-        { id: 'hab_leitura', name: 'Ler 15 min', frequency: 5, trigger: 'Antes de dormir', reward: 'Chá tranquilo', minViable: '2 páginas' }
+        { id: 'hab_agua', name: 'Beber 2L de água', frequency: 7, trigger: 'Ao acordar', reward: 'Mais disposição', minViable: '1 copo logo cedo', days: [] },
+        { id: 'hab_movimento', name: 'Movimentar o corpo', frequency: 4, trigger: 'Fim da tarde', reward: 'Banho relaxante', minViable: '15 min de alongamento', days: [] },
+        { id: 'hab_leitura', name: 'Ler 15 min', frequency: 5, trigger: 'Antes de dormir', reward: 'Chá tranquilo', minViable: '2 páginas', days: [] }
       ],
       habitLogs: {},
       restTypes: [
@@ -644,13 +644,25 @@
 
     if (Array.isArray(clean.habits)) {
       base.habits = clean.habits.slice(0, 40).map(function (h) {
+        var rawDays = Array.isArray(h && h.days) ? h.days : [];
+        var seenDays = {};
+        var cleanDays = [];
+        rawDays.forEach(function (d) {
+          var n = Number(d);
+          if (Number.isInteger(n) && n >= 0 && n <= 6 && !seenDays[n]) {
+            seenDays[n] = true;
+            cleanDays.push(n);
+          }
+        });
+        cleanDays.sort(function (a, b) { return a - b; });
         return {
           id: Sec.isSafeId(h && h.id) ? h.id : Sec.makeSafeId('hab'),
           name: Sec.cleanText(h && h.name, 100) || 'Hábito',
           frequency: Math.max(1, Math.min(7, Number(h && h.frequency) || 7)),
           trigger: Sec.cleanText(h && h.trigger, 120),
           reward: Sec.cleanText(h && h.reward, 120),
-          minViable: Sec.cleanText(h && h.minViable, 120)
+          minViable: Sec.cleanText(h && h.minViable, 120),
+          days: cleanDays
         };
       });
     }
@@ -1311,6 +1323,16 @@
     };
   }
 
+  function isHabitActiveForDate(habit, dateIso) {
+    if (!habit) return false;
+    var days = Array.isArray(habit.days) ? habit.days : [];
+    if (!days.length) return true;
+    var p = Cal.parseIso(dateIso);
+    if (!p) return true;
+    var wk = Cal.getWeekdayMon(p.year, p.monthIndex, p.day);
+    return days.indexOf(wk) >= 0;
+  }
+
   var api = {
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
@@ -1322,6 +1344,7 @@
     MONTH_COLOR_PALETTE: MONTH_COLOR_PALETTE,
     getMonthColor: getMonthColor,
     getMonthPaletteVars: getMonthPaletteVars,
+    isHabitActiveForDate: isHabitActiveForDate,
     MOOD_BY_LABEL: MOOD_BY_LABEL,
     normalizeMoodLabel: normalizeMoodLabel,
     getMoodList: getMoodList,
