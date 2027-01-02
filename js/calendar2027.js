@@ -156,13 +156,94 @@
     return SEASONS_INFO.verao;
   }
 
+  var MOON_PHASE_NAMES = {
+    nova: { icon: '🌑', name: 'Lua Nova' },
+    crescente: { icon: '🌓', name: 'Lua Crescente' },
+    cheia: { icon: '🌕', name: 'Lua Cheia' },
+    minguante: { icon: '🌗', name: 'Lua Minguante' }
+  };
+
+  var ZODIAC_MONTHS = [
+    '♑ Capricórnio (até 19/01) · ♒ Aquário (a partir de 20/01)',
+    '♒ Aquário (até 18/02) · ♓ Peixes (a partir de 19/02)',
+    '♓ Peixes (até 20/03) · ♈ Áries (a partir de 21/03)',
+    '♈ Áries (até 19/04) · ♉ Touro (a partir de 20/04)',
+    '♉ Touro (até 20/05) · ♊ Gêmeos (a partir de 21/05)',
+    '♊ Gêmeos (até 20/06) · ♋ Câncer (a partir de 21/06)',
+    '♋ Câncer (até 22/07) · ♌ Leão (a partir de 23/07)',
+    '♌ Leão (até 22/08) · ♍ Virgem (a partir de 23/08)',
+    '♍ Virgem (até 22/09) · ♎ Libra (a partir de 23/09)',
+    '♎ Libra (até 22/10) · ♏ Escorpião (a partir de 23/10)',
+    '♏ Escorpião (até 21/11) · ♐ Sagitário (a partir de 22/11)',
+    '♐ Sagitário (até 21/12) · ♑ Capricórnio (a partir de 22/12)'
+  ];
+
+  function getZodiacForDate(iso) {
+    var p = parseIso(iso);
+    if (!p) return { icon: '✨', name: '' };
+    var mmdd = (p.monthIndex + 1) * 100 + p.day;
+    if (mmdd <= 119 || mmdd >= 1222) return { icon: '♑', name: 'Capricórnio' };
+    if (mmdd <= 218) return { icon: '♒', name: 'Aquário' };
+    if (mmdd <= 320) return { icon: '♓', name: 'Peixes' };
+    if (mmdd <= 419) return { icon: '♈', name: 'Áries' };
+    if (mmdd <= 520) return { icon: '♉', name: 'Touro' };
+    if (mmdd <= 620) return { icon: '♊', name: 'Gêmeos' };
+    if (mmdd <= 722) return { icon: '♋', name: 'Câncer' };
+    if (mmdd <= 822) return { icon: '♌', name: 'Leão' };
+    if (mmdd <= 922) return { icon: '♍', name: 'Virgem' };
+    if (mmdd <= 1022) return { icon: '♎', name: 'Libra' };
+    if (mmdd <= 1121) return { icon: '♏', name: 'Escorpião' };
+    return { icon: '♐', name: 'Sagitário' };
+  }
+
+  function getZodiacForMonth(monthIndex) {
+    return ZODIAC_MONTHS[monthIndex] || '';
+  }
+
+  function getMoonCycleStatus(iso) {
+    var timeline = [{ date: '2026-12-30', phase: 'minguante' }];
+    Object.keys(MOON_PHASES_2027).sort().forEach(function (d) {
+      timeline.push({ date: d, phase: MOON_PHASES_2027[d].phase });
+    });
+    timeline.push({ date: '2028-01-04', phase: 'crescente' });
+
+    var cur = timeline[0];
+    var nxt = timeline[1];
+    for (var i = 0; i < timeline.length - 1; i++) {
+      if (iso >= timeline[i].date && iso < timeline[i + 1].date) {
+        cur = timeline[i];
+        nxt = timeline[i + 1];
+        break;
+      }
+    }
+    var pCur = parseIso(iso);
+    var pNxt = parseIso(nxt.date);
+    var daysUntil = 0;
+    if (pCur && pNxt) {
+      var utcCur = Date.UTC(pCur.year, pCur.monthIndex, pCur.day);
+      var utcNxt = Date.UTC(pNxt.year, pNxt.monthIndex, pNxt.day);
+      daysUntil = Math.max(0, Math.round((utcNxt - utcCur) / 86400000));
+    }
+    var curInfo = MOON_PHASE_NAMES[cur.phase] || MOON_PHASE_NAMES.nova;
+    var nxtInfo = MOON_PHASE_NAMES[nxt.phase] || MOON_PHASE_NAMES.crescente;
+    return {
+      currentIcon: curInfo.icon,
+      currentName: curInfo.name,
+      nextIcon: nxtInfo.icon,
+      nextName: nxtInfo.name,
+      nextDateBr: formatShortBr(nxt.date),
+      daysUntilNext: daysUntil
+    };
+  }
+
   function getDayMeta(iso) {
     return {
       iso: iso,
       holidays: HOLIDAYS_2027[iso] || [],
       moon: MOON_PHASES_2027[iso] || null,
       season: getSeasonForDate(iso),
-      seasonStart: SEASON_STARTS[iso] || null
+      seasonStart: SEASON_STARTS[iso] || null,
+      zodiac: getZodiacForDate(iso)
     };
   }
 
@@ -244,6 +325,9 @@
     formatShortBr: formatShortBr,
     getWeekdayMon: getWeekdayMon,
     getSeasonForDate: getSeasonForDate,
+    getZodiacForDate: getZodiacForDate,
+    getZodiacForMonth: getZodiacForMonth,
+    getMoonCycleStatus: getMoonCycleStatus,
     getDayMeta: getDayMeta,
     getYearWeeks2027: getYearWeeks2027,
     getMonthWeeks: getMonthWeeks,

@@ -36,14 +36,10 @@
     var metrics = Sto.computePeriodComparison(state, p.monthIndex);
     var curM = metrics.currentMonth;
     var prevM = metrics.previousMonth;
-
-    var stickersHtml = (state.stickers || []).filter(function (s) { return s.active; }).map(function (s) {
-      return '<span class="sticker-pin">' + esc(s.emoji) + ' ' + esc(s.label) + '</span>';
-    }).join('');
-
-    var stickerChips = (state.stickers || []).map(function (s) {
-      return '<button type="button" class="sticker-chip ' + (s.active ? 'active' : '') + '" data-action="toggle-sticker" data-id="' + esc(s.id) + '">' + esc(s.emoji) + ' ' + esc(s.label) + '</button>';
-    }).join('');
+    var moonCycle = Cal.getMoonCycleStatus(dateIso);
+    var moonLineTxt = moonCycle.daysUntilNext === 0
+      ? (moonCycle.currentIcon + ' ' + moonCycle.currentName + ' (muda hoje!)')
+      : (moonCycle.currentIcon + ' ' + moonCycle.currentName + ' · faltam ' + moonCycle.daysUntilNext + (moonCycle.daysUntilNext === 1 ? ' dia' : ' dias') + ' para ' + moonCycle.nextIcon + ' ' + moonCycle.nextName + ' (' + moonCycle.nextDateBr + ')');
 
     var moodColumnsHtml = Sto.MOOD_CATEGORIES.map(function (cat) {
       var checks = cat.items.map(function (label) {
@@ -71,7 +67,8 @@
       : '';
 
     var dayMetaBadges = [
-      '<span class="pill-tag">' + esc(meta.season.icon) + ' ' + esc(meta.season.name) + '</span>'
+      '<span class="pill-tag">' + esc(meta.season.icon) + ' ' + esc(meta.season.name) + '</span>',
+      '<span class="pill-tag">' + esc(meta.zodiac.icon) + ' ' + esc(meta.zodiac.name) + '</span>'
     ];
     if (meta.moon) dayMetaBadges.push('<span class="pill-tag">' + esc(meta.moon.icon) + ' ' + esc(meta.moon.label) + '</span>');
     meta.holidays.forEach(function (h) {
@@ -103,21 +100,13 @@
             '<h1 class="cover-hello">Olá ' + esc(state.ownerName) + ',</h1>' +
             '<p class="cover-date-line">Hoje é dia ' + Cal.pad2(p.day) + ', ' + esc(weekdayStr) + ' do mês de ' + esc(monthStr) + ' de 2027.</p>' +
             '<p class="cover-weather-line" id="coverWeatherLine">Estão ' + esc(tempTxt) + ' em Ribeirão Preto - SP, a umidade atual é ' + esc(humTxt) + ' com ' + esc(rainTxt) + ' de chances de chuva para hoje.</p>' +
+            '<p class="cover-weather-line" style="margin-top:-6px;">' + esc(moonLineTxt) + '</p>' +
             '<div class="row-wrap">' +
               '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
               (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
               '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + p.monthIndex + '">Abrir ' + esc(Cal.MONTHS[p.monthIndex].name) + ' →</button>' +
             '</div>' +
           '</div>' +
-          (stickersHtml ? '<div class="cover-stickers-board">' + stickersHtml + '</div>' : '') +
-        '</section>' +
-
-        '<section class="card card-soft">' +
-          '<div class="row-wrap" style="justify-content:space-between;">' +
-            '<strong>✨ Stickers da Capa</strong>' +
-            '<span class="page-subtitle">Ative ou desative os adesivos da sua capa</span>' +
-          '</div>' +
-          '<div class="sticker-tray">' + stickerChips + '</div>' +
         '</section>' +
 
         '<section class="card">' +
@@ -321,7 +310,10 @@
       return (
         '<article class="card" style="padding:12px;">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
-            '<strong style="font-family:var(--font-serif);font-size:21px;color:' + m.color + ';">' + esc(m.name) + '</strong>' +
+            '<div>' +
+              '<strong style="font-family:var(--font-serif);font-size:21px;color:' + m.color + ';">' + esc(m.name) + '</strong>' +
+              '<div style="font-size:11px;color:var(--ink-soft);">' + esc(Cal.getZodiacForMonth(m.index)) + '</div>' +
+            '</div>' +
             '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>' +
           '</div>' +
           '<div class="cal-grid">' +
@@ -347,7 +339,7 @@
           '<div class="row-wrap" style="justify-content:space-between;">' +
             '<div>' +
               '<strong>Dia selecionado: ' + esc(Cal.formatBr(sel)) + '</strong>' +
-              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) + ' (' + esc(selMeta.season.desc) + ')' +
+              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) + ' · ' + esc(selMeta.zodiac.icon) + ' ' + esc(selMeta.zodiac.name) + ' (' + esc(selMeta.season.desc) + ')' +
                 (selMeta.moon ? (' · ' + esc(selMeta.moon.icon) + ' ' + esc(selMeta.moon.label)) : '') +
                 (selMeta.holidays.length ? (' · 🎉 ' + selMeta.holidays.map(function (h) { return esc(h.name + ' — ' + h.desc); }).join('; ')) : '') +
               '</div>' +

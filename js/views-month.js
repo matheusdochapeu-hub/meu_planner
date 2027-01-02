@@ -193,7 +193,7 @@
             '</div>' +
           '</div>' +
           '<div class="month-cover-center">' +
-            '<small class="month-cover-kicker">CAPA DO MÊS</small>' +
+            '<small class="month-cover-kicker">CAPA DO MÊS · ' + esc(Cal.getZodiacForMonth(m.index)) + '</small>' +
             '<h1>' + esc(m.name) + '</h1>' +
             '<textarea class="month-cover-quote-input" rows="2" placeholder="Frase inspiradora do mês..." data-action="edit-month-cover" data-month="' + m.index + '" data-field="quote" maxlength="220">' + esc(mc.quote || m.quote) + '</textarea>' +
           '</div>' +
@@ -296,7 +296,10 @@
       '<div class="stack">' +
         '<section class="card">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
-            '<h3 style="margin:0;color:var(--bordo);">Calendário de ' + esc(m.name) + '</h3>' +
+            '<div>' +
+              '<h3 style="margin:0;color:var(--bordo);">Calendário de ' + esc(m.name) + '</h3>' +
+              '<span class="page-subtitle">' + esc(Cal.getZodiacForMonth(m.index)) + '</span>' +
+            '</div>' +
             '<span class="page-subtitle">Clique em um dia para ir direto ao planejamento diário</span>' +
           '</div>' +
           '<div class="cal-grid">' +
@@ -387,7 +390,7 @@
           '<div class="row-wrap" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;">' +
             '<div>' +
               '<strong style="font-family:var(--font-serif);font-size:24px;color:var(--bordo);">' + Cal.pad2(dayNum) + ' · ' + esc(Cal.WEEKDAYS_FULL_MON[wk]) + '</strong>' +
-              '<div class="page-subtitle">' + esc(dm.season.icon) + ' ' + esc(dm.season.name) +
+              '<div class="page-subtitle">' + esc(dm.season.icon) + ' ' + esc(dm.season.name) + ' · ' + esc(dm.zodiac.icon) + ' ' + esc(dm.zodiac.name) +
                 (dm.moon ? ' · ' + esc(dm.moon.icon) + ' ' + esc(dm.moon.label) : '') +
                 (dm.holidays.length ? ' · 🎉 ' + dm.holidays.map(function (h) { return esc(h.name); }).join(', ') : '') +
               '</div>' +
