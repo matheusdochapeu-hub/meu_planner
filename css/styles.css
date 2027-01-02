@@ -2251,6 +2251,10 @@ dialog.app-dialog::backdrop {
   max-width: 520px;
 }
 
+.dialog-card:focus {
+  outline: none;
+}
+
 .dialog-head {
   display: flex;
   align-items: flex-start;

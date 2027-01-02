@@ -396,7 +396,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.equal(restored.bookmark.target.mode, 'month');
     assert.equal(restored.bookmark.target.activeMonth, 2);
     assert.equal(restored.bookmark.target.monthPage, 5);
-    assert.equal(restored.bookmark.target.label, 'Março · Diário (7 a 9)');
+    assert.equal(restored.bookmark.target.label, 'Março · Dias 7 a 9');
 
     // Estilo inválido faz fallback seguro para 'corvo'
     const fallback = Sto.sanitizeState({ bookmark: { style: 'invalido', target: null } });
@@ -420,7 +420,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(sideHomeHtml.includes('data-action="bookmark-tab-click"'));
     assert.ok(sideHomeHtml.includes('icons/bm-morte.jpg'));
     assert.ok(!sideHomeHtml.includes('ds-bm-side-pill'), 'marca-página lateral deve ser minimalista sem selo de texto');
-    assert.ok(sideHomeHtml.includes('Março · Diário (7 a 9)'));
+    assert.ok(sideHomeHtml.includes('Março · Dias 7 a 9'));
     Sto.BOOKMARK_STYLES.forEach((st) => {
       assert.ok(fs.existsSync(path.join(__dirname, '..', st.image)), `imagem ${st.image} deve existir`);
     });

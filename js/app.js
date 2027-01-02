@@ -258,8 +258,8 @@
       else if (pIdx >= 3) {
         var slice = chunks[pIdx - 3] || [1];
         pageTitle = slice.length > 1
-          ? ('Diário (' + slice[0] + ' a ' + slice[slice.length - 1] + ')')
-          : ('Diário (dia ' + slice[0] + ')');
+          ? ('Dias ' + slice[0] + ' a ' + slice[slice.length - 1])
+          : ('Dia ' + slice[0]);
       }
       return {
         mode: 'month',
@@ -282,7 +282,7 @@
     if (tabId === 'semanal') {
       var weeks = Cal.getYearWeeks2027();
       var wk = weeks.find(function (w) { return w.id === ui.activeWeekId; }) || weeks[0];
-      if (wk) sub = 'Semana ' + wk.weekNumber + ' (' + wk.rangeLabel + ')';
+      if (wk) sub = 'Semana ' + wk.weekNumber + ' · ' + wk.rangeLabel;
     } else if (tabId === 'mensal') {
       if (ui.mensalTabMonth === 'geral') {
         sub = 'Despejo Geral';
@@ -1881,8 +1881,8 @@
     } else {
       dlg.setAttribute('open', '');
     }
-    var closeBtn = document.getElementById('closeTrackerEditorBtn');
-    if (closeBtn) closeBtn.focus();
+    var card = dlg.querySelector('.dialog-card');
+    if (card) card.focus();
   }
 
   function closeTrackerEditor() {
@@ -1946,8 +1946,8 @@
     } else {
       dlg.setAttribute('open', '');
     }
-    var closeBtn = document.getElementById('closeBookmarkStyleBtn');
-    if (closeBtn) closeBtn.focus();
+    var card = dlg.querySelector('.dialog-card');
+    if (card) card.focus();
   }
 
   function closeBookmarkStyleDialog() {
@@ -2034,7 +2034,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v35').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v36').catch(function () {});
   }
 
   render();

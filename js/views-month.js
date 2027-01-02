@@ -45,7 +45,7 @@
     var week = weeks[weekIdx];
 
     var options = weeks.map(function (w) {
-      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
+      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' · ' + esc(w.rangeLabel) + '</option>';
     }).join('');
 
     var tasks = (state.weeklyTasks && state.weeklyTasks[week.id]) || [];
@@ -122,7 +122,7 @@
             '<button type="button" class="btn btn-sm btn-danger" data-action="delete-habit" data-id="' + esc(h.id) + '">Excluir</button>' +
           '</div>' +
           '<div class="grid-4">' +
-            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Meta (dias/sem)</label><input class="input" type="number" min="1" max="7" value="' + Number(h.frequency || 7) + '" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="frequency"></div>' +
+            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Meta · dias/sem</label><input class="input" type="number" min="1" max="7" value="' + Number(h.frequency || 7) + '" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="frequency"></div>' +
             '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Gatilho</label><input class="input" type="text" value="' + esc(h.trigger || '') + '" placeholder="Quando fazer?" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="trigger" maxlength="120"></div>' +
             '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Recompensa</label><input class="input" type="text" value="' + esc(h.reward || '') + '" placeholder="Como celebrar?" data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="reward" maxlength="120"></div>' +
             '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Mínimo possível</label><input class="input" type="text" value="' + esc(h.minViable || '') + '" placeholder="Em dias difíceis..." data-action="edit-habit" data-id="' + esc(h.id) + '" data-field="minViable" maxlength="120"></div>' +
@@ -147,16 +147,16 @@
         '</div>' +
         '<form class="card card-soft grid-4" data-action="add-habit">' +
           '<input class="input" name="name" type="text" placeholder="Nome do hábito..." maxlength="100" required>' +
-          '<input class="input" name="trigger" type="text" placeholder="Gatilho (ex.: Após o café)" maxlength="120">' +
+          '<input class="input" name="trigger" type="text" placeholder="Gatilho · ex.: Após o café" maxlength="120">' +
           '<input class="input" name="minViable" type="text" placeholder="Mínimo possível" maxlength="120">' +
           '<button type="submit" class="btn btn-primary">+ Cadastrar Hábito</button>' +
         '</form>' +
         habitCards +
         '<section class="card">' +
-          '<h3 style="margin-top:0;color:var(--bordo);">Tipos de Descanso (para a tabela mensal)</h3>' +
+          '<h3 style="margin-top:0;color:var(--bordo);">Tipos de Descanso</h3>' +
           '<div class="task-list">' + restCards + '</div>' +
           '<form class="add-row" data-action="add-rest-type">' +
-            '<input class="input" name="name" type="text" placeholder="Novo tipo de descanso (ex.: Dia sem redes sociais)..." maxlength="100" required>' +
+            '<input class="input" name="name" type="text" placeholder="Novo tipo de descanso · ex.: Sem redes sociais" maxlength="100" required>' +
             '<button type="submit" class="btn btn-primary">+ Adicionar Descanso</button>' +
           '</form>' +
         '</section>' +
@@ -298,7 +298,7 @@
 
         '<section class="card">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
-            '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos (' + m.days + ' dias)</h3>' +
+            '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos · ' + m.days + ' dias</h3>' +
             '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Editar hábitos</button>' +
           '</div>' +
           '<div class="quick-day-strip"><strong>Check rápido · dia ' + Cal.pad2(focusDay) + '/' + Cal.pad2(m.index + 1) + ':</strong><div class="row-wrap">' + (quickHabitPills || '<span class="page-subtitle">Sem hábitos</span>') + '</div></div>' +
@@ -306,7 +306,7 @@
         '</section>' +
 
         '<section class="card">' +
-          '<h3 style="margin:0 0 8px;color:var(--bordo);">Dias de Descanso (' + m.days + ' dias)</h3>' +
+          '<h3 style="margin:0 0 8px;color:var(--bordo);">Dias de Descanso · ' + m.days + ' dias</h3>' +
           '<div class="quick-day-strip"><strong>Check rápido · dia ' + Cal.pad2(focusDay) + '/' + Cal.pad2(m.index + 1) + ':</strong><div class="row-wrap">' + (quickRestPills || '<span class="page-subtitle">Sem descansos</span>') + '</div></div>' +
           '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Descanso</th>' + dayColsHead + '</tr></thead><tbody>' + restRows + '</tbody></table></div>' +
         '</section>' +
@@ -331,13 +331,13 @@
         '</div>' +
         '<section class="card">' +
           '<div class="grid-3">' +
-            '<div class="metric-tile"><small>Feitas vs. Pendentes</small><strong>' + cur.done + ' / ' + cur.totalTasks + '</strong><div class="metric-delta">' + cur.completionPct + '% concluídas' + (prev ? ' (' + (metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prev.monthName) + ')' : '') + '</div></div>' +
+            '<div class="metric-tile"><small>Feitas vs. Pendentes</small><strong>' + cur.done + ' / ' + cur.totalTasks + '</strong><div class="metric-delta">' + cur.completionPct + '% concluídas' + (prev ? ' · ' + (metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prev.monthName) : '') + '</div></div>' +
             '<div class="metric-tile"><small>Hábitos no Mês</small><strong>' + cur.habitPct + '%</strong><div class="metric-delta">' + cur.habitChecks + ' marcas feitas</div></div>' +
             '<div class="metric-tile"><small>Dias de Descanso</small><strong>' + cur.restDays + ' dias</strong><div class="metric-delta">Autocuidado registrado</div></div>' +
           '</div>' +
           '<div class="grid-2" style="margin-top:14px;">' +
-            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);" for="mrLearned-' + m.index + '">Aprender pelo caminho (o que funcionou / ajustes)</label><textarea id="mrLearned-' + m.index + '" class="textarea" style="min-height:140px;margin-top:4px;" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="learned" maxlength="1000">' + esc(mr.learned || '') + '</textarea></div>' +
-            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);" for="mrHighlight-' + m.index + '">Como foi ' + esc(m.name) + '? (pequenas vitórias)</label><textarea id="mrHighlight-' + m.index + '" class="textarea" style="min-height:140px;margin-top:4px;" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="highlight" maxlength="400">' + esc(mr.highlight || '') + '</textarea></div>' +
+            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);" for="mrLearned-' + m.index + '">Aprender pelo caminho</label><textarea id="mrLearned-' + m.index + '" class="textarea" style="min-height:140px;margin-top:4px;" placeholder="O que funcionou e ajustes para o próximo mês..." data-action="edit-month-reflection" data-month="' + m.index + '" data-field="learned" maxlength="1000">' + esc(mr.learned || '') + '</textarea></div>' +
+            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);" for="mrHighlight-' + m.index + '">Como foi ' + esc(m.name) + '?</label><textarea id="mrHighlight-' + m.index + '" class="textarea" style="min-height:140px;margin-top:4px;" placeholder="Pequenas vitórias e momentos marcantes..." data-action="edit-month-reflection" data-month="' + m.index + '" data-field="highlight" maxlength="400">' + esc(mr.highlight || '') + '</textarea></div>' +
           '</div>' +
         '</section>' +
       '</div>'
@@ -356,11 +356,11 @@
     var week = weeks[weekIdx];
 
     var options = weeks.map(function (w) {
-      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
+      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' · ' + esc(w.rangeLabel) + '</option>';
     }).join('');
 
     var weekPills = weeks.map(function (w) {
-      return '<button type="button" class="btn btn-sm ' + (w.id === week.id ? 'btn-primary' : '') + '" data-action="pick-month-week" data-week="' + esc(w.id) + '">Sem. ' + w.weekNumber + ' <small>(' + esc(w.rangeLabel) + ')</small></button>';
+      return '<button type="button" class="btn btn-sm ' + (w.id === week.id ? 'btn-primary' : '') + '" data-action="pick-month-week" data-week="' + esc(w.id) + '">Sem. ' + w.weekNumber + ' · ' + esc(w.rangeLabel) + '</button>';
     }).join('');
 
     var tasks = (state.weeklyTasks && state.weeklyTasks[week.id]) || [];
@@ -465,7 +465,7 @@
         '<div class="card card-soft">' +
           '<div class="row-wrap card-head-between">' +
             '<div>' +
-              '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Diário · ' + esc(m.name) + ' (' + daysSlice[0] + ' a ' + daysSlice[daysSlice.length - 1] + ')</h2>' +
+              '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Diário · ' + esc(m.name) + ' · Dias ' + daysSlice[0] + ' a ' + daysSlice[daysSlice.length - 1] + '</h2>' +
               '<p class="page-subtitle">Sincronizado automaticamente com a aba Início, Planejamento Semanal e Métricas.</p>' +
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="open-tracker-editor">✏️ Editar botões</button>' +
@@ -540,7 +540,7 @@
       return '<option value="dump:' + mo.index + '">→ ' + esc(mo.name) + '</option>';
     }).join('');
     var curMonthWeekOpts = weeks.map(function (w) {
-      return '<option value="weekly:' + esc(w.id) + '">→ Sem. ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
+      return '<option value="weekly:' + esc(w.id) + '">→ Sem. ' + w.weekNumber + ' · ' + esc(w.rangeLabel) + '</option>';
     }).join('');
     var inboxMoveOpts =
       '<optgroup label="Direcionar para um mês">' + inboxMonthOpts + '</optgroup>' +
@@ -568,7 +568,7 @@
             '</div>'
           );
         }).join('')
-      : '<p class="page-subtitle" style="margin:0;">Nada aguardando no Despejo. Escreva acima e arraste para um mês (JAN–DEZ) ou para uma semana abaixo.</p>';
+      : '<p class="page-subtitle" style="margin:0;">Nada aguardando no Despejo. Escreva acima e arraste para um mês ou semana.</p>';
 
     var monthChips = monthItems.length
       ? monthItems.map(function (item) {
@@ -631,7 +631,7 @@
         '<section class="card card-soft dump-zone" data-drop-zone="dump" data-drop-key="geral">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
             '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">💭 Despejo</h2>' +
-            '<span class="page-subtitle">Arraste para um mês (JAN–DEZ) ou direto para uma semana</span>' +
+            '<span class="page-subtitle">Arraste para um mês ou direto para uma semana</span>' +
           '</div>' +
           '<form class="add-row" style="margin-top:0;margin-bottom:12px;" data-action="add-task" data-scope="dump" data-key="geral">' +
             '<input class="input" name="text" type="text" placeholder="Ex.: fazer pão, marcar dentista, comprar presente..." maxlength="300" required>' +
@@ -646,7 +646,7 @@
           '<div class="row-wrap card-head-between" style="margin-bottom:8px;">' +
             '<div>' +
               '<strong class="dump-weeks-title">' + esc(m.name) + '</strong>' +
-              '<span class="page-subtitle"> · ' + esc(Cal.getZodiacForMonth(mIdx)) + ' · Itens do mês (pode deixar aqui ou arrastar para uma semana)</span>' +
+              '<span class="page-subtitle"> · ' + esc(Cal.getZodiacForMonth(mIdx)) + ' · Itens do mês · deixe aqui ou arraste para uma semana</span>' +
             '</div>' +
             '<span class="pill-tag">' + monthItems.length + (monthItems.length === 1 ? ' item' : ' itens') + '</span>' +
           '</div>' +

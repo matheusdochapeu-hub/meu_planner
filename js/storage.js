@@ -671,8 +671,11 @@
         var bmWeek = Sec.isSafeId(rawT.activeWeekId) ? rawT.activeWeekId : '';
         var bmMensalM = rawT.mensalTabMonth === 'geral' ? 'geral' : Math.max(0, Math.min(11, Number(rawT.mensalTabMonth) || 0));
         var bmDate = Sec.DATE_RE.test(rawT.selectedDate) ? rawT.selectedDate : '';
-        var bmLabel = Sec.cleanText(rawT.label, 80);
-        var bmSub = Sec.cleanText(rawT.sublabel, 80);
+        var bmLabel = Sec.cleanText(rawT.label, 80)
+          .replace(/Diário\s*\((\d+\s*a\s*\d+)\)/gi, 'Dias $1')
+          .replace(/Diário\s*\(dia\s*(\d+)\)/gi, 'Dia $1');
+        var bmSub = Sec.cleanText(rawT.sublabel, 80)
+          .replace(/\s*\(([^)]+)\)/g, ' · $1');
         if (bmLabel) {
           safeTarget = {
             mode: bmMode,

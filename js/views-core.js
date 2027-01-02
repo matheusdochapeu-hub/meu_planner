@@ -75,9 +75,9 @@
       ? (isHome && !isHere
         ? ('Marca-página: clique para ir direto para ' + target.label)
         : (isHere
-          ? ('Marca-página colocado nesta página (' + styleInfo.name + ') — clique para editar ou tirar')
-          : ('Marca-página em ' + target.label + ' — clique para mover, ir ou trocar arte')))
-      : ('Marca-página (' + styleInfo.name + ') — clique para marcar esta página ou trocar arte');
+          ? ('Marca-página nesta página · ' + styleInfo.name + ' · clique para editar ou tirar')
+          : ('Marca-página em ' + target.label + ' · clique para mover, ir ou trocar arte')))
+      : ('Marca-página · ' + styleInfo.name + ' · clique para marcar esta página ou trocar arte');
 
     if (isMobile) {
       return (
@@ -203,7 +203,7 @@
         '<form class="tracker-add-form" data-action="add-daily-tracker">' +
           '<div class="tracker-edit-row">' +
             '<input id="newTrackerEmojiInput" class="input tracker-emoji-input" name="emoji" type="text" value="✨" data-emoji-target="new" maxlength="16" aria-label="Emoji do novo botão" required>' +
-            '<input class="input tracker-label-input" name="label" type="text" placeholder="Nova categoria (ex.: Meditação)..." maxlength="60" aria-label="Nome do novo botão" required>' +
+            '<input class="input tracker-label-input" name="label" type="text" placeholder="Nova categoria · ex.: Meditação" maxlength="60" aria-label="Nome do novo botão" required>' +
             '<button type="submit" class="btn btn-sm btn-primary">+ Adicionar</button>' +
           '</div>' +
           '<div class="tracker-emoji-suggestions" aria-label="Sugestões de emoji">' + emojiQuickBtns + '</div>' +
@@ -221,10 +221,10 @@
     var dayTasks = (state.dailyTasks && state.dailyTasks[dateIso]) || [];
     var dayNote = (state.dailyNotes && state.dailyNotes[dateIso]) || { goodThing: '', notes: '', moodNote: '' };
     var moonCycle = Cal.getMoonCycleStatus(dateIso);
-    var moonLineTxt = moonCycle.currentIcon + ' ' + moonCycle.currentName + ' (dia ' + moonCycle.dayOfPhase + ') · ' +
+    var moonLineTxt = moonCycle.currentIcon + ' ' + moonCycle.currentName + ' · dia ' + moonCycle.dayOfPhase + ' · ' +
       (moonCycle.daysUntilNext === 0
         ? 'muda hoje!'
-        : ('faltam ' + moonCycle.daysUntilNext + (moonCycle.daysUntilNext === 1 ? ' dia' : ' dias') + ' para ' + moonCycle.nextIcon + ' ' + moonCycle.nextName + ' (' + moonCycle.nextDateBr + ')'));
+        : ('faltam ' + moonCycle.daysUntilNext + (moonCycle.daysUntilNext === 1 ? ' dia' : ' dias') + ' para ' + moonCycle.nextIcon + ' ' + moonCycle.nextName + ' em ' + moonCycle.nextDateBr));
 
     var moodColumnsHtml = Sto.MOOD_CATEGORIES.map(function (cat) {
       var checks = (cat.emotions || cat.items.map(function (l) { return { label: l, color: cat.color, borderColor: cat.borderColor }; })).map(function (em) {
@@ -350,8 +350,8 @@
           '</div>' +
           '<div class="mood-columns">' + moodColumnsHtml + '</div>' +
           '<div class="field-block">' +
-            '<label class="field-label" for="dailyMoodNoteInput">Como você está se sentindo hoje? (escreva livremente)</label>' +
-            '<textarea id="dailyMoodNoteInput" class="textarea" placeholder="Descreva seus sentimentos, pensamentos ou o porquê de estar se sentindo assim..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="moodNote" maxlength="1500">' + esc(dayNote.moodNote || '') + '</textarea>' +
+            '<label class="field-label" for="dailyMoodNoteInput">Como você está se sentindo hoje?</label>' +
+            '<textarea id="dailyMoodNoteInput" class="textarea" placeholder="Escreva livremente sobre seus sentimentos e pensamentos..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="moodNote" maxlength="1500">' + esc(dayNote.moodNote || '') + '</textarea>' +
           '</div>' +
         '</section>' +
 
@@ -602,7 +602,7 @@
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="clear-wheel-selection">Visão geral</button>' +
           '</div>' +
-          '<p class="wheel-inspector-desc">' + esc(selectedEmotion.desc) + ' — <strong>' + selectedEmotion.count + (selectedEmotion.count === 1 ? ' registro' : ' registros') + '</strong>' + (totalMarks > 0 ? (' (' + selectedEmotion.pct + '% do período)') : '') + '.</p>' +
+          '<p class="wheel-inspector-desc">' + esc(selectedEmotion.desc) + ' — <strong>' + selectedEmotion.count + (selectedEmotion.count === 1 ? ' registro' : ' registros') + '</strong>' + (totalMarks > 0 ? (' · ' + selectedEmotion.pct + '% do período') : '') + '.</p>' +
           '<div class="wheel-date-chips">' + dateChips + '</div>' +
         '</div>'
       );
@@ -628,7 +628,7 @@
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="clear-wheel-selection">Visão geral</button>' +
           '</div>' +
-          '<p class="wheel-inspector-desc">' + esc(selectedGroup.logic) + '. Total: <strong>' + selectedGroup.count + (selectedGroup.count === 1 ? ' marcação' : ' marcações') + '</strong> em ' + selectedGroup.daysCount + (selectedGroup.daysCount === 1 ? ' dia' : ' dias') + ' (' + selectedGroup.pct + '%).</p>' +
+          '<p class="wheel-inspector-desc">' + esc(selectedGroup.logic) + '. Total: <strong>' + selectedGroup.count + (selectedGroup.count === 1 ? ' marcação' : ' marcações') + '</strong> em ' + selectedGroup.daysCount + (selectedGroup.daysCount === 1 ? ' dia' : ' dias') + ' · ' + selectedGroup.pct + '%.</p>' +
           '<div class="wheel-em-grid">' + gEmChips + '</div>' +
         '</div>'
       );
@@ -649,7 +649,7 @@
           '<div class="row-wrap">' +
             '<span class="mood-dot mood-dot-lg" style="background:' + esc(dom.color) + ';border-color:' + esc(dom.borderColor) + ';"></span>' +
             '<div>' +
-              '<strong class="wheel-inspector-title">Predominante: ' + esc(dom.title) + ' (' + dom.pct + '%)</strong>' +
+              '<strong class="wheel-inspector-title">Predominante: ' + esc(dom.title) + ' · ' + dom.pct + '%</strong>' +
               '<div class="page-subtitle">' + moodData.totalDays + (moodData.totalDays === 1 ? ' dia registrado' : ' dias registrados') + ' · ' + totalMarks + (totalMarks === 1 ? ' emoção marcada' : ' emoções marcadas') + '</div>' +
             '</div>' +
           '</div>' +
@@ -679,7 +679,7 @@
             '<span class="wheel-group-summary-main">' +
               '<span class="wheel-group-summary-head">' +
                 '<strong>' + esc(g.title) + '</strong>' +
-                '<span class="wheel-group-summary-val">' + g.count + ' (' + g.pct + '%)</span>' +
+                '<span class="wheel-group-summary-val">' + g.count + ' · ' + g.pct + '%</span>' +
               '</span>' +
               '<span class="wheel-group-bar" aria-hidden="true"><span style="width:' + g.pct + '%;background:' + esc(g.color) + ';"></span></span>' +
             '</span>' +
@@ -716,7 +716,7 @@
         '<div class="mood-strip-block">' +
           '<div class="row-wrap card-head-between">' +
             '<strong class="mood-strip-title">Mapa cromático de ' + esc(Cal.MONTHS[mIdx].name) + '</strong>' +
-            '<span class="page-subtitle">Proporção ponderada por grupo em cada dia (clique no dia para abrir)</span>' +
+            '<span class="page-subtitle">Proporção por grupo · clique em um dia para abrir</span>' +
           '</div>' +
           '<div class="mood-strip-days">' + dayCells.join('') + '</div>' +
         '</div>'
@@ -803,7 +803,7 @@
         '<div class="metric-month-row">' +
           '<span class="metric-month-code">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
           '<div class="progress-bar metric-month-bar"><span style="width:' + m.completionPct + '%"></span></div>' +
-          '<span class="metric-month-val">' + m.done + '/' + m.totalTasks + ' (' + m.completionPct + '%)</span>' +
+          '<span class="metric-month-val">' + m.done + '/' + m.totalTasks + ' · ' + m.completionPct + '%</span>' +
         '</div>'
       );
     }).join('');
@@ -821,7 +821,7 @@
                 '<span class="tracker-metric-emoji" aria-hidden="true">' + esc(it.emoji) + '</span>' +
                 '<div class="tracker-metric-meta">' +
                   '<strong>' + esc(it.label) + '</strong>' +
-                  '<small>' + it.monthCount + ' / ' + trackerMetrics.daysInMonth + ' dias (' + it.monthPct + '%)</small>' +
+                  '<small>' + it.monthCount + ' / ' + trackerMetrics.daysInMonth + ' dias · ' + it.monthPct + '%</small>' +
                 '</div>' +
               '</div>' +
               '<div class="progress-bar"><span style="width:' + it.monthPct + '%"></span></div>' +
@@ -853,7 +853,7 @@
           '<div class="row-wrap card-head-between" style="margin-bottom:12px;">' +
             '<div>' +
               '<h2 class="section-title">Check-ins Diários · ' + esc(curM.monthName) + '</h2>' +
-              '<p class="page-subtitle">' + trackerMetrics.totalMonthMarks + (trackerMetrics.totalMonthMarks === 1 ? ' registro no mês' : ' registros no mês') + ' · ' + trackerMetrics.totalYearMarks + ' em 2027 (sincronizado com Início e Planejamento Diário)</p>' +
+              '<p class="page-subtitle">' + trackerMetrics.totalMonthMarks + (trackerMetrics.totalMonthMarks === 1 ? ' registro no mês' : ' registros no mês') + ' · ' + trackerMetrics.totalYearMarks + ' em 2027</p>' +
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="open-tracker-editor">✏️ Editar botões</button>' +
           '</div>' +
@@ -861,7 +861,7 @@
         '</section>' +
         renderMoodFortuneWheel(state, ui, mIdx) +
         '<section class="card card-soft">' +
-          '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês (2027)</strong>' +
+          '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês · 2027</strong>' +
           '<div class="stack" style="gap:6px;">' + monthBars + '</div>' +
         '</section>' +
       '</div>'
@@ -888,7 +888,7 @@
               (state.goals.length > 12 ? '<button type="button" class="btn btn-sm btn-danger" data-action="delete-goal" data-id="' + esc(g.id) + '">Excluir</button>' : '') +
             '</div>' +
           '</div>' +
-          '<label style="font-size:12px;font-weight:700;color:var(--vinho);">Passo a passo para alcançar (tópicos)</label>' +
+          '<label style="font-size:12px;font-weight:700;color:var(--vinho);">Passo a passo para alcançar</label>' +
           '<div class="task-list">' + stepsHtml + '</div>' +
           '<form class="add-row" data-action="add-task" data-scope="goal-step" data-key="' + esc(g.id) + '">' +
             '<input class="input" name="text" type="text" placeholder="Adicionar passo..." maxlength="300" required>' +
@@ -919,7 +919,7 @@
   function renderPlanoAcao(state) {
     var cards = (state.goals || []).map(function (g, idx) {
       var ap = (state.actionPlans && state.actionPlans[g.id]) || {};
-      var titleDisplay = g.title && g.title.trim() ? g.title : '(Meta #' + (idx + 1) + ' ainda sem título em Metas 2027)';
+      var titleDisplay = g.title && g.title.trim() ? g.title : ('Meta #' + (idx + 1) + ' sem título');
       return (
         '<article class="card">' +
           '<div class="row-wrap" style="justify-content:space-between;">' +
@@ -1041,12 +1041,12 @@
           '<div class="row-wrap" style="justify-content:space-between;">' +
             '<div>' +
               '<strong>Dia selecionado: ' + esc(Cal.formatBr(sel)) + '</strong>' +
-              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) + ' · ' + esc(selMeta.zodiac.icon) + ' ' + esc(selMeta.zodiac.name) + ' (' + esc(selMeta.season.desc) + ')' +
+              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) + ' · ' + esc(selMeta.zodiac.icon) + ' ' + esc(selMeta.zodiac.name) +
                 (selMeta.moon ? (' · ' + esc(selMeta.moon.icon) + ' ' + esc(selMeta.moon.label)) : '') +
                 (selMeta.holidays.length ? (' · 🎉 ' + selMeta.holidays.map(function (h) { return esc(h.name + ' — ' + h.desc); }).join('; ')) : '') +
               '</div>' +
             '</div>' +
-            '<button type="button" class="btn btn-sm btn-primary" data-action="go-tab" data-tab="inicio">Editar tarefas deste dia (' + selTasks.length + ')</button>' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="go-tab" data-tab="inicio">Editar tarefas · ' + selTasks.length + '</button>' +
           '</div>' +
         '</section>' +
 
@@ -1130,9 +1130,9 @@
     if (selectedItem) {
       var frameOpts = [
         ['polaroid', 'Polaroid'],
-        ['recorte', 'Recorte (só imagem)'],
+        ['recorte', 'Recorte livre'],
         ['fita', 'Com fita washi'],
-        ['nota', 'Post-it / Nota']
+        ['nota', 'Post-it']
       ].map(function (p) {
         return '<option value="' + p[0] + '" ' + ((selectedItem.frame || 'polaroid') === p[0] ? 'selected' : '') + '>' + p[1] + '</option>';
       }).join('');
@@ -1154,8 +1154,8 @@
             '<div><span class="field-label">Trocar imagem</span><label class="btn btn-sm" style="display:block;text-align:center;">📷 Escolher<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="replace-vb-image" data-id="' + esc(selectedItem.id) + '"></label></div>' +
           '</div>' +
           '<div class="grid-2">' +
-            '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Tamanho (' + Number(selectedItem.w || 210) + 'px)<input style="flex:1;accent-color:var(--magenta);" type="range" min="120" max="420" value="' + Number(selectedItem.w || 210) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="w"></label>' +
-            '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Inclinação (' + Number(selectedItem.rot || 0) + '°)<input style="flex:1;accent-color:var(--magenta);" type="range" min="-25" max="25" value="' + Number(selectedItem.rot || 0) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="rot"></label>' +
+            '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Tamanho · ' + Number(selectedItem.w || 210) + 'px<input style="flex:1;accent-color:var(--magenta);" type="range" min="120" max="420" value="' + Number(selectedItem.w || 210) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="w"></label>' +
+            '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Inclinação · ' + Number(selectedItem.rot || 0) + '°<input style="flex:1;accent-color:var(--magenta);" type="range" min="-25" max="25" value="' + Number(selectedItem.rot || 0) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="rot"></label>' +
           '</div>' +
         '</section>'
       );
@@ -1171,15 +1171,15 @@
         '</div>' +
         '<form class="card card-soft stack" data-action="add-vb">' +
           '<div class="grid-3">' +
-            '<input class="input" name="title" type="text" placeholder="Título / Desejo (opcional se tiver imagem)..." maxlength="120">' +
-            '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Viagens, Casa)" maxlength="40">' +
+            '<input class="input" name="title" type="text" placeholder="Título ou desejo..." maxlength="120">' +
+            '<input class="input" name="category" type="text" placeholder="Categoria · ex.: Viagens, Casa" maxlength="40">' +
             '<input class="input" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>' +
           '</div>' +
           '<div class="add-row" style="margin-top:0;">' +
-            '<input class="input" name="note" type="text" placeholder="Frase ou detalhe do sonho (opcional)..." maxlength="400">' +
+            '<input class="input" name="note" type="text" placeholder="Frase ou detalhe do sonho..." maxlength="400">' +
             '<select class="select" name="frame" style="width:auto;">' +
               '<option value="polaroid">Polaroid</option>' +
-              '<option value="recorte">Recorte (só foto)</option>' +
+              '<option value="recorte">Recorte livre</option>' +
               '<option value="fita">Com fita washi</option>' +
               '<option value="nota">Post-it</option>' +
             '</select>' +
@@ -1241,7 +1241,7 @@
         '<article class="card">' +
           '<div class="grid-3">' +
             '<input class="input" type="text" value="' + esc(r.title) + '" placeholder="Título do livro" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="title" maxlength="160">' +
-            '<input class="input" type="text" value="' + esc(r.author || '') + '" placeholder="Autor(a)" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="author" maxlength="100">' +
+            '<input class="input" type="text" value="' + esc(r.author || '') + '" placeholder="Autor" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="author" maxlength="100">' +
             '<div class="row-wrap"><select class="select" style="flex:1;" data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="status">' + opts + '</select><button type="button" class="btn btn-sm btn-danger" data-action="delete-reading" data-id="' + esc(r.id) + '">✕</button></div>' +
           '</div>' +
           '<input class="input" style="margin-top:8px;" type="text" value="' + esc(r.note || '') + '" placeholder="Citações, impressões ou nota..." data-action="edit-reading" data-id="' + esc(r.id) + '" data-field="note" maxlength="600">' +
@@ -1256,7 +1256,7 @@
         '</div>' +
         '<form class="card card-soft grid-3" data-action="add-reading">' +
           '<input class="input" name="title" type="text" placeholder="Título do livro..." maxlength="160" required>' +
-          '<input class="input" name="author" type="text" placeholder="Autor(a)..." maxlength="100">' +
+          '<input class="input" name="author" type="text" placeholder="Autor..." maxlength="100">' +
           '<button type="submit" class="btn btn-primary">+ Adicionar Livro</button>' +
         '</form>' +
         (rows || '<div class="card"><p class="page-subtitle">Nenhuma leitura cadastrada ainda. Escreva o título do livro acima para começar sua estante.</p></div>') +
@@ -1288,7 +1288,7 @@
         '</div>' +
         '<form class="card card-soft grid-3" data-action="add-wish">' +
           '<input class="input" name="title" type="text" placeholder="O que você deseja..." maxlength="160" required>' +
-          '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Beleza, Casa, Viagem)" maxlength="40">' +
+          '<input class="input" name="category" type="text" placeholder="Categoria · ex.: Beleza, Casa, Viagem" maxlength="40">' +
           '<button type="submit" class="btn btn-primary">+ Adicionar Desejo</button>' +
         '</form>' +
         (rows || '<div class="card"><p class="page-subtitle">Nenhum desejo cadastrado ainda. Anote seu primeiro mimo ou desejo no campo acima.</p></div>') +
@@ -1324,7 +1324,7 @@
       return (
         '<div class="task-item">' +
           '<span style="width:26px;text-align:center;">' + esc(item.icon) + '</span>' +
-          '<strong style="flex:1;">' + esc(item.label) + (item.custom ? ' <small style="color:var(--magenta);">(Personalizada)</small>' : '') + '</strong>' +
+          '<strong style="flex:1;">' + esc(item.label) + (item.custom ? ' <small style="color:var(--magenta);">· Personalizada</small>' : '') + '</strong>' +
           '<button type="button" class="btn btn-sm" data-action="move-menu" data-id="' + esc(item.id) + '" data-dir="-1" ' + (idx === 0 ? 'disabled' : '') + '>↑</button>' +
           '<button type="button" class="btn btn-sm" data-action="move-menu" data-id="' + esc(item.id) + '" data-dir="1" ' + (idx === state.menuItems.length - 1 ? 'disabled' : '') + '>↓</button>' +
           (item.locked
@@ -1387,10 +1387,10 @@
 
         '<section class="card stack">' +
           '<h2 class="section-title">Backup Completo & Restauração</h2>' +
-          '<p class="page-subtitle">Exporte tudo (metas, plano de ação, tarefas, hábitos, descansos, humores, vision board e capas) em um arquivo JSON seguro.</p>' +
+          '<p class="page-subtitle">Exporte todos os seus dados do planner em um arquivo JSON seguro.</p>' +
           '<div class="row-wrap">' +
-            '<button type="button" class="btn btn-primary" data-action="export-backup">💾 Baixar Backup Completo (.json)</button>' +
-            '<label class="btn">📥 Restaurar Backup (.json)<input type="file" accept="application/json,.json" hidden data-action="import-backup"></label>' +
+            '<button type="button" class="btn btn-primary" data-action="export-backup">💾 Baixar Backup Completo</button>' +
+            '<label class="btn">📥 Restaurar Backup<input type="file" accept="application/json,.json" hidden data-action="import-backup"></label>' +
             '<button type="button" class="btn btn-danger" data-action="reset-all">🗑️ Zerar Planner</button>' +
           '</div>' +
         '</section>' +
