@@ -883,10 +883,11 @@
     }).join('');
 
     var monthBars = metrics.year.byMonth.map(function (m) {
+      var barCol = Sto.getMonthColor(state, m.monthIndex);
       return (
         '<div class="metric-month-row">' +
-          '<span class="metric-month-code">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
-          '<div class="progress-bar metric-month-bar"><span style="width:' + m.completionPct + '%"></span></div>' +
+          '<span class="metric-month-code" style="color:' + esc(barCol) + ';">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
+          '<div class="progress-bar metric-month-bar"><span style="width:' + m.completionPct + '%;background:' + esc(barCol) + ';"></span></div>' +
           '<span class="metric-month-val">' + m.done + '/' + m.totalTasks + ' · ' + m.completionPct + '%</span>' +
         '</div>'
       );
@@ -1270,7 +1271,7 @@
         '<article class="card" style="padding:12px;">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
             '<div>' +
-              '<strong style="font-family:var(--font-serif);font-size:21px;color:' + m.color + ';">' + esc(m.name) + '</strong>' +
+              '<strong style="font-family:var(--font-serif);font-size:21px;color:' + esc(Sto.getMonthColor(state, m.index)) + ';">' + esc(m.name) + '</strong>' +
               '<div style="font-size:11px;color:var(--ink-soft);">' + esc(Cal.getZodiacForMonth(m.index)) + '</div>' +
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>' +
@@ -1394,7 +1395,7 @@
         '<article class="card annual-month-card">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
             '<div>' +
-              '<strong style="font-family:var(--font-serif);font-size:22px;color:' + m.color + ';">' + esc(m.name) + '</strong>' +
+              '<strong style="font-family:var(--font-serif);font-size:22px;color:' + esc(Sto.getMonthColor(state, m.index)) + ';">' + esc(m.name) + '</strong>' +
               '<div style="font-size:11px;color:var(--ink-soft);">' + esc(Cal.getZodiacForMonth(m.index)) + '</div>' +
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>' +
@@ -1672,11 +1673,32 @@
       );
     }).join('');
 
+    var monthColorRows = Cal.MONTHS.map(function (m) {
+      var curColor = Sto.getMonthColor(state, m.index);
+      var swatches = (Sto.MONTH_COLOR_PALETTE || []).map(function (p) {
+        var isSel = p.hex.toUpperCase() === curColor.toUpperCase();
+        return (
+          '<button type="button" class="month-color-swatch' + (isSel ? ' active' : '') + '"' +
+            ' data-action="set-month-color" data-month="' + m.index + '" data-color="' + esc(p.hex) + '"' +
+            ' style="background:' + esc(p.hex) + ';" title="' + esc(p.name) + '" aria-label="' + esc(m.name + ': ' + p.name) + '" aria-pressed="' + (isSel ? 'true' : 'false') + '"></button>'
+        );
+      }).join('');
+      return (
+        '<div class="month-color-row" data-month-color-row="' + m.index + '">' +
+          '<div class="month-color-head">' +
+            '<span class="month-color-badge" style="background:' + esc(curColor) + ';">' + esc(m.code) + '</span>' +
+            '<strong class="month-color-name" style="color:' + esc(curColor) + ';">' + esc(m.name) + '</strong>' +
+          '</div>' +
+          '<div class="month-color-swatches" role="group" aria-label="Cores para ' + esc(m.name) + '">' + swatches + '</div>' +
+        '</div>'
+      );
+    }).join('');
+
     var monthCoverRows = Cal.MONTHS.map(function (m) {
       var mc = (state.monthCovers && state.monthCovers[String(m.index)]) || {};
       return (
         '<div class="task-item" style="justify-content:space-between;">' +
-          '<span style="font-weight:700;color:' + m.color + ';">' + esc(m.name) + '</span>' +
+          '<span style="font-weight:700;color:' + esc(Sto.getMonthColor(state, m.index)) + ';">' + esc(m.name) + '</span>' +
           '<div class="row-wrap">' +
             (mc.imageDataUrl ? '<span class="pill-tag">Com imagem</span>' : '<span class="page-subtitle">Capa padrão</span>') +
             '<label class="btn btn-sm">📷 Escolher imagem<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-month-cover" data-month="' + m.index + '"></label>' +
@@ -1689,8 +1711,19 @@
     return (
       '<div class="stack">' +
         '<div class="page-header">' +
-          '<div><h1 class="page-title">Configurações & Backup</h1><p class="page-subtitle">Personalize o menu lateral, as capas dos meses e faça backup completo dos seus dados.</p></div>' +
+          '<div><h1 class="page-title">Configurações & Backup</h1><p class="page-subtitle">Personalize o menu lateral, as cores e capas dos meses e faça backup completo dos seus dados.</p></div>' +
         '</div>' +
+
+        '<section class="card stack" aria-label="Cores dos Meses">' +
+          '<div class="row-wrap card-head-between">' +
+            '<div>' +
+              '<h2 class="section-title">Cores dos Meses</h2>' +
+              '<p class="page-subtitle">Escolha entre 24 cores para cada mês — a cor selecionada personaliza abas, capa e todo o visual do mês no planner.</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="reset-month-colors">↺ Restaurar cores padrão</button>' +
+          '</div>' +
+          '<div class="month-colors-grid">' + monthColorRows + '</div>' +
+        '</section>' +
 
         '<section class="card stack">' +
           '<h2 class="section-title">Personalizar Capa Principal</h2>' +

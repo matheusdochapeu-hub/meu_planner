@@ -190,9 +190,10 @@
     var monthsHtml = Cal.MONTHS.map(function (m) {
       var isActive = ui.mode === 'month' && ui.activeMonth === m.index;
       var hasBm = bmMonthIdx === m.index;
+      var mCol = Sto.getMonthColor(state, m.index);
       return '<button type="button" class="month-tab ' + (isActive ? 'active' : '') + (hasBm ? ' has-bm-dot' : '') + '"' +
         (isActive ? ' aria-current="true"' : '') +
-        ' style="background:' + m.color + ';" data-action="open-month" data-month="' + m.index + '" aria-label="' + Sec.escapeHtml(m.name) + '" title="' + Sec.escapeHtml(m.name) + '">' + m.code + '</button>';
+        ' style="background:' + Sec.escapeHtml(mCol) + ';" data-action="open-month" data-month="' + m.index + '" aria-label="' + Sec.escapeHtml(m.name) + '" title="' + Sec.escapeHtml(m.name) + '">' + m.code + '</button>';
     }).join('');
 
     var desktop = document.getElementById('monthTabs');
@@ -235,7 +236,29 @@
     }
   }
 
+  function applyMonthThemeToDocument() {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    var rootEl = document.documentElement;
+    var themeVars = ['--bordo', '--bordo-deep', '--vinho', '--vinho-soft', '--magenta', '--magenta-bright', '--magenta-soft', '--line', '--line-strong'];
+    if (ui.mode === 'month') {
+      var mCol = Sto.getMonthColor(state, ui.activeMonth);
+      var pal = Sto.getMonthPaletteVars(mCol);
+      rootEl.style.setProperty('--bordo', pal.base);
+      rootEl.style.setProperty('--bordo-deep', pal.dark);
+      rootEl.style.setProperty('--vinho', pal.base);
+      rootEl.style.setProperty('--vinho-soft', pal.soft);
+      rootEl.style.setProperty('--magenta', pal.bright);
+      rootEl.style.setProperty('--magenta-bright', pal.bright);
+      rootEl.style.setProperty('--magenta-soft', pal.softStrong);
+      rootEl.style.setProperty('--line', pal.line);
+      rootEl.style.setProperty('--line-strong', pal.lineStrong);
+    } else {
+      themeVars.forEach(function (v) { rootEl.style.removeProperty(v); });
+    }
+  }
+
   function render() {
+    applyMonthThemeToDocument();
     renderMenu();
     renderMonthTabs();
     renderViewport();
@@ -1152,6 +1175,37 @@
         state.menuCustomized = true;
         persist(true);
       }
+      return;
+    }
+
+    if (action === 'set-month-color') {
+      var cmIdx = Math.max(0, Math.min(11, Number(target.getAttribute('data-month')) || 0));
+      var nextHex = String(target.getAttribute('data-color') || '').trim().toUpperCase();
+      if (/^#[0-9A-Fa-f]{6}$/.test(nextHex)) {
+        if (!state.monthColors || typeof state.monthColors !== 'object') state.monthColors = {};
+        state.monthColors[String(cmIdx)] = nextHex;
+        persist(false);
+        renderMonthTabs();
+        var rowEl = document.querySelector('[data-month-color-row="' + cmIdx + '"]');
+        if (rowEl) {
+          var badgeEl = rowEl.querySelector('.month-color-badge');
+          var nameEl = rowEl.querySelector('.month-color-name');
+          if (badgeEl) badgeEl.style.background = nextHex;
+          if (nameEl) nameEl.style.color = nextHex;
+          rowEl.querySelectorAll('.month-color-swatch').forEach(function (sw) {
+            var match = String(sw.getAttribute('data-color') || '').toUpperCase() === nextHex;
+            sw.classList.toggle('active', match);
+            sw.setAttribute('aria-pressed', match ? 'true' : 'false');
+          });
+        }
+      }
+      return;
+    }
+
+    if (action === 'reset-month-colors') {
+      state.monthColors = {};
+      persist(true);
+      showToast('Cores padrão dos meses restauradas!');
       return;
     }
 
@@ -2456,7 +2510,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v43').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v44').catch(function () {});
   }
 
   render();

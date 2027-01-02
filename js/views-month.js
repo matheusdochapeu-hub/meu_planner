@@ -177,12 +177,14 @@
 
   function renderMonthCoverSlide(state, m) {
     var mc = (state.monthCovers && state.monthCovers[String(m.index)]) || {};
+    var mColor = Sto.getMonthColor(state, m.index);
+    var vars = Sto.getMonthPaletteVars(mColor);
     var coverImg = Sec.isSafeImageDataUrl(mc.imageDataUrl)
       ? '<img class="month-cover-img" src="' + esc(mc.imageDataUrl) + '" alt="Capa de ' + esc(m.name) + '">'
       : '';
 
     return (
-      '<section class="month-cover-card month-cover-full" style="background:linear-gradient(145deg, ' + m.color + ' 0%, #7E1635 52%, #C2185B 100%);">' +
+      '<section class="month-cover-card month-cover-full" style="background:linear-gradient(145deg, ' + esc(vars.dark) + ' 0%, ' + esc(vars.base) + ' 52%, ' + esc(vars.bright) + ' 100%);">' +
         coverImg +
         '<div class="month-cover-inner month-cover-full-inner">' +
           '<div class="month-cover-center">' +
@@ -566,8 +568,13 @@
     var monthButtons = Cal.MONTHS.map(function (mo) {
       var cnt = (state.brainDump && state.brainDump[String(mo.index)] && state.brainDump[String(mo.index)].length) || 0;
       var activeCls = mo.index === mIdx ? ' btn-primary' : '';
+      var moCol = Sto.getMonthColor(state, mo.index);
+      var btnStyle = mo.index === mIdx
+        ? ('background:' + esc(moCol) + ';border-color:' + esc(moCol) + ';color:#FFFFFF;')
+        : ('border-left:4px solid ' + esc(moCol) + ';');
       return (
         '<button type="button" class="btn btn-sm dump-month-btn' + activeCls + '"' +
+          ' style="' + btnStyle + '"' +
           ' data-action="pick-mensal-month" data-month="' + mo.index + '"' +
           ' data-drop-zone="dump" data-drop-key="' + mo.index + '"' +
           ' title="Abrir ou soltar itens em ' + esc(mo.name) + '">' +

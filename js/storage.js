@@ -143,6 +143,33 @@
     { id: 'adaga', name: 'Adaga Estelar', subtitle: 'Clássico Literário', bg: '#280713', accent: '#E2BA6F', image: 'icons/bm-adaga.jpg' }
   ];
 
+  var MONTH_COLOR_PALETTE = [
+    { hex: '#6E142D', name: 'Bordô Real' },
+    { hex: '#8A1C3A', name: 'Vinho Clássico' },
+    { hex: '#C2185B', name: 'Magenta Intenso' },
+    { hex: '#B5486F', name: 'Rosa Antigo' },
+    { hex: '#B5542E', name: 'Terracota' },
+    { hex: '#D65F45', name: 'Coral Queimado' },
+    { hex: '#C97A16', name: 'Âmbar Dourado' },
+    { hex: '#A67C1E', name: 'Mostarda Nobre' },
+    { hex: '#556B2F', name: 'Oliva Profundo' },
+    { hex: '#3D8B85', name: 'Verde Sálvia' },
+    { hex: '#1E6B52', name: 'Esmeralda Escuro' },
+    { hex: '#24523A', name: 'Verde Floresta' },
+    { hex: '#1D5B6E', name: 'Petróleo' },
+    { hex: '#2B5B9E', name: 'Azul Cobalto' },
+    { hex: '#1E3A6D', name: 'Azul Marinho' },
+    { hex: '#4A658A', name: 'Azul Ardósia' },
+    { hex: '#6B5B95', name: 'Lavanda Profunda' },
+    { hex: '#6E2C6B', name: 'Ameixa Real' },
+    { hex: '#5B2C6F', name: 'Roxo Uva' },
+    { hex: '#7D4E6D', name: 'Malva Escuro' },
+    { hex: '#5C3A2E', name: 'Chocolate Amargo' },
+    { hex: '#8C5327', name: 'Caramelo' },
+    { hex: '#3C424D', name: 'Grafite Elegante' },
+    { hex: '#3D1E2B', name: 'Ônix Rosado' }
+  ];
+
   var LEGACY_MOOD_MAP = {};
   MOOD_OPTIONS.forEach(function (m) { LEGACY_MOOD_MAP[m.id] = m.label; });
 
@@ -287,6 +314,7 @@
         { id: 'rest_autocuidado', name: 'Autocuidado / Lazer' }
       ],
       restLogs: {},
+      monthColors: {},
       monthCovers: monthCovers,
       monthReflections: monthReflections,
       visionBoard: [],
@@ -655,6 +683,15 @@
         });
         base.restLogs[rid] = map;
       });
+    }
+
+    if (clean.monthColors && typeof clean.monthColors === 'object') {
+      for (var mcKey = 0; mcKey < 12; mcKey++) {
+        var rawCol = clean.monthColors[String(mcKey)];
+        if (typeof rawCol === 'string' && /^#[0-9A-Fa-f]{6}$/.test(rawCol.trim())) {
+          base.monthColors[String(mcKey)] = rawCol.trim().toUpperCase();
+        }
+      }
     }
 
     if (clean.monthCovers && typeof clean.monthCovers === 'object') {
@@ -1230,6 +1267,48 @@
     return out;
   }
 
+  function getMonthColor(state, monthIndex) {
+    var idx = Math.max(0, Math.min(11, Number(monthIndex) || 0));
+    var custom = state && state.monthColors && state.monthColors[String(idx)];
+    if (typeof custom === 'string' && /^#[0-9A-Fa-f]{6}$/.test(custom)) return custom;
+    return (Cal.MONTHS[idx] && Cal.MONTHS[idx].color) || '#6E142D';
+  }
+
+  function hexToRgb(hex) {
+    var clean = String(hex || '#6E142D').replace('#', '');
+    if (clean.length !== 6) return { r: 110, g: 20, b: 45 };
+    return {
+      r: parseInt(clean.slice(0, 2), 16) || 0,
+      g: parseInt(clean.slice(2, 4), 16) || 0,
+      b: parseInt(clean.slice(4, 6), 16) || 0
+    };
+  }
+
+  function mixHex(hex, targetR, targetG, targetB, ratio) {
+    var c = hexToRgb(hex);
+    var r = Math.round(c.r + (targetR - c.r) * ratio);
+    var g = Math.round(c.g + (targetG - c.g) * ratio);
+    var b = Math.round(c.b + (targetB - c.b) * ratio);
+    var h = function (v) {
+      var s = Math.max(0, Math.min(255, v)).toString(16);
+      return s.length < 2 ? '0' + s : s;
+    };
+    return '#' + h(r) + h(g) + h(b);
+  }
+
+  function getMonthPaletteVars(hex) {
+    var base = /^#[0-9A-Fa-f]{6}$/.test(String(hex || '')) ? hex : '#6E142D';
+    return {
+      base: base,
+      dark: mixHex(base, 18, 6, 12, 0.42),
+      bright: mixHex(base, 255, 225, 235, 0.2),
+      soft: mixHex(base, 255, 250, 251, 0.88),
+      softStrong: mixHex(base, 255, 245, 248, 0.78),
+      line: mixHex(base, 255, 245, 248, 0.72),
+      lineStrong: mixHex(base, 255, 245, 248, 0.54)
+    };
+  }
+
   var api = {
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
@@ -1238,6 +1317,9 @@
     DEFAULT_DAILY_TRACKERS: DEFAULT_DAILY_TRACKERS,
     DEFAULT_CALENDAR_CATEGORIES: DEFAULT_CALENDAR_CATEGORIES,
     BOOKMARK_STYLES: BOOKMARK_STYLES,
+    MONTH_COLOR_PALETTE: MONTH_COLOR_PALETTE,
+    getMonthColor: getMonthColor,
+    getMonthPaletteVars: getMonthPaletteVars,
     MOOD_BY_LABEL: MOOD_BY_LABEL,
     normalizeMoodLabel: normalizeMoodLabel,
     getMoodList: getMoodList,

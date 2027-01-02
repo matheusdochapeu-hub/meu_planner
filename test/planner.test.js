@@ -643,4 +643,44 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(!homeCleanHtml.includes('Abrir Janeiro'), 'não deve exibir botão Abrir Janeiro na capa');
     assert.ok(!homeCleanHtml.includes('Capa principal</label>'), 'não deve exibir botão Capa principal separado');
   });
+
+  it('oferece paleta fixa com >= 24 cores variadas por mês em Configurações e aplica no planner inteiro', () => {
+    assert.ok(Sto.MONTH_COLOR_PALETTE.length >= 24, 'paleta deve ter pelo menos 24 cores');
+    const uniqueHex = new Set(Sto.MONTH_COLOR_PALETTE.map((c) => c.hex.toUpperCase()));
+    assert.equal(uniqueHex.size, Sto.MONTH_COLOR_PALETTE.length);
+
+    const state = Sto.createDefaultState();
+    state.monthColors['0'] = '#3D8B85';
+    state.monthColors['6'] = '#2B5B9E';
+    const restored = Sto.parseBackupJson(JSON.stringify(Sto.exportBackupPayload(state)));
+    assert.equal(Sto.getMonthColor(restored, 0), '#3D8B85');
+    assert.equal(Sto.getMonthColor(restored, 6), '#2B5B9E');
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const monthCode = fs.readFileSync(path.join(__dirname, '../js/views-month.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    vm.runInContext(monthCode, sb);
+
+    const cfgHtml = sb.window.PlannerViewsCore.renderConfig(restored);
+    assert.ok(cfgHtml.includes('Cores dos Meses'));
+    assert.ok(cfgHtml.includes('data-action="set-month-color" data-month="0" data-color="#3D8B85"'));
+    assert.ok(cfgHtml.includes('data-action="reset-month-colors"'));
+
+    const janCoverHtml = sb.window.PlannerViewsMonth.renderMonthBook(restored, { activeMonth: 0, monthPage: 0 });
+    assert.ok(janCoverHtml.includes('#3D8B85'), 'capa do mês deve usar a cor escolhida');
+
+    const calHtml = sb.window.PlannerViewsCore.renderCalendarioAnual(restored, { holidayFilter: 'all', selectedDate: '2027-01-02' });
+    assert.ok(calHtml.includes('color:#3D8B85;'), 'Calendário Anual deve refletir a cor do mês');
+
+    const metHtml = sb.window.PlannerViewsCore.renderMetricas(restored, { metricsMonth: 0, selectedDate: '2027-01-02' });
+    assert.ok(metHtml.includes('background:#3D8B85;'), 'barras de Métricas devem refletir a cor do mês');
+  });
 });
