@@ -426,16 +426,6 @@
     var totalPages = 3 + chunks.length;
     var pageIdx = Math.max(0, Math.min(totalPages - 1, Number(ui.monthPage) || 0));
 
-    var pills = [
-      '<button type="button" class="carousel-pill ' + (pageIdx === 0 ? 'active' : '') + '" data-action="set-month-page" data-page="0">1. Capa</button>',
-      '<button type="button" class="carousel-pill ' + (pageIdx === 1 ? 'active' : '') + '" data-action="set-month-page" data-page="1">2. Mensal</button>',
-      '<button type="button" class="carousel-pill ' + (pageIdx === 2 ? 'active' : '') + '" data-action="set-month-page" data-page="2">3. Semanas</button>'
-    ];
-    chunks.forEach(function (c, i) {
-      var p = i + 3;
-      pills.push('<button type="button" class="carousel-pill ' + (pageIdx === p ? 'active' : '') + '" data-action="set-month-page" data-page="' + p + '">Dias ' + c[0] + '–' + c[c.length - 1] + '</button>');
-    });
-
     var slideHtml = '';
     if (pageIdx === 0) slideHtml = renderMonthCoverSlide(state, m);
     else if (pageIdx === 1) slideHtml = renderMonthOverviewSlide(state, ui, m);
@@ -458,16 +448,6 @@
           '</div>' +
           '<button type="button" class="carousel-side-btn" data-action="turn-month-page" data-delta="1" aria-label="Próxima página" title="Avançar página" ' + (pageIdx === totalPages - 1 ? 'disabled' : '') + '>›</button>' +
         '</div>' +
-        '<footer class="carousel-bar carousel-bar-bottom">' +
-          '<div class="row-wrap">' +
-            '<strong style="font-family:var(--font-serif);font-size:20px;">' + esc(m.name) + ' · Pág. ' + (pageIdx + 1) + '/' + totalPages + '</strong>' +
-          '</div>' +
-          '<div class="row-wrap">' +
-            '<button type="button" class="carousel-pill ' + (state.daysPerPage === 2 ? 'active' : '') + '" data-action="set-days-per-page" data-count="2">2 dias/pág</button>' +
-            '<button type="button" class="carousel-pill ' + (state.daysPerPage === 3 ? 'active' : '') + '" data-action="set-days-per-page" data-count="3">3 dias/pág</button>' +
-          '</div>' +
-          '<div class="carousel-pills" style="width:100%;">' + pills.join('') + '</div>' +
-        '</footer>' +
       '</div>'
     );
   }
