@@ -129,11 +129,11 @@
   ];
 
   var BOOKMARK_STYLES = [
-    { id: 'corvo', name: 'Corvo & Lua', subtitle: 'Noite Gótica', bg: '#160B12', accent: '#D4A857' },
-    { id: 'rosa', name: 'Rosa Sangue', subtitle: 'Botânica Sombria', bg: '#3E0818', accent: '#E0B566' },
-    { id: 'tarot', name: 'Arcano Lunar', subtitle: 'Tarot Místico', bg: '#1A0F26', accent: '#DFB668' },
-    { id: 'morte', name: 'Memento Mori', subtitle: 'Crânio Floral', bg: '#140C10', accent: '#D9A758' },
-    { id: 'adaga', name: 'Adaga Estelar', subtitle: 'Clássico Literário', bg: '#280713', accent: '#E2BA6F' }
+    { id: 'corvo', name: 'Corvo & Lua', subtitle: 'Noite Gótica', bg: '#160B12', accent: '#D4A857', image: 'icons/bm-corvo.jpg' },
+    { id: 'rosa', name: 'Rosa Sangue', subtitle: 'Botânica Sombria', bg: '#3E0818', accent: '#E0B566', image: 'icons/bm-rosa.jpg' },
+    { id: 'tarot', name: 'Arcano Lunar', subtitle: 'Tarot Místico', bg: '#1A0F26', accent: '#DFB668', image: 'icons/bm-tarot.jpg' },
+    { id: 'morte', name: 'Memento Mori', subtitle: 'Crânio Floral', bg: '#140C10', accent: '#D9A758', image: 'icons/bm-morte.jpg' },
+    { id: 'adaga', name: 'Adaga Estelar', subtitle: 'Clássico Literário', bg: '#280713', accent: '#E2BA6F', image: 'icons/bm-adaga.jpg' }
   ];
 
   var LEGACY_MOOD_MAP = {};

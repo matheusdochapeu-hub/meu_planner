@@ -86,6 +86,13 @@
 - **Interação unificada no clique:** na página **Início**, clicar no marca-página leva direto para a página marcada; nas demais páginas (ou quando nenhum está colocado), clicar no marca-página abre o modal **Marca-Páginas DarkSide** com todas as ações (`Colocar nesta página`, `Ir para lá`, `Tirar marca-página` com Desfazer e os 5 modelos DarkSide).
 - **Service Worker & Testes:** atualizado para `planner-v31` com `17/17` testes passando via `npm.cmd test`.
 
+## [2027-01-02 14:25] - Artes Realistas DarkSide Books com Nano Banana & Visual Minimalista (`planner-v32`)
+
+### Alterações
+- **5 artes colecionáveis geradas com Nano Banana (`icons/bm-corvo.jpg`, `bm-rosa.jpg`, `bm-tarot.jpg`, `bm-morte.jpg`, `bm-adaga.jpg`):** otimizadas para `270×480` (30–49 KB cada) em estética editorial sombria inspirada na **DarkSide Books** (papel preto/bordô texturizado, hot-stamping ouro velho, gravura vitoriana, zero texto/marca d'água).
+- **Visual minimalista na aba lateral direita (`js/views-core.js`, `css/styles.css`):** removido o selo de texto `IR`/`AQUI` sob a fita lateral, mantendo apenas o marca-página físico com recorte *swallowtail*, cordão carmim, ilhós dourado e brilho sutil quando marcado.
+- **Service Worker & Testes:** todas as 5 imagens adicionadas ao `CORE_ASSETS` em `sw.js` (`planner-v32`) com `17/17` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

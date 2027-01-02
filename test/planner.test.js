@@ -413,8 +413,12 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const sideHomeHtml = core.renderBookmarkSideTab(restored, { mode: 'tab', activeTab: 'inicio' }, false);
     assert.ok(sideHomeHtml.includes('month-tab-bookmark'));
     assert.ok(sideHomeHtml.includes('data-action="bookmark-tab-click"'));
-    assert.ok(sideHomeHtml.includes('MEMENTO MORI'));
+    assert.ok(sideHomeHtml.includes('icons/bm-morte.jpg'));
+    assert.ok(!sideHomeHtml.includes('ds-bm-side-pill'), 'marca-página lateral deve ser minimalista sem selo de texto');
     assert.ok(sideHomeHtml.includes('Março · Diário (7 a 9)'));
+    Sto.BOOKMARK_STYLES.forEach((st) => {
+      assert.ok(fs.existsSync(path.join(__dirname, '..', st.image)), `imagem ${st.image} deve existir`);
+    });
 
     const sideMobHtml = core.renderBookmarkSideTab(restored, { mode: 'tab', activeTab: 'inicio' }, true);
     assert.ok(sideMobHtml.includes('month-tab-bookmark-mobile'));

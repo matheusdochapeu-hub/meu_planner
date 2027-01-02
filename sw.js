@@ -1,6 +1,6 @@
 /* Service Worker do Planner da Scarlet 2027.
    Incrementar CACHE_VERSION a cada publicação para atualizar o cache offline. */
-var CACHE_VERSION = 'planner-v31';
+var CACHE_VERSION = 'planner-v32';
 var CORE_CACHE = CACHE_VERSION + '-core';
 var RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 
@@ -17,7 +17,12 @@ var CORE_ASSETS = [
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-maskable-512.png'
+  './icons/icon-maskable-512.png',
+  './icons/bm-corvo.jpg',
+  './icons/bm-rosa.jpg',
+  './icons/bm-tarot.jpg',
+  './icons/bm-morte.jpg',
+  './icons/bm-adaga.jpg'
 ];
 
 self.addEventListener('install', function (event) {
