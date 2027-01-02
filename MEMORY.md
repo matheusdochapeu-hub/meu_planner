@@ -119,3 +119,5 @@
 - **Layout fixo/mobile:** nunca recolocar botão de recolher sidebar no desktop (sempre fixa); no celular manter o drawer atual. Não reintroduzir stickers na capa nem barra de acesso rápido no rodapé dos meses.
 - **Meses e Planejamento Mensal:** clicar num mês na lateral direita deve abrir sempre pela **1. Capa** primeiro; semanas divididas entre dois meses na aba **Planejamento Mensal** devem continuar aparecendo completas nos dois meses com numeração anual.
 - **Segurança & UX:** manter `/blindar` (CSP estrita sem `unsafe-inline` em scripts, zero handlers inline, `escapeHtml()`, validação de imagens por magic bytes, `stripProto_`), `<dialog>` nativo sem `window.confirm`/`alert`, e `/ponytail` (mudanças mínimas e diretas).
+
+- **T�tulo renomeado (`planner-v52`):** se��o **Tipos de Descanso** da aba Rastreador de H�bitos passou a se chamar **Descanso e autocuidado**. `21/21` testes, SW `planner-v52`.

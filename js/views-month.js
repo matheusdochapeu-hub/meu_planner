@@ -234,7 +234,7 @@
           '<div class="hm-months-grid">' + monthGrids + '</div>' +
         '</section>' +
         '<section class="card">' +
-          '<h3 style="margin-top:0;color:var(--bordo);">Tipos de Descanso</h3>' +
+          '<h3 style="margin-top:0;color:var(--bordo);">Descanso e autocuidado</h3>' +
           '<div class="task-list">' + restCards + '</div>' +
           '<form class="add-row" data-action="add-rest-type">' +
             '<input class="input" name="name" type="text" placeholder="Novo tipo de descanso · ex.: Sem redes sociais" maxlength="100" required>' +
