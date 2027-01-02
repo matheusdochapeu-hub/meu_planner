@@ -1049,7 +1049,7 @@
   document.getElementById('okInstallModalBtn').addEventListener('click', closeInstallModal);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v13').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v14').catch(function () {});
   }
 
   render();

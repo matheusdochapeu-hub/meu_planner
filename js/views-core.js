@@ -83,14 +83,18 @@
       );
     }).join('');
 
+    var customTitle = state.coverTitle && state.coverTitle !== 'Planner 2027' ? state.coverTitle : '';
+    var heroHeadline = customTitle
+      ? ('<h1>' + esc(customTitle) + '</h1><p>' + esc(state.coverSubtitle) + '</p>')
+      : ('<h1 style="margin-bottom:14px;">' + esc(state.coverSubtitle) + '</h1>');
+
     return (
       '<div class="stack">' +
         '<section class="cover-hero">' +
           coverImg +
           '<div class="cover-hero-content">' +
             '<span class="cover-greeting">Olá, ' + esc(state.ownerName) + '! · 2027</span>' +
-            '<h1>' + esc(state.coverTitle) + '</h1>' +
-            '<p>' + esc(state.coverSubtitle) + '</p>' +
+            heroHeadline +
             '<div class="row-wrap">' +
               '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
               (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +

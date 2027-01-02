@@ -86,7 +86,7 @@
     return {
       schemaVersion: SCHEMA_VERSION,
       ownerName: 'Scarlet',
-      coverTitle: 'Planner 2027',
+      coverTitle: '',
       coverSubtitle: 'Criando uma vida gostosa pra mim',
       coverImageDataUrl: '',
       daysPerPage: 3,
@@ -143,7 +143,8 @@
     var clean = Sec.stripProto_(raw);
 
     base.ownerName = Sec.cleanText(clean.ownerName, 60) || 'Scarlet';
-    base.coverTitle = Sec.cleanText(clean.coverTitle, 80) || 'Planner 2027';
+    var rawTitle = Sec.cleanText(clean.coverTitle, 80);
+    base.coverTitle = rawTitle === 'Planner 2027' ? '' : rawTitle;
     base.coverSubtitle = Sec.cleanText(clean.coverSubtitle, 140) || 'Criando uma vida gostosa pra mim';
     base.coverImageDataUrl = Sec.isSafeImageDataUrl(clean.coverImageDataUrl) ? clean.coverImageDataUrl : '';
     base.daysPerPage = clean.daysPerPage === 2 ? 2 : 3;
