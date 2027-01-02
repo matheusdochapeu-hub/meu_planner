@@ -155,6 +155,58 @@
     );
   }
 
+  function renderMetricas(state, ui) {
+    var dateIso = (ui && ui.selectedDate) || Cal.getDefaultPlannerDate();
+    var p = Cal.parseIso(dateIso) || { year: 2027, monthIndex: 0, day: 1 };
+    var mIdx = ui && ui.metricsMonth != null ? Math.max(0, Math.min(11, Number(ui.metricsMonth))) : p.monthIndex;
+    var metrics = Sto.computePeriodComparison(state, mIdx);
+    var curM = metrics.currentMonth;
+    var prevM = metrics.previousMonth;
+
+    var deltaTaskTxt = prevM
+      ? ((metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prevM.monthName))
+      : 'Primeiro mês do ano';
+    var deltaHabitTxt = prevM
+      ? ((metrics.deltaHabitPct >= 0 ? '+' : '') + metrics.deltaHabitPct + '% vs ' + esc(prevM.monthName))
+      : 'Base inicial de 2027';
+
+    var monthOpts = Cal.MONTHS.map(function (m) {
+      return '<option value="' + m.index + '" ' + (m.index === mIdx ? 'selected' : '') + '>' + esc(m.name) + '</option>';
+    }).join('');
+
+    var monthBars = metrics.year.byMonth.map(function (m) {
+      return (
+        '<div style="display:flex;align-items:center;gap:8px;font-size:12px;">' +
+          '<span style="width:34px;font-weight:700;color:var(--bordo);">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
+          '<div class="progress-bar" style="flex:1;margin:0;"><span style="width:' + m.completionPct + '%"></span></div>' +
+          '<span style="width:68px;text-align:right;color:var(--ink-soft);">' + m.done + '/' + m.totalTasks + ' (' + m.completionPct + '%)</span>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Métricas & Evolução</h1>' +
+            '<p class="page-subtitle">O que foi feito, o que ficou pendente e a evolução comparada com os períodos anteriores.</p>' +
+          '</div>' +
+          '<select class="select" style="width:auto;" data-action="pick-metrics-month">' + monthOpts + '</select>' +
+        '</div>' +
+        '<div class="grid-4">' +
+          '<div class="metric-tile"><small>Tarefas em ' + esc(curM.monthName) + '</small><strong>' + curM.done + ' / ' + curM.totalTasks + '</strong><div class="metric-delta ' + (metrics.deltaCompletionPct >= 0 ? 'up' : 'down') + '">' + curM.completionPct + '% feitas · ' + deltaTaskTxt + '</div></div>' +
+          '<div class="metric-tile"><small>Consistência de Hábitos</small><strong>' + curM.habitPct + '%</strong><div class="metric-delta ' + (metrics.deltaHabitPct >= 0 ? 'up' : 'down') + '">' + curM.habitChecks + ' marcas · ' + deltaHabitTxt + '</div></div>' +
+          '<div class="metric-tile"><small>Descansos em ' + esc(curM.monthName) + '</small><strong>' + curM.restDays + ' dias</strong><div class="metric-delta up">Equilíbrio e pausa</div></div>' +
+          '<div class="metric-tile"><small>Total Anual 2027</small><strong>' + metrics.year.done + ' feitas</strong><div class="metric-delta">' + metrics.year.pending + ' pendentes · ' + metrics.year.doneGoals + '/' + metrics.year.activeGoals + ' metas</div></div>' +
+        '</div>' +
+        '<section class="card card-soft">' +
+          '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês (2027)</strong>' +
+          '<div class="stack" style="gap:6px;">' + monthBars + '</div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
   function renderMetas(state) {
     var areas = ['Pessoal', 'Profissional', 'Relacionamentos', 'Qualidade de Vida'];
     var cards = (state.goals || []).map(function (g, idx) {
@@ -691,6 +743,7 @@
     renderProjetos: renderProjetos,
     renderLeituras: renderLeituras,
     renderDesejos: renderDesejos,
+    renderMetricas: renderMetricas,
     renderCustomPage: renderCustomPage,
     renderConfig: renderConfig
   };

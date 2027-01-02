@@ -73,6 +73,7 @@
     { id: 'projetos', label: 'Projetos', icon: '💼', visible: true, locked: false, custom: false },
     { id: 'leituras', label: 'Leituras', icon: '📚', visible: true, locked: false, custom: false },
     { id: 'desejos', label: 'Lista de Desejos', icon: '🎀', visible: true, locked: false, custom: false },
+    { id: 'metricas', label: 'Métricas & Evolução', icon: '📊', visible: true, locked: false, custom: false },
     { id: 'config', label: 'Configurações', icon: '⚙️', visible: true, locked: true, custom: false }
   ];
 

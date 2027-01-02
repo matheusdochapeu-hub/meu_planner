@@ -144,6 +144,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(core.renderProjetos(state).includes('Projetos'));
     assert.ok(core.renderLeituras(state).includes('Leituras'));
     assert.ok(core.renderDesejos(state).includes('Lista de Desejos'));
+    assert.ok(core.renderMetricas(state, ui).includes('Métricas & Evolução'));
     assert.ok(core.renderConfig(state).includes('Backup Completo'));
     assert.ok(monthV.renderPlanejamentoSemanal(state, ui).includes('Semana 3 de 2027'));
     assert.ok(monthV.renderHabitosPage(state).includes('Beber 2L de água'));

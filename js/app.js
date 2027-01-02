@@ -118,6 +118,7 @@
       case 'projetos': vp.innerHTML = Core.renderProjetos(state); break;
       case 'leituras': vp.innerHTML = Core.renderLeituras(state); break;
       case 'desejos': vp.innerHTML = Core.renderDesejos(state); break;
+      case 'metricas': vp.innerHTML = Core.renderMetricas(state, ui); break;
       case 'config': vp.innerHTML = Core.renderConfig(state); break;
       default:
         var customItem = (state.menuItems || []).find(function (x) { return x.id === ui.activeTab; });
@@ -473,6 +474,12 @@
 
     if (action === 'pick-week') {
       ui.activeWeekId = target.value;
+      render();
+      return;
+    }
+
+    if (action === 'pick-metrics-month') {
+      ui.metricsMonth = Number(target.value) || 0;
       render();
       return;
     }
@@ -1089,7 +1096,7 @@
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v17').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v18').catch(function () {});
   }
 
   render();
