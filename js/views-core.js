@@ -1400,24 +1400,30 @@
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>' +
           '</div>' +
-          '<div class="cal-grid">' +
-            Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
-            cells.join('') +
-          '</div>' +
-          (footLines.length ? '<div class="cal-month-foot-list">' + footLines.join('') + '</div>' : '') +
-          '<div class="annual-quick-cats" aria-label="Adicionar marcador em ' + esc(m.name) + '">' +
-            quickCatBtns +
-          '</div>' +
-          '<div class="annual-tasks-box">' +
-            '<div class="row-wrap card-head-between" style="margin-bottom:6px;">' +
-              '<strong class="annual-tasks-title">Tarefas de ' + esc(m.name) + '</strong>' +
-              '<span class="pill-tag">' + list.filter(function (t) { return t.done; }).length + '/' + list.length + '</span>' +
+          '<div class="annual-month-split">' +
+            '<div class="annual-month-cal-col">' +
+              '<div class="cal-grid">' +
+                Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
+                cells.join('') +
+              '</div>' +
+              (footLines.length ? '<div class="cal-month-foot-list">' + footLines.join('') + '</div>' : '') +
             '</div>' +
-            '<div class="task-list">' + renderTaskItems(list, 'annual', String(m.index)) + '</div>' +
-            '<form class="add-row" data-action="add-task" data-scope="annual" data-key="' + m.index + '">' +
-              '<input class="input" name="text" type="text" placeholder="Objetivo ou tarefa de ' + esc(m.name) + '..." maxlength="300" required>' +
-              '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
-            '</form>' +
+            '<div class="annual-month-side-col">' +
+              '<div class="annual-quick-cats" aria-label="Adicionar marcador em ' + esc(m.name) + '">' +
+                quickCatBtns +
+              '</div>' +
+              '<div class="annual-tasks-box">' +
+                '<div class="row-wrap card-head-between" style="margin-bottom:6px;">' +
+                  '<strong class="annual-tasks-title">Tarefas de ' + esc(m.name) + '</strong>' +
+                  '<span class="pill-tag">' + list.filter(function (t) { return t.done; }).length + '/' + list.length + '</span>' +
+                '</div>' +
+                '<div class="task-list">' + renderTaskItems(list, 'annual', String(m.index)) + '</div>' +
+                '<form class="add-row" data-action="add-task" data-scope="annual" data-key="' + m.index + '">' +
+                  '<input class="input" name="text" type="text" placeholder="Objetivo ou tarefa de ' + esc(m.name) + '..." maxlength="300" required>' +
+                  '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+                '</form>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</article>'
       );
@@ -1432,7 +1438,7 @@
           '</div>' +
           '<button type="button" class="btn btn-sm btn-primary" data-action="open-cal-events">✏️ Datas & emojis</button>' +
         '</div>' +
-        '<div class="grid-2">' + cards + '</div>' +
+        '<div class="stack annual-months-stack">' + cards + '</div>' +
       '</div>'
     );
   }

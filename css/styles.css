@@ -1135,18 +1135,37 @@ label.btn:focus-within,
 }
 
 .annual-month-card {
-  padding: 12px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.annual-month-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.annual-month-cal-col,
+.annual-month-side-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .annual-quick-cats {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 820px) {
+  .annual-month-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .annual-quick-cat-btn {
