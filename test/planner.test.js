@@ -577,5 +577,20 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(dlgCatsHtml.includes('data-action="add-cal-category"'));
     assert.ok(dlgCatsHtml.includes('data-action="delete-cal-category"'));
     assert.ok(dlgCatsHtml.includes('data-action="restore-default-cal-categories"'));
+
+    const anualHtml = core.renderPlanejamentoAnual(restored, { selectedDate: '2027-01-16' });
+    assert.ok(anualHtml.includes('class="cal-grid"'));
+    assert.ok(anualHtml.includes('class="annual-tasks-box"'));
+    assert.ok(anualHtml.indexOf('class="cal-grid"') < anualHtml.indexOf('class="annual-tasks-box"'), 'calendário mensal deve aparecer acima da caixa de tarefas do mês');
+    assert.ok(anualHtml.includes('data-action="pick-cal-day" data-date="2027-01-16"'));
+    assert.ok(anualHtml.includes('data-action="open-cal-events" data-month="0" data-category="cat_ferias"'));
+    assert.ok(anualHtml.includes('data-action="open-cal-events" data-month="0" data-category="cat_aniversario"'));
+    assert.ok(anualHtml.includes('data-action="open-cal-events" data-month="0" data-category="cat_reuniao"'));
+    assert.ok(anualHtml.includes('data-action="open-cal-events" data-month="0" data-category="cat_feriado"'));
+    assert.ok(anualHtml.includes('🎂 16/01 Aniversário da Scarlet'));
+
+    const dlgFromMonthHtml = core.renderCalendarEventsDialogBody(restored, { tab: 'events', monthIndex: 2, defaultCategoryId: 'cat_aniversario', defaultDate: '2027-03-01' });
+    assert.ok(dlgFromMonthHtml.includes('data-action="add-cal-event-to-month" data-month="2"'));
+    assert.ok(dlgFromMonthHtml.includes('+ Só em Março'));
   });
 });

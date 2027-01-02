@@ -213,7 +213,7 @@
       case 'metas': vp.innerHTML = Core.renderMetas(state); break;
       case 'plano': vp.innerHTML = Core.renderPlanoAcao(state); break;
       case 'calendario': vp.innerHTML = Core.renderCalendarioAnual(state, ui); break;
-      case 'anual': vp.innerHTML = Core.renderPlanejamentoAnual(state); break;
+      case 'anual': vp.innerHTML = Core.renderPlanejamentoAnual(state, ui); break;
       case 'mensal': vp.innerHTML = MonthV.renderPlanejamentoMensalTab(state, ui); break;
       case 'habitos': vp.innerHTML = MonthV.renderHabitosPage(state); break;
       case 'visionboard': vp.innerHTML = Core.renderVisionBoard(state, ui); break;
@@ -787,7 +787,29 @@
     }
 
     if (action === 'open-cal-events') {
-      openCalendarEventsDialog();
+      var rawCalM = target.getAttribute('data-month');
+      var rawCalCat = target.getAttribute('data-category') || '';
+      openCalendarEventsDialog({
+        monthIndex: rawCalM !== null && rawCalM !== '' ? Math.max(0, Math.min(11, Number(rawCalM))) : null,
+        categoryId: rawCalCat
+      });
+      return;
+    }
+
+    if (action === 'add-cal-event-to-month') {
+      var toMIdx = Math.max(0, Math.min(11, Number(target.getAttribute('data-month')) || 0));
+      var formEl = target.closest('form');
+      var mCatId = formEl && formEl.elements && formEl.elements.categoryId ? formEl.elements.categoryId.value : 'cat_ferias';
+      var mTitle = Sec.cleanText(formEl && formEl.elements && formEl.elements.title ? formEl.elements.title.value : '', 120);
+      var mCat = Sto.getCalendarCategoryById(state, mCatId);
+      var taskTxt = mCat.emoji + ' ' + (mTitle || mCat.label);
+      var arrAnnual = getTaskArray('annual', String(toMIdx));
+      if (arrAnnual) {
+        arrAnnual.push({ id: Sec.makeSafeId('t'), text: taskTxt, done: false });
+        persist(false);
+        closeCalendarEventsDialog();
+        showToast('Adicionado às tarefas de ' + Cal.MONTHS[toMIdx].name + '!');
+      }
       return;
     }
 
@@ -2177,28 +2199,40 @@
   var calDialogTab = 'events';
   var calDialogUndo = null;
   var calEmojiTargetId = 'new';
+  var calDialogPreset = { monthIndex: null, categoryId: '' };
 
   function renderCalendarEventsDialog() {
     var body = document.getElementById('calendarEventsBody');
     if (body && Core.renderCalendarEventsDialogBody) {
-      var defDate = ui.mode === 'month'
-        ? Cal.toIso(2027, ui.activeMonth || 0, 1)
-        : (ui.selectedDate || Cal.getDefaultPlannerDate());
+      var presetM = calDialogPreset && calDialogPreset.monthIndex !== null && calDialogPreset.monthIndex !== undefined
+        ? calDialogPreset.monthIndex
+        : null;
+      var defDate = presetM !== null
+        ? Cal.toIso(2027, presetM, 1)
+        : (ui.mode === 'month'
+          ? Cal.toIso(2027, ui.activeMonth || 0, 1)
+          : (ui.selectedDate || Cal.getDefaultPlannerDate()));
       body.innerHTML = Core.renderCalendarEventsDialogBody(state, {
         tab: calDialogTab,
         undo: calDialogUndo,
-        defaultDate: defDate
+        defaultDate: defDate,
+        defaultCategoryId: (calDialogPreset && calDialogPreset.categoryId) || '',
+        monthIndex: presetM
       });
     }
   }
 
-  function openCalendarEventsDialog() {
+  function openCalendarEventsDialog(opts) {
     var dlg = document.getElementById('calendarEventsDialog');
     if (!dlg) return;
     calEventsPrevFocus = document.activeElement;
     calDialogTab = 'events';
     calDialogUndo = null;
     calEmojiTargetId = 'new';
+    calDialogPreset = {
+      monthIndex: opts && opts.monthIndex !== null && opts.monthIndex !== undefined ? opts.monthIndex : null,
+      categoryId: (opts && opts.categoryId) || ''
+    };
     renderCalendarEventsDialog();
     if (typeof dlg.showModal === 'function') {
       if (!dlg.open) dlg.showModal();
@@ -2311,7 +2345,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v39').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v40').catch(function () {});
   }
 
   render();

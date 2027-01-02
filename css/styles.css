@@ -1102,6 +1102,46 @@ label.btn:focus-within,
   font-weight: 600;
 }
 
+.annual-month-card {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.annual-quick-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.annual-quick-cat-btn {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  border-radius: 999px;
+  background: var(--paper-warm);
+  border-color: var(--line-strong);
+}
+
+.annual-quick-cat-btn:hover {
+  background: var(--magenta-soft);
+  border-color: var(--magenta);
+}
+
+.annual-tasks-box {
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.annual-tasks-title {
+  font-size: 13px;
+  color: var(--bordo);
+}
+
 .cal-dialog-tabs {
   gap: 6px;
 }
