@@ -796,6 +796,76 @@
     );
   }
 
+  function renderEmagrecimentoSection(state, ui) {
+    var entries = (state && state.bioimpedanceEntries) || [];
+    var latest = entries[0] || null;
+    var defaultDate = (ui && ui.selectedDate && Sec.DATE_RE.test(ui.selectedDate))
+      ? ui.selectedDate
+      : Cal.getDefaultPlannerDate();
+
+    var summaryHtml = latest
+      ? (
+        '<div class="grid-4 bio-summary-grid">' +
+          '<div class="metric-tile"><small>Último peso</small><strong>' + esc(latest.weightKg ? (latest.weightKg + ' kg') : '--') + '</strong><div class="metric-delta">' + esc(Cal.formatBr(latest.date)) + '</div></div>' +
+          '<div class="metric-tile"><small>Gordura corporal</small><strong>' + esc(latest.bodyFatPct ? (latest.bodyFatPct + '%') : '--') + '</strong><div class="metric-delta">Bioimpedância</div></div>' +
+          '<div class="metric-tile"><small>Massa muscular</small><strong>' + esc(latest.muscleMassKg ? (latest.muscleMassKg + ' kg') : '--') + '</strong><div class="metric-delta">Músculo esquelético</div></div>' +
+          '<div class="metric-tile"><small>Gordura visceral</small><strong>' + esc(latest.visceralFat || '--') + '</strong><div class="metric-delta">Nível</div></div>' +
+        '</div>'
+      )
+      : '';
+
+    var listHtml = entries.length
+      ? entries.map(function (be) {
+          var kindIcon = be.sourceKind === 'pdf' ? '📄' : (be.sourceKind === 'image' ? '📷' : '📝');
+          var thumb = Sec.isSafeImageDataUrl(be.previewDataUrl)
+            ? '<img class="bio-entry-thumb" src="' + esc(be.previewDataUrl) + '" alt="Foto da bioimpedância">'
+            : '<div class="bio-entry-icon" aria-hidden="true">' + kindIcon + '</div>';
+          return (
+            '<article class="bio-entry-card">' +
+              '<div class="bio-entry-head">' +
+                thumb +
+                '<div class="bio-entry-meta">' +
+                  '<strong>' + esc(Cal.formatBr(be.date)) + (be.sourceName ? (' · ' + esc(be.sourceName)) : '') + '</strong>' +
+                  '<small>' + (be.sourceKind === 'pdf' ? 'PDF anexado' : (be.sourceKind === 'image' ? 'Foto anexada' : 'Registro manual')) + '</small>' +
+                '</div>' +
+                '<button type="button" class="btn btn-sm btn-danger" data-action="delete-bio-entry" data-id="' + esc(be.id) + '" aria-label="Remover exame">✕</button>' +
+              '</div>' +
+              '<div class="grid-4 bio-fields-grid">' +
+                '<label class="bio-field"><span>Peso · kg</span><input class="input" type="text" value="' + esc(be.weightKg) + '" placeholder="Ex.: 62,4" data-action="edit-bio-entry" data-id="' + esc(be.id) + '" data-field="weightKg" maxlength="20"></label>' +
+                '<label class="bio-field"><span>Gordura · %</span><input class="input" type="text" value="' + esc(be.bodyFatPct) + '" placeholder="Ex.: 24,5" data-action="edit-bio-entry" data-id="' + esc(be.id) + '" data-field="bodyFatPct" maxlength="20"></label>' +
+                '<label class="bio-field"><span>Massa muscular · kg</span><input class="input" type="text" value="' + esc(be.muscleMassKg) + '" placeholder="Ex.: 25,1" data-action="edit-bio-entry" data-id="' + esc(be.id) + '" data-field="muscleMassKg" maxlength="20"></label>' +
+                '<label class="bio-field"><span>Gordura visceral</span><input class="input" type="text" value="' + esc(be.visceralFat) + '" placeholder="Ex.: 5" data-action="edit-bio-entry" data-id="' + esc(be.id) + '" data-field="visceralFat" maxlength="20"></label>' +
+              '</div>' +
+              '<input class="input" type="text" value="' + esc(be.notes) + '" placeholder="Observações do exame..." data-action="edit-bio-entry" data-id="' + esc(be.id) + '" data-field="notes" maxlength="400">' +
+            '</article>'
+          );
+        }).join('')
+      : (
+        '<div class="bio-empty-box">' +
+          '<strong>Espaço pronto para sua bioimpedância</strong>' +
+          '<p class="page-subtitle">Suba o PDF ou tire uma foto do seu exame acima. A leitura automática dos dados será ajustada assim que você enviar o exemplo.</p>' +
+        '</div>'
+      );
+
+    return (
+      '<section class="card bio-section" id="emagrecimentoSection" aria-label="Emagrecimento">' +
+        '<div class="row-wrap card-head-between">' +
+          '<div>' +
+            '<h2 class="section-title">Emagrecimento</h2>' +
+            '<p class="page-subtitle">Suba o PDF ou tire uma foto da sua bioimpedância para analisar e acompanhar sua evolução.</p>' +
+          '</div>' +
+          '<div class="row-wrap">' +
+            '<label class="btn btn-sm btn-primary">📄 Enviar PDF<input type="file" accept="application/pdf,.pdf" hidden data-action="upload-bio-pdf"></label>' +
+            '<label class="btn btn-sm btn-primary">📷 Tirar foto<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" capture="environment" hidden data-action="upload-bio-photo"></label>' +
+            '<button type="button" class="btn btn-sm" data-action="add-bio-manual" data-date="' + esc(defaultDate) + '">+ Registrar</button>' +
+          '</div>' +
+        '</div>' +
+        summaryHtml +
+        '<div class="stack" style="gap:10px;">' + listHtml + '</div>' +
+      '</section>'
+    );
+  }
+
   function renderMetricas(state, ui) {
     var dateIso = (ui && ui.selectedDate) || Cal.getDefaultPlannerDate();
     var p = Cal.parseIso(dateIso) || { year: 2027, monthIndex: 0, day: 1 };
@@ -881,6 +951,7 @@
           '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês · 2027</strong>' +
           '<div class="stack" style="gap:6px;">' + monthBars + '</div>' +
         '</section>' +
+        renderEmagrecimentoSection(state, ui) +
       '</div>'
     );
   }

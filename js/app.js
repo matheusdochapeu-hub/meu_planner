@@ -869,6 +869,45 @@
       return;
     }
 
+    if (action === 'add-bio-manual') {
+      var bioDate = target.getAttribute('data-date');
+      if (!Sec.DATE_RE.test(bioDate)) bioDate = ui.selectedDate || Cal.getDefaultPlannerDate();
+      if (!state.bioimpedanceEntries) state.bioimpedanceEntries = [];
+      state.bioimpedanceEntries.unshift({
+        id: Sec.makeSafeId('bio'),
+        date: bioDate,
+        sourceName: 'Bioimpedância',
+        sourceKind: 'manual',
+        previewDataUrl: '',
+        weightKg: '',
+        bodyFatPct: '',
+        muscleMassKg: '',
+        visceralFat: '',
+        notes: ''
+      });
+      persist(true);
+      showToast('Espaço de bioimpedância adicionado!');
+      return;
+    }
+
+    if (action === 'delete-bio-entry') {
+      var bioId = target.getAttribute('data-id');
+      var bioIdx = (state.bioimpedanceEntries || []).findIndex(function (b) { return b.id === bioId; });
+      if (bioIdx >= 0) {
+        var removedBio = state.bioimpedanceEntries.splice(bioIdx, 1)[0];
+        persist(true);
+        showToast('Registro de bioimpedância removido.', {
+          label: 'Desfazer',
+          onAction: function () {
+            if (!state.bioimpedanceEntries) state.bioimpedanceEntries = [];
+            state.bioimpedanceEntries.splice(Math.min(bioIdx, state.bioimpedanceEntries.length), 0, removedBio);
+            persist(true);
+          }
+        });
+      }
+      return;
+    }
+
     if (action === 'pick-cal-emoji') {
       var pickedCalEm = target.getAttribute('data-emoji') || '📌';
       var activeCalEl = calEmojiTargetId && calEmojiTargetId !== 'new'
@@ -1459,6 +1498,52 @@
       return;
     }
 
+    if (action === 'upload-bio-pdf') {
+      var pdfFile = target.files && target.files[0];
+      if (!pdfFile) return;
+      if (pdfFile.size > Sec.MAX_BACKUP_BYTES) return showToast('PDF muito grande (máx. 8 MB).');
+      if (!state.bioimpedanceEntries) state.bioimpedanceEntries = [];
+      state.bioimpedanceEntries.unshift({
+        id: Sec.makeSafeId('bio'),
+        date: ui.selectedDate || Cal.getDefaultPlannerDate(),
+        sourceName: Sec.cleanText(pdfFile.name, 120) || 'bioimpedancia.pdf',
+        sourceKind: 'pdf',
+        previewDataUrl: '',
+        weightKg: '',
+        bodyFatPct: '',
+        muscleMassKg: '',
+        visceralFat: '',
+        notes: ''
+      });
+      persist(true);
+      showToast('PDF anexado! A leitura automática será calibrada com o exemplo.');
+      return;
+    }
+
+    if (action === 'upload-bio-photo') {
+      var bioImgFile = target.files && target.files[0];
+      if (!bioImgFile) return;
+      readAndCompressImage(bioImgFile, 900, function (err, dataUrl) {
+        if (err) return showToast(err.message);
+        if (!state.bioimpedanceEntries) state.bioimpedanceEntries = [];
+        state.bioimpedanceEntries.unshift({
+          id: Sec.makeSafeId('bio'),
+          date: ui.selectedDate || Cal.getDefaultPlannerDate(),
+          sourceName: Sec.cleanText(bioImgFile.name, 120) || 'bioimpedancia.jpg',
+          sourceKind: 'image',
+          previewDataUrl: dataUrl,
+          weightKg: '',
+          bodyFatPct: '',
+          muscleMassKg: '',
+          visceralFat: '',
+          notes: ''
+        });
+        persist(true);
+        showToast('Foto anexada! A análise automática será calibrada com o exemplo.');
+      });
+      return;
+    }
+
     if (action === 'import-backup') {
       var bf = target.files && target.files[0];
       if (!bf) return;
@@ -1656,6 +1741,17 @@
           ccObj[ccField] = ccVal;
           persist(false);
         }
+      }
+      return;
+    }
+
+    if (action === 'edit-bio-entry') {
+      var beId = target.getAttribute('data-id');
+      var beField = target.getAttribute('data-field');
+      var beObj = (state.bioimpedanceEntries || []).find(function (b) { return b.id === beId; });
+      if (beObj && ['weightKg', 'bodyFatPct', 'muscleMassKg', 'visceralFat', 'notes'].indexOf(beField) >= 0) {
+        beObj[beField] = Sec.cleanText(target.value, beField === 'notes' ? 400 : 20);
+        persist(false);
       }
       return;
     }
@@ -2345,7 +2441,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v41').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v42').catch(function () {});
   }
 
   render();

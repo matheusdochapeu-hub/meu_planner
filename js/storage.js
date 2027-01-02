@@ -266,6 +266,7 @@
       dailyTrackerLogs: {},
       calendarCategories: DEFAULT_CALENDAR_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
       calendarEvents: [],
+      bioimpedanceEntries: [],
       dailyTasks: {},
       dailyNotes: {},
       goals: createDefaultGoals(),
@@ -496,6 +497,34 @@
       }, []);
       base.calendarEvents.sort(function (a, b) {
         return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+      });
+    }
+
+    if (Array.isArray(clean.bioimpedanceEntries)) {
+      var seenBioIds = {};
+      base.bioimpedanceEntries = clean.bioimpedanceEntries.slice(0, 120).reduce(function (acc, be) {
+        if (!be || typeof be !== 'object') return acc;
+        var bDate = String(be.date || '');
+        if (!Sec.DATE_RE.test(bDate)) return acc;
+        var bid = Sec.isSafeId(be.id) && !seenBioIds[be.id] ? be.id : Sec.makeSafeId('bio');
+        seenBioIds[bid] = true;
+        var sKind = ['pdf', 'image', 'manual'].indexOf(be.sourceKind) >= 0 ? be.sourceKind : 'manual';
+        acc.push({
+          id: bid,
+          date: bDate,
+          sourceName: Sec.cleanText(be.sourceName, 120),
+          sourceKind: sKind,
+          previewDataUrl: Sec.isSafeImageDataUrl(be.previewDataUrl) ? be.previewDataUrl : '',
+          weightKg: Sec.cleanText(be.weightKg, 20),
+          bodyFatPct: Sec.cleanText(be.bodyFatPct, 20),
+          muscleMassKg: Sec.cleanText(be.muscleMassKg, 20),
+          visceralFat: Sec.cleanText(be.visceralFat, 20),
+          notes: Sec.cleanText(be.notes, 400)
+        });
+        return acc;
+      }, []);
+      base.bioimpedanceEntries.sort(function (a, b) {
+        return a.date > b.date ? -1 : (a.date < b.date ? 1 : 0);
       });
     }
 

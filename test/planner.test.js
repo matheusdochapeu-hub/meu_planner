@@ -613,5 +613,29 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const dlgFromMonthHtml = core.renderCalendarEventsDialogBody(restored, { tab: 'events', monthIndex: 2, defaultCategoryId: 'cat_aniversario', defaultDate: '2027-03-01' });
     assert.ok(dlgFromMonthHtml.includes('data-action="add-cal-event-to-month" data-month="2"'));
     assert.ok(dlgFromMonthHtml.includes('+ Só em Março'));
+
+    // Área Emagrecimento no final de Métricas & Evolução (pronta para PDF/foto de bioimpedância)
+    restored.bioimpedanceEntries.push({
+      id: 'bio_1',
+      date: '2027-01-02',
+      sourceName: 'bio_jan.pdf',
+      sourceKind: 'pdf',
+      previewDataUrl: '',
+      weightKg: '62,4',
+      bodyFatPct: '24,5',
+      muscleMassKg: '25,1',
+      visceralFat: '5',
+      notes: 'Avaliação inicial'
+    });
+    const backupWithBio = Sto.parseBackupJson(JSON.stringify(Sto.exportBackupPayload(restored)));
+    assert.equal(backupWithBio.bioimpedanceEntries.length, 1);
+    assert.equal(backupWithBio.bioimpedanceEntries[0].weightKg, '62,4');
+
+    const metricsWithBioHtml = core.renderMetricas(backupWithBio, { metricsMonth: 0, selectedDate: '2027-01-02' });
+    assert.ok(metricsWithBioHtml.includes('id="emagrecimentoSection"'));
+    assert.ok(metricsWithBioHtml.indexOf('Evolução Mês a Mês') < metricsWithBioHtml.indexOf('id="emagrecimentoSection"'), 'Emagrecimento deve ficar no final de Métricas & Evolução');
+    assert.ok(metricsWithBioHtml.includes('data-action="upload-bio-pdf"'));
+    assert.ok(metricsWithBioHtml.includes('data-action="upload-bio-photo"'));
+    assert.ok(metricsWithBioHtml.includes('62,4 kg'));
   });
 });
