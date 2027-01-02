@@ -33,9 +33,6 @@
     var selectedMoods = Sto.getMoodList(state, dateIso);
     var dayTasks = (state.dailyTasks && state.dailyTasks[dateIso]) || [];
     var dayNote = (state.dailyNotes && state.dailyNotes[dateIso]) || { goodThing: '', notes: '', moodNote: '' };
-    var metrics = Sto.computePeriodComparison(state, p.monthIndex);
-    var curM = metrics.currentMonth;
-    var prevM = metrics.previousMonth;
     var moonCycle = Cal.getMoonCycleStatus(dateIso);
     var moonLineTxt = moonCycle.daysUntilNext === 0
       ? (moonCycle.currentIcon + ' ' + moonCycle.currentName + ' (muda hoje!)')
@@ -55,13 +52,6 @@
       return '<div class="mood-col"><h3>' + esc(cat.title) + '</h3>' + checks + '</div>';
     }).join('');
 
-    var deltaTaskTxt = prevM
-      ? ((metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prevM.monthName))
-      : 'Primeiro mês do ano';
-    var deltaHabitTxt = prevM
-      ? ((metrics.deltaHabitPct >= 0 ? '+' : '') + metrics.deltaHabitPct + '% vs ' + esc(prevM.monthName))
-      : 'Base inicial de 2027';
-
     var coverImg = Sec.isSafeImageDataUrl(state.coverImageDataUrl)
       ? '<img class="cover-hero-bg" src="' + esc(state.coverImageDataUrl) + '" alt="Capa do planner">'
       : '';
@@ -75,15 +65,18 @@
       dayMetaBadges.push('<span class="pill-tag">🎉 ' + esc(h.name) + '</span>');
     });
 
-    var monthBars = metrics.year.byMonth.map(function (m) {
-      return (
-        '<div style="display:flex;align-items:center;gap:8px;font-size:12px;">' +
-          '<span style="width:34px;font-weight:700;color:var(--bordo);">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
-          '<div class="progress-bar" style="flex:1;margin:0;"><span style="width:' + m.completionPct + '%"></span></div>' +
-          '<span style="width:68px;text-align:right;color:var(--ink-soft);">' + m.done + '/' + m.totalTasks + ' (' + m.completionPct + '%)</span>' +
-        '</div>'
-      );
-    }).join('');
+    var dayHabitsHtml = (state.habits || []).length
+      ? (state.habits || []).map(function (h) {
+          var checked = Boolean(state.habitLogs && state.habitLogs[h.id] && state.habitLogs[h.id][dateIso]);
+          return (
+            '<label class="quick-check-pill ' + (checked ? 'checked' : '') + '">' +
+              '<input class="task-checkbox" type="checkbox" ' + (checked ? 'checked' : '') +
+                ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + esc(dateIso) + '">' +
+              '<span>' + esc(h.name) + '</span>' +
+            '</label>'
+          );
+        }).join('')
+      : '<p class="page-subtitle">Nenhum hábito cadastrado ainda.</p>';
 
     var weather = (ui && ui.weather) || {};
     var tempTxt = weather.temp != null ? (Math.round(weather.temp) + '°C') : '--°C';
@@ -149,18 +142,14 @@
         '</section>' +
 
         '<section class="card">' +
-          '<h2 style="margin:0 0 4px;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Métricas & Evolução (' + esc(curM.monthName) + ' e Ano 2027)</h2>' +
-          '<p class="page-subtitle">O que foi feito, o que ficou pendente e a evolução comparada com os períodos anteriores.</p>' +
-          '<div class="grid-4" style="margin-top:12px;">' +
-            '<div class="metric-tile"><small>Tarefas em ' + esc(curM.monthName) + '</small><strong>' + curM.done + ' / ' + curM.totalTasks + '</strong><div class="metric-delta ' + (metrics.deltaCompletionPct >= 0 ? 'up' : 'down') + '">' + curM.completionPct + '% feitas · ' + deltaTaskTxt + '</div></div>' +
-            '<div class="metric-tile"><small>Consistência de Hábitos</small><strong>' + curM.habitPct + '%</strong><div class="metric-delta ' + (metrics.deltaHabitPct >= 0 ? 'up' : 'down') + '">' + curM.habitChecks + ' marcas · ' + deltaHabitTxt + '</div></div>' +
-            '<div class="metric-tile"><small>Descansos em ' + esc(curM.monthName) + '</small><strong>' + curM.restDays + ' dias</strong><div class="metric-delta up">Equilíbrio e pausa</div></div>' +
-            '<div class="metric-tile"><small>Total Anual 2027</small><strong>' + metrics.year.done + ' feitas</strong><div class="metric-delta">' + metrics.year.pending + ' pendentes · ' + metrics.year.doneGoals + '/' + metrics.year.activeGoals + ' metas</div></div>' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<div>' +
+              '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Controle de Hábitos do Dia</h2>' +
+              '<p class="page-subtitle">Dia ' + esc(Cal.formatBr(dateIso)) + ' · sincronizado com o rastreador mensal e semanal</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Gerenciar hábitos</button>' +
           '</div>' +
-          '<div class="card card-soft" style="margin-top:14px;">' +
-            '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês (2027)</strong>' +
-            '<div class="stack" style="gap:6px;">' + monthBars + '</div>' +
-          '</div>' +
+          '<div class="row-wrap">' + dayHabitsHtml + '</div>' +
         '</section>' +
       '</div>'
     );

@@ -1089,7 +1089,7 @@
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v16').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v17').catch(function () {});
   }
 
   render();
