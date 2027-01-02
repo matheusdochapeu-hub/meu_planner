@@ -996,30 +996,6 @@
   document.getElementById('closeMenuBtn').addEventListener('click', closeDrawer);
   document.getElementById('appBackdrop').addEventListener('click', closeDrawer);
 
-  var SIDEBAR_KEY = 'scarlet_planner_sidebar_collapsed';
-  var plannerShellEl = document.getElementById('plannerShell');
-  var toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
-
-  function applySidebarCollapsed(collapsed) {
-    if (!plannerShellEl || !toggleSidebarBtn) return;
-    plannerShellEl.classList.toggle('sidebar-collapsed', collapsed);
-    toggleSidebarBtn.textContent = collapsed ? '›' : '‹';
-    toggleSidebarBtn.title = collapsed ? 'Expandir menu' : 'Recolher menu';
-    toggleSidebarBtn.setAttribute('aria-label', collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral');
-  }
-
-  try {
-    applySidebarCollapsed(localStorage.getItem(SIDEBAR_KEY) === '1');
-  } catch (_) {}
-
-  if (toggleSidebarBtn) {
-    toggleSidebarBtn.addEventListener('click', function () {
-      var next = !plannerShellEl.classList.contains('sidebar-collapsed');
-      applySidebarCollapsed(next);
-      try { localStorage.setItem(SIDEBAR_KEY, next ? '1' : '0'); } catch (_) {}
-    });
-  }
-
   function openInstallModal() {
     var modal = document.getElementById('installModal');
     var stepsEl = document.getElementById('installModalSteps');
@@ -1073,7 +1049,7 @@
   document.getElementById('okInstallModalBtn').addEventListener('click', closeInstallModal);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v12').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v13').catch(function () {});
   }
 
   render();
