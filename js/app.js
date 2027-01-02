@@ -1090,13 +1090,13 @@
         var t = ui.weather.temp != null ? Math.round(ui.weather.temp) + '°C' : '--°C';
         var h = ui.weather.humidity != null ? Math.round(ui.weather.humidity) + '%' : '--%';
         var c = ui.weather.rainChance != null ? Math.round(ui.weather.rainChance) + '%' : '--%';
-        el.textContent = 'Estão ' + t + ' em Ribeirão Preto - SP, a umidade atual é ' + h + ' com ' + c + ' de chances de chuva para hoje.';
+        el.textContent = '🌤️ Faz ' + t + ' em Ribeirão Preto - SP · Umidade: ' + h + ' · Chuva hoje: ' + c;
       }
     }).catch(function () {});
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v18').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v19').catch(function () {});
   }
 
   render();

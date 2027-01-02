@@ -427,19 +427,24 @@ button { cursor: pointer; }
 .cover-hero-content {
   position: relative;
   z-index: 2;
-  flex: 1 1 320px;
-  max-width: 560px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.cover-stickers-board {
-  position: relative;
-  z-index: 2;
-  flex: 0 1 280px;
+.cover-hero-top {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cover-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .cover-greeting {
@@ -451,27 +456,51 @@ button { cursor: pointer; }
   padding: 4px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  margin-bottom: 10px;
+}
+
+.cover-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFF9FB;
 }
 
 .cover-hero h1 {
-  margin: 0 0 8px;
+  margin: 0;
   font-family: var(--font-serif);
-  font-size: 36px;
-  line-height: 1.06;
+  font-size: 38px;
+  line-height: 1.04;
 }
 
 .cover-hero .cover-date-line {
-  margin: 0 0 4px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 15.5px;
   font-weight: 600;
   color: #FFF7FA;
 }
 
-.cover-hero .cover-weather-line {
-  margin: 0 0 14px;
-  font-size: 13.5px;
-  color: rgba(255, 236, 243, 0.9);
+.cover-info-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cover-info-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: rgba(34, 4, 14, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 240, 245, 0.95);
 }
 
 .cover-hero p {

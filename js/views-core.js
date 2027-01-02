@@ -57,12 +57,11 @@
       : '';
 
     var dayMetaBadges = [
-      '<span class="pill-tag">' + esc(meta.season.icon) + ' ' + esc(meta.season.name) + '</span>',
-      '<span class="pill-tag">' + esc(meta.zodiac.icon) + ' ' + esc(meta.zodiac.name) + '</span>'
+      '<span class="cover-meta-pill">' + esc(meta.season.icon) + ' ' + esc(meta.season.name) + '</span>',
+      '<span class="cover-meta-pill">' + esc(meta.zodiac.icon) + ' ' + esc(meta.zodiac.name) + '</span>'
     ];
-    if (meta.moon) dayMetaBadges.push('<span class="pill-tag">' + esc(meta.moon.icon) + ' ' + esc(meta.moon.label) + '</span>');
     meta.holidays.forEach(function (h) {
-      dayMetaBadges.push('<span class="pill-tag">🎉 ' + esc(h.name) + '</span>');
+      dayMetaBadges.push('<span class="cover-meta-pill">🎉 ' + esc(h.name) + '</span>');
     });
 
     var dayHabitsHtml = (state.habits || []).length
@@ -90,10 +89,15 @@
         '<section class="cover-hero">' +
           coverImg +
           '<div class="cover-hero-content">' +
-            '<h1 class="cover-hello">Olá ' + esc(state.ownerName) + ',</h1>' +
+            '<div class="cover-hero-top">' +
+              '<h1 class="cover-hello">Olá, ' + esc(state.ownerName) + '.</h1>' +
+              '<div class="cover-hero-badges">' + dayMetaBadges.join('') + '</div>' +
+            '</div>' +
             '<p class="cover-date-line">Hoje é dia ' + Cal.pad2(p.day) + ', ' + esc(weekdayStr) + ' do mês de ' + esc(monthStr) + ' de 2027.</p>' +
-            '<p class="cover-weather-line" id="coverWeatherLine">Estão ' + esc(tempTxt) + ' em Ribeirão Preto - SP, a umidade atual é ' + esc(humTxt) + ' com ' + esc(rainTxt) + ' de chances de chuva para hoje.</p>' +
-            '<p class="cover-weather-line" style="margin-top:-6px;">' + esc(moonLineTxt) + '</p>' +
+            '<div class="cover-info-pills">' +
+              '<span class="cover-info-chip" id="coverWeatherLine">🌤️ Faz ' + esc(tempTxt) + ' em Ribeirão Preto - SP · Umidade: ' + esc(humTxt) + ' · Chuva hoje: ' + esc(rainTxt) + '</span>' +
+              '<span class="cover-info-chip">' + esc(moonLineTxt) + '</span>' +
+            '</div>' +
             '<div class="row-wrap">' +
               '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
               (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
@@ -114,7 +118,6 @@
               '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="1">Amanhã ▶</button>' +
             '</div>' +
           '</div>' +
-          '<div class="row-wrap" style="margin-bottom:10px;">' + dayMetaBadges.join('') + '</div>' +
           '<div class="mood-columns">' + moodColumnsHtml + '</div>' +
           '<div style="margin-top:12px;">' +
             '<label style="font-size:12px;font-weight:700;color:var(--vinho);display:block;margin-bottom:4px;">Como você está se sentindo hoje? (escreva livremente)</label>' +
