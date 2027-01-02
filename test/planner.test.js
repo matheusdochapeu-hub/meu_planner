@@ -128,6 +128,12 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(inicioHtml.includes('Ribeirão Preto - SP'));
     assert.ok(inicioHtml.includes('Entusiasmada'));
     assert.ok(inicioHtml.includes('Exausta'));
+    assert.ok(inicioHtml.indexOf('Tarefas do Dia') < inicioHtml.indexOf('Como está seu humor hoje?'), 'Tarefas do Dia deve vir antes do Humor no Início');
+    const inicioToday = core.renderInicio(state, { ...ui, selectedDate: Cal.getDefaultPlannerDate() });
+    assert.ok(!inicioToday.includes('Voltar para hoje'), 'aviso Voltar para hoje não deve aparecer quando data é hoje');
+    const otherDate = Cal.getDefaultPlannerDate() === '2027-03-15' ? '2027-03-16' : '2027-03-15';
+    const inicioOther = core.renderInicio(state, { ...ui, selectedDate: otherDate });
+    assert.ok(inicioOther.includes('Voltar para hoje'), 'aviso Voltar para hoje deve aparecer quando data != hoje');
     assert.ok(core.renderMetas(state).includes('Meta Teste Sincronizada'));
     assert.ok(core.renderPlanoAcao(state).includes('Meta Teste Sincronizada'));
     assert.ok(core.renderCalendarioAnual(state, ui).includes('Ribeirão Preto'));

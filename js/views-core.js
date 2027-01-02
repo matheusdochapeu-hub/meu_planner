@@ -82,8 +82,20 @@
     var tempTxt = weather.temp != null ? (Math.round(weather.temp) + '°C') : '--°C';
     var humTxt = weather.humidity != null ? (Math.round(weather.humidity) + '%') : '--%';
     var rainTxt = weather.rainChance != null ? (Math.round(weather.rainChance) + '%') : '--%';
+    var todayIso = Cal.getDefaultPlannerDate();
+    var isToday = dateIso === todayIso;
     var weekdayStr = Cal.WEEKDAYS_FULL_MON[wkIdx];
+    var weekdayLower = weekdayStr.toLowerCase();
     var monthStr = Cal.MONTHS[p.monthIndex].name.toLowerCase();
+
+    var notTodayNotice = !isToday
+      ? (
+        '<div class="date-notice-row">' +
+          '<span>Você está vendo <strong>' + esc(Cal.formatBr(dateIso)) + '</strong></span>' +
+          '<button type="button" class="btn btn-sm btn-primary" data-action="go-today" aria-label="Voltar para hoje">Voltar para hoje</button>' +
+        '</div>'
+      )
+      : '';
 
     return (
       '<div class="stack">' +
@@ -99,56 +111,60 @@
               '<span class="cover-info-chip" id="coverWeatherLine">🌤️ Faz ' + esc(tempTxt) + ' em Ribeirão Preto - SP · Umidade: ' + esc(humTxt) + ' · Chuva hoje: ' + esc(rainTxt) + '</span>' +
               '<span class="cover-info-chip">' + esc(moonLineTxt) + '</span>' +
             '</div>' +
-            '<div class="row-wrap">' +
-              '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
+            '<div class="row-wrap cover-hero-actions">' +
+              '<label class="btn btn-sm cover-upload-btn">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
               (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
               '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + p.monthIndex + '">Abrir ' + esc(Cal.MONTHS[p.monthIndex].name) + ' →</button>' +
             '</div>' +
           '</div>' +
         '</section>' +
 
-        '<section class="card">' +
-          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
-            '<div>' +
-              '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Como está seu humor hoje?</h2>' +
-              '<p class="page-subtitle">Dia selecionado: <strong>' + esc(Cal.formatBr(dateIso)) + '</strong> · Marque uma ou mais emoções</p>' +
-            '</div>' +
-            '<div class="row-wrap">' +
-              '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="-1">◀ Ontem</button>' +
-              '<input type="date" class="input" style="width:auto;" min="2027-01-01" max="2027-12-31" value="' + esc(dateIso) + '" data-action="pick-date">' +
-              '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="1">Amanhã ▶</button>' +
-            '</div>' +
+        '<section class="card card-soft date-bar-card" aria-label="Navegação por data">' +
+          '<div class="date-bar-controls">' +
+            '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="-1">◀ Ontem</button>' +
+            '<input type="date" class="input date-bar-input" min="2027-01-01" max="2027-12-31" value="' + esc(dateIso) + '" data-action="pick-date" aria-label="Data selecionada">' +
+            '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="1">Amanhã ▶</button>' +
           '</div>' +
-          '<div class="mood-columns">' + moodColumnsHtml + '</div>' +
-          '<div style="margin-top:12px;">' +
-            '<label style="font-size:12px;font-weight:700;color:var(--vinho);display:block;margin-bottom:4px;">Como você está se sentindo hoje? (escreva livremente)</label>' +
-            '<textarea class="textarea" placeholder="Descreva seus sentimentos, pensamentos ou o porquê de estar se sentindo assim..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="moodNote" maxlength="1500">' + esc(dayNote.moodNote || '') + '</textarea>' +
-          '</div>' +
+          notTodayNotice +
         '</section>' +
 
         '<section class="card">' +
-          '<div class="row-wrap" style="justify-content:space-between;">' +
+          '<div class="row-wrap card-head-between">' +
             '<div>' +
-              '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Tarefas do Dia</h2>' +
-              '<p class="page-subtitle">Edite, marque ou adicione tarefas para qualquer dia do ano</p>' +
+              '<h2 class="section-title">Tarefas do Dia</h2>' +
+              '<p class="page-subtitle">' + esc(Cal.formatBr(dateIso)) + ' · ' + esc(weekdayLower) + '</p>' +
             '</div>' +
             '<span class="pill-tag">' + dayTasks.filter(function (t) { return t.done; }).length + '/' + dayTasks.length + ' concluídas</span>' +
           '</div>' +
           '<div class="task-list">' + renderTaskItems(dayTasks, 'daily', dateIso) + '</div>' +
           '<form class="add-row" data-action="add-task" data-scope="daily" data-key="' + esc(dateIso) + '">' +
-            '<input class="input" name="text" type="text" placeholder="Nova tarefa para ' + esc(Cal.formatShortBr(dateIso)) + '..." maxlength="300" required>' +
+            '<input class="input" name="text" type="text" placeholder="Nova tarefa para ' + esc(Cal.formatShortBr(dateIso)) + '..." maxlength="300" aria-label="Nova tarefa do dia" required>' +
             '<button type="submit" class="btn btn-primary">+ Adicionar</button>' +
           '</form>' +
-          '<div style="margin-top:12px;">' +
-            '<label style="font-size:12px;font-weight:700;color:var(--vinho);display:block;margin-bottom:4px;">Coisa boa de hoje / Nota do dia</label>' +
-            '<input class="input" type="text" value="' + esc(dayNote.goodThing) + '" placeholder="Uma pequena vitória ou momento gostoso de hoje..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="goodThing" maxlength="500">' +
+          '<div class="field-block">' +
+            '<label class="field-label" for="dailyGoodThingInput">Coisa boa de hoje / Nota do dia</label>' +
+            '<input id="dailyGoodThingInput" class="input" type="text" value="' + esc(dayNote.goodThing) + '" placeholder="Uma pequena vitória ou momento gostoso de hoje..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="goodThing" maxlength="500">' +
           '</div>' +
         '</section>' +
 
         '<section class="card">' +
-          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+          '<div class="row-wrap card-head-between" style="margin-bottom:10px;">' +
             '<div>' +
-              '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Controle de Hábitos do Dia</h2>' +
+              '<h2 class="section-title">Como está seu humor hoje?</h2>' +
+              '<p class="page-subtitle">Marque uma ou mais emoções</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mood-columns">' + moodColumnsHtml + '</div>' +
+          '<div class="field-block">' +
+            '<label class="field-label" for="dailyMoodNoteInput">Como você está se sentindo hoje? (escreva livremente)</label>' +
+            '<textarea id="dailyMoodNoteInput" class="textarea" placeholder="Descreva seus sentimentos, pensamentos ou o porquê de estar se sentindo assim..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="moodNote" maxlength="1500">' + esc(dayNote.moodNote || '') + '</textarea>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap card-head-between" style="margin-bottom:10px;">' +
+            '<div>' +
+              '<h2 class="section-title">Controle de Hábitos do Dia</h2>' +
               '<p class="page-subtitle">Dia ' + esc(Cal.formatBr(dateIso)) + ' · sincronizado com o rastreador mensal e semanal</p>' +
             '</div>' +
             '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Gerenciar hábitos</button>' +

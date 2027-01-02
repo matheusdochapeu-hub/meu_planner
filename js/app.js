@@ -85,8 +85,10 @@
     menuList.innerHTML = (state.menuItems || []).filter(function (m) { return m.visible !== false; }).map(function (item) {
       var isActive = ui.mode === 'tab' && ui.activeTab === item.id;
       return (
-        '<button type="button" class="menu-btn ' + (isActive ? 'active' : '') + '" data-action="go-tab" data-tab="' + Sec.escapeHtml(item.id) + '" title="' + Sec.escapeHtml(item.label) + '">' +
-          '<span class="menu-btn-icon">' + Sec.escapeHtml(item.icon) + '</span>' +
+        '<button type="button" class="menu-btn ' + (isActive ? 'active' : '') + '"' +
+          (isActive ? ' aria-current="page"' : '') +
+          ' data-action="go-tab" data-tab="' + Sec.escapeHtml(item.id) + '" title="' + Sec.escapeHtml(item.label) + '">' +
+          '<span class="menu-btn-icon" aria-hidden="true">' + Sec.escapeHtml(item.icon) + '</span>' +
           '<span>' + Sec.escapeHtml(item.label) + '</span>' +
         '</button>'
       );
@@ -94,10 +96,15 @@
   }
 
   function renderMonthTabs() {
-    var homeBtn = '<button type="button" class="month-tab month-tab-home ' + (ui.mode === 'tab' && ui.activeTab === 'inicio' ? 'active' : '') + '" data-action="go-tab" data-tab="inicio" title="Capa / Início">✦</button>';
+    var homeActive = ui.mode === 'tab' && ui.activeTab === 'inicio';
+    var homeBtn = '<button type="button" class="month-tab month-tab-home ' + (homeActive ? 'active' : '') + '"' +
+      (homeActive ? ' aria-current="page"' : '') +
+      ' data-action="go-tab" data-tab="inicio" aria-label="Início" title="Início">✦</button>';
     var tabsHtml = homeBtn + Cal.MONTHS.map(function (m) {
       var isActive = ui.mode === 'month' && ui.activeMonth === m.index;
-      return '<button type="button" class="month-tab ' + (isActive ? 'active' : '') + '" style="background:' + m.color + ';" data-action="open-month" data-month="' + m.index + '">' + m.code + '</button>';
+      return '<button type="button" class="month-tab ' + (isActive ? 'active' : '') + '"' +
+        (isActive ? ' aria-current="true"' : '') +
+        ' style="background:' + m.color + ';" data-action="open-month" data-month="' + m.index + '" aria-label="' + Sec.escapeHtml(m.name) + '" title="' + Sec.escapeHtml(m.name) + '">' + m.code + '</button>';
     }).join('');
 
     var desktop = document.getElementById('monthTabs');
@@ -202,6 +209,15 @@
     var target = ev.target.closest('[data-action]');
     if (!target) return;
     var action = target.getAttribute('data-action');
+
+    if (action === 'go-today') {
+      ui.selectedDate = Cal.getDefaultPlannerDate();
+      ui.mode = 'tab';
+      ui.activeTab = 'inicio';
+      closeDrawer();
+      render();
+      return;
+    }
 
     if (action === 'go-tab') {
       ui.mode = 'tab';

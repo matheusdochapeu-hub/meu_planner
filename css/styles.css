@@ -396,6 +396,66 @@ button { cursor: pointer; }
 .textarea { min-height: 76px; resize: vertical; }
 
 /* Capa Principal com Stickers */
+.section-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  color: var(--bordo);
+}
+
+.card-head-between {
+  justify-content: space-between;
+}
+
+.field-block {
+  margin-top: 12px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vinho);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.cover-upload-btn {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.date-bar-card {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.date-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.date-bar-input {
+  width: auto;
+  flex: 1 1 140px;
+  max-width: 210px;
+}
+
+.date-notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--bordo);
+}
+
 .cover-hero {
   position: relative;
   border-radius: 22px;
@@ -1525,6 +1585,29 @@ button { cursor: pointer; }
   .month-cover-full { min-height: 360px; padding: 18px; }
   .month-cover-full-inner { min-height: 320px; }
   .month-cover-center h1 { font-size: 44px; }
+}
+
+@media (max-width: 640px) {
+  .cover-hero {
+    min-height: 0;
+    padding: 14px 14px 12px;
+    border-radius: 16px;
+  }
+
+  .cover-hero-content { gap: 6px; }
+  .cover-hero h1 { font-size: 26px; }
+  .cover-hero .cover-date-line { font-size: 13px; }
+  .cover-info-pills { gap: 5px; }
+  .cover-info-chip { padding: 4px 8px; font-size: 11.5px; }
+  .cover-meta-pill { padding: 3px 8px; font-size: 11px; }
+  .cover-hero-actions .btn { min-height: 44px; padding: 6px 10px; font-size: 12px; }
+
+  .date-bar-card { padding: 8px 10px; }
+  .date-bar-controls { flex-wrap: nowrap; gap: 6px; }
+  .date-bar-input { min-width: 0; max-width: none; font-size: 13px; padding: 6px 8px; }
+}
+
+@media (max-width: 980px) {
 
   .vb-canvas { min-height: 440px; }
 
