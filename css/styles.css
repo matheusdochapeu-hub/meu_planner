@@ -1782,6 +1782,68 @@ dialog.app-dialog::backdrop {
   .carousel-side-btn { display: none; }
 }
 
+/* Despejo Geral & Botões de Meses Arrastáveis */
+.dump-nav-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dump-geral-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  padding: 8px 16px;
+}
+
+.dump-months-row {
+  gap: 6px;
+}
+
+.dump-month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dump-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(90, 14, 36, 0.14);
+  color: var(--bordo);
+}
+
+.btn-primary .dump-badge {
+  background: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+
+.dump-geral-btn.drag-over,
+.dump-month-btn.drag-over {
+  outline: 2.5px dashed var(--magenta);
+  outline-offset: 2px;
+  background: var(--magenta-soft);
+  color: var(--bordo);
+  transform: scale(1.06);
+}
+
+.dump-weeks-toolbar {
+  padding: 4px 2px 0;
+}
+
+.dump-weeks-title {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  color: var(--bordo);
+}
+
 /* Marca-Páginas Editorial (inspirado na DarkSide Books) */
 .bookmark-mount {
   margin-bottom: 14px;

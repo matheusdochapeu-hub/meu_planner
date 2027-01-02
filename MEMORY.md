@@ -59,6 +59,13 @@
   - Galeria `<dialog id="bookmarkStyleDialog">` exibindo os 5 modelos colecionáveis para troca instantânea sem piscar a página.
 - **Service Worker & Testes:** atualizado para `planner-v27` com `16/16` testes passando via `npm.cmd test`.
 
+## [2027-01-02 14:00] - Aba Despejo e Despejo Geral (`planner-v28`)
+
+### Alterações
+- **Renomeação oficial (`js/storage.js`, `js/views-month.js`):** a aba **Planejamento Mensal** (`id: 'mensal'`) foi renomeada para **💭 Despejo** no menu lateral (com migração automática de `localStorage` antigos) e no título da página (**Despejo · Geral** / **Despejo · <Mês>**).
+- **Despejo Geral (`state.brainDump.geral`):** botão **💭 Despejo Geral** posicionado acima dos botões dos 12 meses (`JAN`–`DEZ`), com contadores por mês/geral. Qualquer item do **Despejo Geral** (ou de um mês) pode ser arrastado e solto diretamente nos botões `JAN`–`DEZ` (ou de volta para `Despejo Geral`), arrastado para as semanas abaixo (com seletor de mês no modo Geral), ou enviado pelo seletor `Mover...` para qualquer mês ou qualquer semana de 2027.
+- **Service Worker & Testes:** atualizado para `planner-v28` com `17/17` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

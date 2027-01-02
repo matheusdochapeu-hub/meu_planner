@@ -185,7 +185,7 @@
     { id: 'plano', label: 'Plano de Ação', icon: '🧭', visible: true, locked: false, custom: false },
     { id: 'calendario', label: 'Calendário Anual', icon: '🗓️', visible: true, locked: false, custom: false },
     { id: 'anual', label: 'Planejamento Anual', icon: '🌿', visible: true, locked: false, custom: false },
-    { id: 'mensal', label: 'Planejamento Mensal', icon: '📆', visible: true, locked: false, custom: false },
+    { id: 'mensal', label: 'Despejo', icon: '💭', visible: true, locked: false, custom: false },
     { id: 'semanal', label: 'Planejamento Semanal', icon: '📋', visible: true, locked: false, custom: false },
     { id: 'habitos', label: 'Rastreador de Hábitos', icon: '✨', visible: true, locked: false, custom: false },
     { id: 'visionboard', label: 'Vision Board', icon: '🖼️', visible: true, locked: false, custom: false },
@@ -338,10 +338,18 @@
         if (!item || !Sec.isSafeId(item.id) || seenIds[item.id]) return;
         seenIds[item.id] = true;
         var def = builtInMap[item.id];
+        var rawMenuLabel = Sec.cleanText(item.label, 40);
+        if (def && item.id === 'mensal' && (!rawMenuLabel || rawMenuLabel === 'Planejamento Mensal')) {
+          rawMenuLabel = def.label;
+        }
+        var rawMenuIcon = Sec.cleanText(item.icon, 8);
+        if (def && item.id === 'mensal' && (!rawMenuIcon || rawMenuIcon === '📆')) {
+          rawMenuIcon = def.icon;
+        }
         var normalized = {
           id: item.id,
-          label: Sec.cleanText(item.label, 40) || (def ? def.label : 'Nova Aba'),
-          icon: Sec.cleanText(item.icon, 8) || (def ? def.icon : '📌'),
+          label: rawMenuLabel || (def ? def.label : 'Nova Aba'),
+          icon: rawMenuIcon || (def ? def.icon : '📌'),
           visible: def && def.locked ? true : item.visible !== false,
           locked: Boolean(def && def.locked),
           custom: def ? false : true
@@ -498,6 +506,9 @@
     }
 
     if (clean.brainDump && typeof clean.brainDump === 'object') {
+      if (Array.isArray(clean.brainDump.geral)) {
+        base.brainDump.geral = sanitizeTaskList(clean.brainDump.geral);
+      }
       for (var bm = 0; bm < 12; bm++) {
         var bmk = String(bm);
         if (Array.isArray(clean.brainDump[bmk])) {
@@ -659,7 +670,7 @@
         var bmMonth = Math.max(0, Math.min(11, Number(rawT.activeMonth) || 0));
         var bmPage = Math.max(0, Math.min(25, Number(rawT.monthPage) || 0));
         var bmWeek = Sec.isSafeId(rawT.activeWeekId) ? rawT.activeWeekId : '';
-        var bmMensalM = Math.max(0, Math.min(11, Number(rawT.mensalTabMonth) || 0));
+        var bmMensalM = rawT.mensalTabMonth === 'geral' ? 'geral' : Math.max(0, Math.min(11, Number(rawT.mensalTabMonth) || 0));
         var bmDate = Sec.DATE_RE.test(rawT.selectedDate) ? rawT.selectedDate : '';
         var bmLabel = Sec.cleanText(rawT.label, 80);
         var bmSub = Sec.cleanText(rawT.sublabel, 80);

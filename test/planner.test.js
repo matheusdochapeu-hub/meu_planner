@@ -422,4 +422,53 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(htmlSrc.includes('id="bookmarkMount"'));
     assert.ok(htmlSrc.includes('id="bookmarkStyleDialog"'));
   });
+
+  it('renomeia Planejamento Mensal para Despejo e oferece Despejo Geral acima dos meses arrastável para qualquer mês ou semana', () => {
+    const state = Sto.createDefaultState();
+    const menuMensal = state.menuItems.find((m) => m.id === 'mensal');
+    assert.equal(menuMensal.label, 'Despejo');
+
+    // Migra nome antigo 'Planejamento Mensal' para 'Despejo' em backups/localStorage
+    const migrated = Sto.sanitizeState({
+      menuItems: [
+        { id: 'inicio', label: 'Início', icon: '✦', visible: true, locked: true, custom: false },
+        { id: 'mensal', label: 'Planejamento Mensal', icon: '📆', visible: true, locked: false, custom: false },
+        { id: 'config', label: 'Configurações', icon: '⚙️', visible: true, locked: true, custom: false }
+      ],
+      brainDump: {
+        geral: [{ id: 't_g1', text: 'Organizar armário', done: false }],
+        '0': [{ id: 't_m1', text: 'Marcar dentista', done: false }]
+      }
+    });
+    assert.equal(migrated.menuItems.find((m) => m.id === 'mensal').label, 'Despejo');
+    assert.equal(migrated.brainDump.geral.length, 1);
+    assert.equal(migrated.brainDump.geral[0].text, 'Organizar armário');
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const monthCode = fs.readFileSync(path.join(__dirname, '../js/views-month.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    vm.runInContext(monthCode, sb);
+    const monthV = sb.window.PlannerViewsMonth;
+
+    const janHtml = monthV.renderPlanejamentoMensalTab(migrated, { mensalTabMonth: 0 });
+    assert.ok(janHtml.includes('Despejo · Janeiro'));
+    assert.ok(!janHtml.includes('Planejamento Mensal ·'));
+    assert.ok(janHtml.indexOf('data-month="geral"') < janHtml.indexOf('data-month="0"'), 'Despejo Geral deve ficar acima dos botões dos meses');
+    assert.ok(janHtml.includes('data-month="2" data-drop-zone="dump" data-drop-key="2"'));
+
+    const geralHtml = monthV.renderPlanejamentoMensalTab(migrated, { mensalTabMonth: 'geral', geralWeeksMonth: 2 });
+    assert.ok(geralHtml.includes('Despejo · Geral'));
+    assert.ok(geralHtml.includes('Organizar armário'));
+    assert.ok(geralHtml.includes('Enviar para um mês'));
+    assert.ok(geralHtml.includes('Enviar para qualquer semana'));
+    assert.ok(geralHtml.includes('Semanas de Março'));
+  });
 });

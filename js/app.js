@@ -20,6 +20,7 @@
     selectedDate: Cal.getDefaultPlannerDate(),
     activeWeekId: Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id,
     mensalTabMonth: (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex,
+    geralWeeksMonth: (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex,
     holidayFilter: 'all',
     selectedVbId: '',
     moodWheelScope: 'month',
@@ -284,8 +285,12 @@
       var wk = weeks.find(function (w) { return w.id === ui.activeWeekId; }) || weeks[0];
       if (wk) sub = 'Semana ' + wk.weekNumber + ' (' + wk.rangeLabel + ')';
     } else if (tabId === 'mensal') {
-      var mm = Cal.MONTHS[Math.max(0, Math.min(11, Number(ui.mensalTabMonth) || 0))];
-      if (mm) sub = mm.name + ' de 2027';
+      if (ui.mensalTabMonth === 'geral') {
+        sub = 'Despejo Geral';
+      } else {
+        var mm = Cal.MONTHS[Math.max(0, Math.min(11, Number(ui.mensalTabMonth) || 0))];
+        if (mm) sub = mm.name + ' de 2027';
+      }
     } else if (tabId === 'metricas') {
       var metM = Cal.MONTHS[Math.max(0, Math.min(11, Number(ui.metricsMonth != null ? ui.metricsMonth : 0)))];
       if (metM) sub = 'Mês: ' + metM.name;
@@ -390,7 +395,8 @@
     }
 
     if (action === 'pick-mensal-month') {
-      ui.mensalTabMonth = Math.max(0, Math.min(11, Number(target.getAttribute('data-month')) || 0));
+      var rawM = target.getAttribute('data-month');
+      ui.mensalTabMonth = rawM === 'geral' ? 'geral' : Math.max(0, Math.min(11, Number(rawM) || 0));
       render();
       focusViewport();
       return;
@@ -487,7 +493,9 @@
       } else {
         ui.activeTab = bt.activeTab || 'inicio';
         if (bt.activeWeekId) ui.activeWeekId = bt.activeWeekId;
-        if (bt.activeTab === 'mensal') ui.mensalTabMonth = Math.max(0, Math.min(11, Number(bt.mensalTabMonth) || 0));
+        if (bt.activeTab === 'mensal') {
+          ui.mensalTabMonth = bt.mensalTabMonth === 'geral' ? 'geral' : Math.max(0, Math.min(11, Number(bt.mensalTabMonth) || 0));
+        }
         if (bt.selectedDate && Sec.DATE_RE.test(bt.selectedDate)) ui.selectedDate = bt.selectedDate;
       }
       closeDrawer();
@@ -1016,6 +1024,38 @@
       ui.metricsMonth = Number(target.value) || 0;
       ui.wheelSelected = null;
       render();
+      return;
+    }
+
+    if (action === 'pick-geral-weeks-month') {
+      ui.geralWeeksMonth = Math.max(0, Math.min(11, Number(target.value) || 0));
+      render();
+      return;
+    }
+
+    if (action === 'move-dump-item') {
+      var fromKey = target.getAttribute('data-from-key');
+      var mItemId = target.getAttribute('data-id');
+      var destSpec = String(target.value || '');
+      var sepIdx = destSpec.indexOf(':');
+      if (sepIdx <= 0) return;
+      var dstScope = destSpec.slice(0, sepIdx);
+      var dstKey = destSpec.slice(sepIdx + 1);
+      if ((dstScope !== 'dump' && dstScope !== 'weekly') || !dstKey) return;
+      var srcDumpArr = getTaskArray('dump', fromKey);
+      var dstTargetArr = getTaskArray(dstScope, dstKey);
+      if (srcDumpArr && dstTargetArr) {
+        var fIdx = srcDumpArr.findIndex(function (x) { return x.id === mItemId; });
+        if (fIdx >= 0) {
+          var mvItem = srcDumpArr.splice(fIdx, 1)[0];
+          dstTargetArr.push({ id: Sec.makeSafeId('t'), text: mvItem.text, done: false });
+          persist(true);
+          var destLabel = dstScope === 'dump'
+            ? (dstKey === 'geral' ? 'Despejo Geral' : ('Despejo de ' + Cal.MONTHS[Number(dstKey)].name))
+            : ('Semana ' + dstKey.replace(/^w-/, ''));
+          showToast('Enviado para ' + destLabel + '!');
+        }
+      }
       return;
     }
 
@@ -1576,6 +1616,10 @@
         var moved = srcArr.splice(idx, 1)[0];
         dstArr.push({ id: Sec.makeSafeId('t'), text: moved.text, done: dstScope === 'weekly' ? Boolean(moved.done) : false });
         persist(true);
+        if (dstScope === 'dump') {
+          var dName = dstKey === 'geral' ? 'Despejo Geral' : ('Despejo de ' + Cal.MONTHS[Number(dstKey)].name);
+          showToast('Enviado para ' + dName + '!');
+        }
       }
     }
     dragTaskData = null;
@@ -1915,7 +1959,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v27').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v28').catch(function () {});
   }
 
   render();
