@@ -203,11 +203,6 @@
   }
 
   function renderMonthOverviewSlide(state, ui, m) {
-    var mr = (state.monthReflections && state.monthReflections[String(m.index)]) || {};
-    var metrics = Sto.computePeriodComparison(state, m.index);
-    var cur = metrics.currentMonth;
-    var prev = metrics.previousMonth;
-
     // Calendário do mês
     var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
     var calCells = [];
@@ -315,17 +310,34 @@
           '<div class="quick-day-strip"><strong>Check rápido · dia ' + Cal.pad2(focusDay) + '/' + Cal.pad2(m.index + 1) + ':</strong><div class="row-wrap">' + (quickRestPills || '<span class="page-subtitle">Sem descansos</span>') + '</div></div>' +
           '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Descanso</th>' + dayColsHead + '</tr></thead><tbody>' + restRows + '</tbody></table></div>' +
         '</section>' +
+      '</div>'
+    );
+  }
 
+  function renderMonthSummarySlide(state, m) {
+    var mr = (state.monthReflections && state.monthReflections[String(m.index)]) || {};
+    var metrics = Sto.computePeriodComparison(state, m.index);
+    var cur = metrics.currentMonth;
+    var prev = metrics.previousMonth;
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Resumo & Métricas de ' + esc(m.name) + '</h1>' +
+            '<p class="page-subtitle">Fechamento do mês, aprendizados e pequenas vitórias de ' + esc(m.name) + ' de 2027.</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="metricas">Abrir Métricas & Evolução →</button>' +
+        '</div>' +
         '<section class="card">' +
-          '<h3 style="margin:0 0 8px;color:var(--bordo);">Resumo & Métricas de ' + esc(m.name) + '</h3>' +
           '<div class="grid-3">' +
             '<div class="metric-tile"><small>Feitas vs. Pendentes</small><strong>' + cur.done + ' / ' + cur.totalTasks + '</strong><div class="metric-delta">' + cur.completionPct + '% concluídas' + (prev ? ' (' + (metrics.deltaCompletionPct >= 0 ? '+' : '') + metrics.deltaCompletionPct + '% vs ' + esc(prev.monthName) + ')' : '') + '</div></div>' +
             '<div class="metric-tile"><small>Hábitos no Mês</small><strong>' + cur.habitPct + '%</strong><div class="metric-delta">' + cur.habitChecks + ' marcas feitas</div></div>' +
             '<div class="metric-tile"><small>Dias de Descanso</small><strong>' + cur.restDays + ' dias</strong><div class="metric-delta">Autocuidado registrado</div></div>' +
           '</div>' +
-          '<div class="grid-2" style="margin-top:12px;">' +
-            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);">Aprender pelo caminho (o que funcionou / ajustes)</label><textarea class="textarea" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="learned" maxlength="1000">' + esc(mr.learned || '') + '</textarea></div>' +
-            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);">Como foi ' + esc(m.name) + '? (pequenas vitórias)</label><textarea class="textarea" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="highlight" maxlength="400">' + esc(mr.highlight || '') + '</textarea></div>' +
+          '<div class="grid-2" style="margin-top:14px;">' +
+            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);" for="mrLearned-' + m.index + '">Aprender pelo caminho (o que funcionou / ajustes)</label><textarea id="mrLearned-' + m.index + '" class="textarea" style="min-height:140px;margin-top:4px;" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="learned" maxlength="1000">' + esc(mr.learned || '') + '</textarea></div>' +
+            '<div><label style="font-size:12px;font-weight:700;color:var(--vinho);" for="mrHighlight-' + m.index + '">Como foi ' + esc(m.name) + '? (pequenas vitórias)</label><textarea id="mrHighlight-' + m.index + '" class="textarea" style="min-height:140px;margin-top:4px;" data-action="edit-month-reflection" data-month="' + m.index + '" data-field="highlight" maxlength="400">' + esc(mr.highlight || '') + '</textarea></div>' +
           '</div>' +
         '</section>' +
       '</div>'
@@ -468,13 +480,14 @@
     var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
     var m = Cal.MONTHS[mIdx];
     var chunks = buildDayChunks(m, state.daysPerPage);
-    var totalPages = 3 + chunks.length;
+    var totalPages = 4 + chunks.length;
     var pageIdx = Math.max(0, Math.min(totalPages - 1, Number(ui.monthPage) || 0));
 
     var slideHtml = '';
     if (pageIdx === 0) slideHtml = renderMonthCoverSlide(state, m);
     else if (pageIdx === 1) slideHtml = renderMonthOverviewSlide(state, ui, m);
     else if (pageIdx === 2) slideHtml = renderMonthWeeksSlide(state, ui, m);
+    else if (pageIdx === totalPages - 1) slideHtml = renderMonthSummarySlide(state, m);
     else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 3]);
 
     var turnClass = ui.turnDir === 'prev' ? ' turn-prev' : '';

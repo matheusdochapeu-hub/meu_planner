@@ -250,7 +250,7 @@
       var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
       var m = Cal.MONTHS[mIdx];
       var chunks = MonthV.buildDayChunks(m, state.daysPerPage);
-      var total = 3 + chunks.length;
+      var total = 4 + chunks.length;
       var pIdx = Math.max(0, Math.min(total - 1, Number(ui.monthPage) || 0));
       var pageTitle = 'Capa';
       if (pIdx === 1) pageTitle = 'Visão Mensal';
@@ -259,6 +259,7 @@
         var bmSelWk = bmWks.find(function (w) { return w.id === ui.activeWeekId; }) || bmWks[0];
         pageTitle = bmSelWk ? ('Semana ' + bmSelWk.weekNumber) : 'Semanas';
       }
+      else if (pIdx === total - 1) pageTitle = 'Resumo & Métricas';
       else if (pIdx >= 3) {
         var slice = chunks[pIdx - 3] || [1];
         pageTitle = slice.length > 1
@@ -1726,7 +1727,7 @@
     touchStartX = null;
     if (Math.abs(dx) < 60) return;
     var m = Cal.MONTHS[ui.activeMonth];
-    var total = 3 + MonthV.buildDayChunks(m, state.daysPerPage).length;
+    var total = 4 + MonthV.buildDayChunks(m, state.daysPerPage).length;
     if (dx < 0 && ui.monthPage < total - 1) {
       ui.turnDir = 'next';
       ui.monthPage++;
@@ -1997,7 +1998,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v29').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v30').catch(function () {});
   }
 
   render();

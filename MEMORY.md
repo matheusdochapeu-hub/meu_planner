@@ -73,6 +73,12 @@
 - **Meses (`js/views-month.js`, `js/app.js`):** a página de semanas dentro de cada mês (`renderMonthWeeksSlide`) passou a exibir a estrutura completa de Planejamento Semanal — seletor `◀ Anterior` / `<select>` / `Próxima ▶` + pílulas das semanas do mês, **Tarefas da Semana N**, **Notas & Foco da Semana**, **Rastreador de Hábitos da Semana** e os **7 cards de Segunda a Domingo**.
 - **Service Worker & Testes:** atualizado para `planner-v29` com `17/17` testes passando via `npm.cmd test`.
 
+## [2027-01-02 14:10] - Resumo & Métricas como Última Página de Cada Mês (`planner-v30`)
+
+### Alterações
+- **Fechamento mensal dedicado (`js/views-month.js`, `js/app.js`):** removido o bloco **Resumo & Métricas de \<Mês\>** da Visão Mensal (página 2) e movido para uma página própria de fechamento como a **última página de cada mês** (`totalPages = 4 + chunks.length`), mantendo os 3 cartões de métricas, os campos *Aprender pelo caminho* e *Como foi \<Mês\>?*, botão direto para **Métricas & Evolução**, swipe e suporte no marca-páginas.
+- **Service Worker & Testes:** atualizado para `planner-v30` com `17/17` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

@@ -201,7 +201,9 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(!monthCoverHtml.includes('JAN · 2027'));
     assert.ok(!monthCoverHtml.includes('Trocar capa do mês'));
     assert.ok(monthCoverHtml.indexOf('<h1>Janeiro</h1>') >= 0 && monthCoverHtml.indexOf('<h1>Janeiro</h1>') < monthCoverHtml.indexOf('Capricórnio'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 1 }).includes('Dias de Descanso'));
+    const monthOverviewHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 1 });
+    assert.ok(monthOverviewHtml.includes('Dias de Descanso'));
+    assert.ok(!monthOverviewHtml.includes('Resumo & Métricas de Janeiro'), 'Resumo & Métricas deve sair da visão mensal');
     const monthWeeksHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 2 });
     assert.ok(monthWeeksHtml.includes('Planejamento Semanal de Janeiro'));
     assert.ok(monthWeeksHtml.includes('Tarefas da Semana 3'));
@@ -209,6 +211,10 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(monthWeeksHtml.includes('Rastreador de Hábitos da Semana'));
     assert.ok(monthWeeksHtml.includes('Segunda') && monthWeeksHtml.includes('Domingo'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 3 }).includes('Planejamento Diário'));
+    const lastJanPageIdx = 3 + chunks3.length; // última página do mês (Resumo & Métricas)
+    const monthSummaryHtml = monthV.renderMonthBook(state, { ...ui, monthPage: lastJanPageIdx });
+    assert.ok(monthSummaryHtml.includes('Resumo & Métricas de Janeiro'));
+    assert.ok(monthSummaryHtml.includes('Aprender pelo caminho'));
   });
 
   it('gera a Roda da Fortuna das Emoções com as 5 famílias, 30 cores exatas e agregação ponderada por grupo', () => {
