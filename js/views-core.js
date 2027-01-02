@@ -272,6 +272,9 @@
     meta.holidays.forEach(function (h) {
       dayMetaBadges.push('<span class="cover-meta-pill">🎉 ' + esc(h.name) + '</span>');
     });
+    Sto.getCalendarEventsForDate(state, dateIso).forEach(function (ev) {
+      dayMetaBadges.push('<span class="cover-meta-pill">' + esc(ev.emoji) + ' ' + esc(ev.title) + '</span>');
+    });
 
     var dayHabitsHtml = (state.habits || []).length
       ? (state.habits || []).map(function (h) {
@@ -970,14 +973,147 @@
     );
   }
 
+  var MOON_SHORT_NAMES = {
+    nova: 'Nova',
+    crescente: 'Crescente',
+    cheia: 'Cheia',
+    minguante: 'Minguante'
+  };
+
+  function renderCalendarEventsDialogBody(state, opts) {
+    var tab = (opts && opts.tab === 'categories') ? 'categories' : 'events';
+    var undo = (opts && opts.undo) || null;
+    var cats = (state && state.calendarCategories) || [];
+    var events = (state && state.calendarEvents) || [];
+
+    var tabsHtml = (
+      '<div class="row-wrap cal-dialog-tabs" role="tablist">' +
+        '<button type="button" role="tab" aria-selected="' + (tab === 'events' ? 'true' : 'false') + '" class="btn btn-sm ' + (tab === 'events' ? 'btn-primary' : '') + '" data-action="switch-cal-dialog-tab" data-tab="events">📅 Datas lançadas · ' + events.length + '</button>' +
+        '<button type="button" role="tab" aria-selected="' + (tab === 'categories' ? 'true' : 'false') + '" class="btn btn-sm ' + (tab === 'categories' ? 'btn-primary' : '') + '" data-action="switch-cal-dialog-tab" data-tab="categories">🎨 Emojis & categorias · ' + cats.length + '</button>' +
+      '</div>'
+    );
+
+    if (tab === 'categories') {
+      var catUndoBanner = undo && undo.kind === 'category' && undo.item
+        ? (
+          '<div class="tracker-undo-bar" role="status">' +
+            '<span>Categoria "' + esc(undo.item.label) + '" removida.</span>' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="undo-delete-cal-category">Desfazer</button>' +
+          '</div>'
+        )
+        : '';
+
+      var catRows = cats.length
+        ? cats.map(function (c) {
+            return (
+              '<div class="tracker-edit-row">' +
+                '<input class="input tracker-emoji-input" type="text" value="' + esc(c.emoji) + '"' +
+                  ' data-action="edit-cal-category" data-id="' + esc(c.id) + '" data-field="emoji" data-cal-emoji-target="' + esc(c.id) + '" maxlength="16" aria-label="Emoji de ' + esc(c.label) + '">' +
+                '<input class="input tracker-label-input" type="text" value="' + esc(c.label) + '" placeholder="Nome da categoria"' +
+                  ' data-action="edit-cal-category" data-id="' + esc(c.id) + '" data-field="label" maxlength="60" aria-label="Nome da categoria">' +
+                '<button type="button" class="btn btn-sm btn-danger tracker-del-btn" data-action="delete-cal-category" data-id="' + esc(c.id) + '" aria-label="Remover ' + esc(c.label) + '">✕</button>' +
+              '</div>'
+            );
+          }).join('')
+        : '<p class="page-subtitle">Nenhuma categoria cadastrada. Adicione abaixo ou restaure os padrões.</p>';
+
+      var quickCalEmojis = ['⛱️', '🎂', '🎯', '🎉', '✈️', '🩺', '💍', '🎓', '💐', '🎶', '⭐', '📌'];
+      var emojiPicks = quickCalEmojis.map(function (em) {
+        return '<button type="button" class="btn btn-sm tracker-emoji-pick" data-action="pick-cal-emoji" data-emoji="' + esc(em) + '" aria-label="Escolher emoji ' + esc(em) + '">' + esc(em) + '</button>';
+      }).join('');
+
+      return (
+        '<div class="stack" style="gap:10px;">' +
+          tabsHtml +
+          catUndoBanner +
+          '<div class="tracker-edit-list">' + catRows + '</div>' +
+          '<form class="tracker-add-form" data-action="add-cal-category">' +
+            '<div class="tracker-edit-row">' +
+              '<input id="newCalCategoryEmojiInput" class="input tracker-emoji-input" name="emoji" type="text" value="📌" data-cal-emoji-target="new" maxlength="16" aria-label="Emoji da nova categoria" required>' +
+              '<input class="input tracker-label-input" name="label" type="text" placeholder="Nova categoria · ex.: Viagem" maxlength="60" aria-label="Nome da nova categoria" required>' +
+              '<button type="submit" class="btn btn-sm btn-primary">+ Adicionar</button>' +
+            '</div>' +
+            '<div class="tracker-emoji-suggestions" aria-label="Sugestões de emoji">' + emojiPicks + '</div>' +
+          '</form>' +
+          '<div class="row-wrap" style="justify-content:flex-start;">' +
+            '<button type="button" class="btn btn-sm" data-action="restore-default-cal-categories">↺ Restaurar padrões</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    var evUndoBanner = undo && undo.kind === 'event' && undo.item
+      ? (
+        '<div class="tracker-undo-bar" role="status">' +
+          '<span>Data removida do calendário.</span>' +
+          '<button type="button" class="btn btn-sm btn-primary" data-action="undo-delete-cal-event">Desfazer</button>' +
+        '</div>'
+      )
+      : '';
+
+    var catOpts = (cats.length ? cats : Sto.DEFAULT_CALENDAR_CATEGORIES).map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(c.emoji + ' ' + c.label) + '</option>';
+    }).join('');
+
+    var defaultDate = (opts && opts.defaultDate && Sec.DATE_RE.test(opts.defaultDate))
+      ? opts.defaultDate
+      : Cal.getDefaultPlannerDate();
+
+    var evRows = events.length
+      ? events.map(function (ev) {
+          var rowCatOpts = (cats.length ? cats : Sto.DEFAULT_CALENDAR_CATEGORIES).map(function (c) {
+            return '<option value="' + esc(c.id) + '" ' + (c.id === ev.categoryId ? 'selected' : '') + '>' + esc(c.emoji + ' ' + c.label) + '</option>';
+          }).join('');
+          var endVal = (ev.endDate && ev.endDate > ev.date) ? ev.endDate : '';
+          return (
+            '<div class="cal-event-row">' +
+              '<div class="cal-event-row-top">' +
+                '<select class="select cal-event-cat-sel" data-action="edit-cal-event" data-id="' + esc(ev.id) + '" data-field="categoryId" aria-label="Categoria">' + rowCatOpts + '</select>' +
+                '<input class="input cal-event-title-in" type="text" value="' + esc(ev.title || '') + '" placeholder="Descrição opcional..." data-action="edit-cal-event" data-id="' + esc(ev.id) + '" data-field="title" maxlength="120" aria-label="Descrição do evento">' +
+                '<button type="button" class="btn btn-sm btn-danger tracker-del-btn" data-action="delete-cal-event" data-id="' + esc(ev.id) + '" aria-label="Remover data">✕</button>' +
+              '</div>' +
+              '<div class="cal-event-row-dates">' +
+                '<label class="cal-event-date-field"><span>Dia</span><input class="input" type="date" min="2027-01-01" max="2027-12-31" value="' + esc(ev.date) + '" data-action="edit-cal-event" data-id="' + esc(ev.id) + '" data-field="date"></label>' +
+                '<label class="cal-event-date-field"><span>Até · opcional</span><input class="input" type="date" min="2027-01-01" max="2027-12-31" value="' + esc(endVal) + '" data-action="edit-cal-event" data-id="' + esc(ev.id) + '" data-field="endDate"></label>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('')
+      : '<p class="page-subtitle">Nenhuma data lançada ainda. Use o formulário acima para marcar férias, aniversários, reuniões ou feriados no calendário.</p>';
+
+    return (
+      '<div class="stack" style="gap:10px;">' +
+        tabsHtml +
+        evUndoBanner +
+        '<form class="cal-event-form" data-action="add-cal-event">' +
+          '<div class="cal-event-form-grid">' +
+            '<select class="select" name="categoryId" aria-label="Tipo de marcador">' + catOpts + '</select>' +
+            '<input class="input" name="title" type="text" placeholder="Descrição opcional · ex.: Aniversário da Ana" maxlength="120" aria-label="Descrição">' +
+          '</div>' +
+          '<div class="cal-event-form-dates">' +
+            '<label class="cal-event-date-field"><span>Data</span><input class="input" name="date" type="date" min="2027-01-01" max="2027-12-31" value="' + esc(defaultDate) + '" required></label>' +
+            '<label class="cal-event-date-field"><span>Até · opcional</span><input class="input" name="endDate" type="date" min="2027-01-01" max="2027-12-31"></label>' +
+            '<button type="submit" class="btn btn-primary">+ Lançar</button>' +
+          '</div>' +
+        '</form>' +
+        '<div class="tracker-edit-list">' + evRows + '</div>' +
+      '</div>'
+    );
+  }
+
   function renderCalendarioAnual(state, ui) {
     var filter = ui.holidayFilter || 'all';
     var sel = ui.selectedDate || '2027-01-01';
+    var calCats = (state && state.calendarCategories) || Sto.DEFAULT_CALENDAR_CATEGORIES;
 
     var seasonLegendOrder = ['outono', 'inverno', 'primavera', 'verao'];
     var seasonBadges = seasonLegendOrder.map(function (k) {
       var s = Cal.SEASONS_INFO[k];
       return '<span class="cal-legend-item" title="' + esc(s.desc) + '">' + esc(s.icon) + ' ' + esc(s.name) + ' · ' + esc(s.startDate || '') + '</span>';
+    }).join('');
+
+    var catLegendBadges = calCats.map(function (c) {
+      return '<span class="cal-legend-item">' + esc(c.emoji) + ' ' + esc(c.label) + '</span>';
     }).join('');
 
     var filterOpts = [
@@ -994,28 +1130,43 @@
       var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
       var cells = [];
       var monthSeasonNote = '';
+      var monthMoons = [];
       for (var e = 0; e < firstWk; e++) cells.push('<div class="cal-day empty"></div>');
       for (var d = 1; d <= m.days; d++) {
         var iso = Cal.toIso(2027, m.index, d);
         var dm = Cal.getDayMeta(iso);
+        var dayEvs = Sto.getCalendarEventsForDate(state, iso);
         var shownHolidays = dm.holidays.filter(function (h) { return filter === 'all' || h.scope === filter; });
         var holClass = shownHolidays.length ? (' holiday-' + shownHolidays[0].scope) : '';
         var seasonClass = dm.seasonStart ? ' season-start' : '';
+        var evClass = dayEvs.length ? ' has-cal-event' : '';
         var icons = [];
-        if (dm.moon) icons.push(dm.moon.icon);
+        if (dm.moon) {
+          icons.push(dm.moon.icon);
+          monthMoons.push(dm.moon.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + (MOON_SHORT_NAMES[dm.moon.phase] || dm.moon.label));
+        }
         if (dm.seasonStart) {
           icons.push(dm.season.icon);
           monthSeasonNote = dm.season.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + dm.seasonStart.title;
         }
         if (shownHolidays.length) icons.push('🎉');
+        var seenEvEmoji = {};
+        dayEvs.forEach(function (ev) {
+          if (ev.emoji === '🎉' && shownHolidays.length) return;
+          if (!seenEvEmoji[ev.emoji]) {
+            seenEvEmoji[ev.emoji] = true;
+            icons.push(ev.emoji);
+          }
+        });
         var tip = [Cal.formatBr(iso)];
         if (dm.seasonStart) tip.push(dm.seasonStart.title);
         if (dm.moon) tip.push(dm.moon.label);
         shownHolidays.forEach(function (h) { tip.push(h.name + ' · ' + h.desc); });
+        dayEvs.forEach(function (ev) { tip.push(ev.emoji + ' ' + ev.title); });
         tip.push('Clique para abrir e editar o dia');
 
         cells.push(
-          '<button type="button" class="cal-day' + holClass + seasonClass + (sel === iso ? ' selected' : '') + '" data-action="pick-cal-day" data-date="' + iso + '" title="' + esc(tip.join(' · ')) + '">' +
+          '<button type="button" class="cal-day' + holClass + seasonClass + evClass + (sel === iso ? ' selected' : '') + '" data-action="pick-cal-day" data-date="' + iso + '" title="' + esc(tip.join(' · ')) + '">' +
             '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + icons.join('') + '</span></div>' +
             (dm.seasonStart ? '<span class="cal-season-tag" style="color:' + dm.season.color + ';">' + esc(dm.season.name) + '</span>' : '') +
           '</button>'
@@ -1029,9 +1180,15 @@
         hlist.forEach(function (h) { monthHolidays.push(Cal.pad2(hd) + '/' + Cal.pad2(m.index + 1) + ' ' + h.name); });
       }
 
-      var footNotes = [];
-      if (monthSeasonNote) footNotes.push(monthSeasonNote);
-      if (monthHolidays.length) footNotes.push('🎉 ' + monthHolidays.join(' · '));
+      var monthUserEvents = Sto.getCalendarEventsForMonth(state, m.index).map(function (ev) {
+        return ev.emoji + ' ' + ev.dateLabel + ' ' + ev.title;
+      });
+
+      var footLines = [];
+      if (monthSeasonNote) footLines.push('<div class="cal-month-foot-line">' + esc(monthSeasonNote) + '</div>');
+      if (monthMoons.length) footLines.push('<div class="cal-month-foot-line">' + esc(monthMoons.join(' · ')) + '</div>');
+      if (monthHolidays.length) footLines.push('<div class="cal-month-foot-line">🎉 ' + esc(monthHolidays.join(' · ')) + '</div>');
+      if (monthUserEvents.length) footLines.push('<div class="cal-month-foot-line cal-month-foot-events">' + esc(monthUserEvents.join(' · ')) + '</div>');
 
       return (
         '<article class="card" style="padding:12px;">' +
@@ -1046,7 +1203,7 @@
             Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
             cells.join('') +
           '</div>' +
-          (footNotes.length ? '<div class="cal-month-foot">' + esc(footNotes.join(' · ')) + '</div>' : '') +
+          (footLines.length ? '<div class="cal-month-foot-list">' + footLines.join('') + '</div>' : '') +
         '</article>'
       );
     }).join('');
@@ -1056,14 +1213,18 @@
         '<div class="page-header">' +
           '<div>' +
             '<h1 class="page-title">Calendário Anual 2027</h1>' +
-            '<p class="page-subtitle">Feriados, fases da lua e início das estações. Clique em qualquer dia para abrir e editar.</p>' +
+            '<p class="page-subtitle">Feriados, fases da lua, estações e suas datas marcadas. Clique em qualquer dia para abrir e editar.</p>' +
           '</div>' +
-          '<div class="row-wrap">' + filterOpts + '</div>' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="open-cal-events">✏️ Datas & emojis</button>' +
+            filterOpts +
+          '</div>' +
         '</div>' +
 
         '<div class="grid-2">' + monthsGrid + '</div>' +
 
         '<footer class="cal-legend-bar" aria-label="Legenda do calendário">' +
+          (catLegendBadges ? '<span class="cal-legend-group">' + catLegendBadges + '</span><span class="cal-legend-sep">·</span>' : '') +
           '<span class="cal-legend-group">' + seasonBadges + '</span>' +
           '<span class="cal-legend-sep">·</span>' +
           '<span class="cal-legend-group">🌑 Nova · 🌓 Cresc. · 🌕 Cheia · 🌗 Ming.</span>' +
@@ -1417,6 +1578,7 @@
     isCurrentPageBookmarked: isCurrentPageBookmarked,
     renderDailyTrackerButtons: renderDailyTrackerButtons,
     renderTrackerEditorBody: renderTrackerEditorBody,
+    renderCalendarEventsDialogBody: renderCalendarEventsDialogBody,
     renderInicio: renderInicio,
     renderMetas: renderMetas,
     renderPlanoAcao: renderPlanoAcao,

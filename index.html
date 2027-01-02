@@ -133,6 +133,22 @@
     </div>
   </dialog>
 
+  <dialog class="app-dialog" id="calendarEventsDialog" aria-labelledby="calendarEventsTitle">
+    <div class="dialog-card dialog-card-wide" tabindex="-1">
+      <div class="dialog-head">
+        <div>
+          <h2 id="calendarEventsTitle" class="section-title">Datas & Emojis do Calendário</h2>
+          <p class="page-subtitle">Lance férias, aniversários, reuniões, feriados ou edite os emojis.</p>
+        </div>
+        <button type="button" class="btn btn-sm dialog-close-x" id="closeCalendarEventsBtn" aria-label="Fechar datas do calendário">✕</button>
+      </div>
+      <div id="calendarEventsBody"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" id="doneCalendarEventsBtn">Concluir</button>
+      </div>
+    </div>
+  </dialog>
+
   <script defer src="js/security.js"></script>
   <script defer src="js/calendar2027.js"></script>
   <script defer src="js/storage.js"></script>

@@ -786,6 +786,110 @@
       return;
     }
 
+    if (action === 'open-cal-events') {
+      openCalendarEventsDialog();
+      return;
+    }
+
+    if (action === 'switch-cal-dialog-tab') {
+      calDialogTab = target.getAttribute('data-tab') === 'categories' ? 'categories' : 'events';
+      calDialogUndo = null;
+      calEmojiTargetId = 'new';
+      renderCalendarEventsDialog();
+      return;
+    }
+
+    if (action === 'delete-cal-event') {
+      var delEvId = target.getAttribute('data-id');
+      var evIdx = (state.calendarEvents || []).findIndex(function (e) { return e.id === delEvId; });
+      if (evIdx >= 0) {
+        var removedEv = state.calendarEvents.splice(evIdx, 1)[0];
+        calDialogUndo = { kind: 'event', index: evIdx, item: removedEv };
+        persist(false);
+        renderCalendarEventsDialog();
+      }
+      return;
+    }
+
+    if (action === 'undo-delete-cal-event') {
+      if (calDialogUndo && calDialogUndo.kind === 'event' && calDialogUndo.item) {
+        if (!state.calendarEvents) state.calendarEvents = [];
+        state.calendarEvents.splice(Math.min(calDialogUndo.index, state.calendarEvents.length), 0, calDialogUndo.item);
+        state.calendarEvents.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+        calDialogUndo = null;
+        persist(false);
+        renderCalendarEventsDialog();
+      }
+      return;
+    }
+
+    if (action === 'delete-cal-category') {
+      var delCatId = target.getAttribute('data-id');
+      var catIdx = (state.calendarCategories || []).findIndex(function (c) { return c.id === delCatId; });
+      if (catIdx >= 0) {
+        var removedCat = state.calendarCategories.splice(catIdx, 1)[0];
+        if (calEmojiTargetId === delCatId) calEmojiTargetId = 'new';
+        calDialogUndo = { kind: 'category', index: catIdx, item: removedCat };
+        persist(false);
+        renderCalendarEventsDialog();
+      }
+      return;
+    }
+
+    if (action === 'undo-delete-cal-category') {
+      if (calDialogUndo && calDialogUndo.kind === 'category' && calDialogUndo.item) {
+        if (!state.calendarCategories) state.calendarCategories = [];
+        state.calendarCategories.splice(Math.min(calDialogUndo.index, state.calendarCategories.length), 0, calDialogUndo.item);
+        calDialogUndo = null;
+        persist(false);
+        renderCalendarEventsDialog();
+      }
+      return;
+    }
+
+    if (action === 'pick-cal-emoji') {
+      var pickedCalEm = target.getAttribute('data-emoji') || '📌';
+      var activeCalEl = calEmojiTargetId && calEmojiTargetId !== 'new'
+        ? document.querySelector('#calendarEventsBody [data-cal-emoji-target="' + calEmojiTargetId + '"]')
+        : null;
+      if (activeCalEl) {
+        activeCalEl.value = pickedCalEm;
+        var edCat = (state.calendarCategories || []).find(function (c) { return c.id === calEmojiTargetId; });
+        if (edCat) {
+          edCat.emoji = pickedCalEm;
+          persist(false);
+        }
+        activeCalEl.focus();
+      } else {
+        var newCalIn = document.getElementById('newCalCategoryEmojiInput');
+        if (newCalIn) {
+          newCalIn.value = pickedCalEm;
+          var newCalForm = newCalIn.closest('form');
+          var newCalLbl = newCalForm && newCalForm.elements && newCalForm.elements.label;
+          if (newCalLbl && !newCalLbl.value) newCalLbl.focus();
+        }
+      }
+      return;
+    }
+
+    if (action === 'restore-default-cal-categories') {
+      if (!state.calendarCategories) state.calendarCategories = [];
+      var seenC = {};
+      state.calendarCategories.forEach(function (c) { seenC[c.id] = true; });
+      var addedC = 0;
+      Sto.DEFAULT_CALENDAR_CATEGORIES.forEach(function (def, idx) {
+        if (!seenC[def.id]) {
+          state.calendarCategories.splice(Math.min(idx, state.calendarCategories.length), 0, Object.assign({}, def));
+          addedC++;
+        }
+      });
+      calDialogUndo = null;
+      persist(false);
+      renderCalendarEventsDialog();
+      if (!addedC) showToast('Todas as categorias padrão já estão na lista.');
+      return;
+    }
+
     if (action === 'pick-cal-day') {
       var pickedCalDay = target.getAttribute('data-date') || '2027-01-01';
       if (Sec.DATE_RE.test(pickedCalDay)) ui.selectedDate = pickedCalDay;
@@ -1249,6 +1353,28 @@
       return;
     }
 
+    if (action === 'edit-cal-event') {
+      var cevId = target.getAttribute('data-id');
+      var cevField = target.getAttribute('data-field');
+      var cevObj = (state.calendarEvents || []).find(function (e) { return e.id === cevId; });
+      if (cevObj) {
+        if (cevField === 'categoryId' && Sec.isSafeId(target.value)) {
+          cevObj.categoryId = target.value;
+          persist(false);
+        } else if (cevField === 'date' && Sec.DATE_RE.test(target.value)) {
+          cevObj.date = target.value;
+          if (!cevObj.endDate || cevObj.endDate < cevObj.date) cevObj.endDate = cevObj.date;
+          state.calendarEvents.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+          persist(false);
+          renderCalendarEventsDialog();
+        } else if (cevField === 'endDate') {
+          cevObj.endDate = (Sec.DATE_RE.test(target.value) && target.value >= cevObj.date) ? target.value : cevObj.date;
+          persist(false);
+        }
+      }
+      return;
+    }
+
     if (action === 'edit-reading') {
       var rd = state.readings.find(function (x) { return x.id === target.getAttribute('data-id'); });
       var rf = target.getAttribute('data-field');
@@ -1487,6 +1613,31 @@
       return;
     }
 
+    if (action === 'edit-cal-event') {
+      var cevInId = target.getAttribute('data-id');
+      var cevInField = target.getAttribute('data-field');
+      var cevInObj = (state.calendarEvents || []).find(function (e) { return e.id === cevInId; });
+      if (cevInObj && cevInField === 'title') {
+        cevInObj.title = Sec.cleanText(target.value, 120);
+        persist(false);
+      }
+      return;
+    }
+
+    if (action === 'edit-cal-category') {
+      var ccId = target.getAttribute('data-id');
+      var ccField = target.getAttribute('data-field');
+      var ccObj = (state.calendarCategories || []).find(function (c) { return c.id === ccId; });
+      if (ccObj && (ccField === 'emoji' || ccField === 'label')) {
+        var ccVal = Sec.cleanText(target.value, ccField === 'emoji' ? 16 : 60);
+        if (ccVal) {
+          ccObj[ccField] = ccVal;
+          persist(false);
+        }
+      }
+      return;
+    }
+
     if (action === 'edit-profile') {
       var pf = target.getAttribute('data-field');
       if (pf === 'ownerName' || pf === 'coverTitle' || pf === 'coverSubtitle') {
@@ -1638,6 +1789,45 @@
       renderTrackerEditor();
       var newLblAfter = document.querySelector('#trackerEditorBody form [name="label"]');
       if (newLblAfter) newLblAfter.focus();
+      return;
+    }
+
+    if (action === 'add-cal-event') {
+      var evCat = form.elements.categoryId && form.elements.categoryId.value;
+      var evDate = form.elements.date && form.elements.date.value;
+      var evEnd = form.elements.endDate && form.elements.endDate.value;
+      var evTitle = Sec.cleanText(form.elements.title && form.elements.title.value, 120);
+      if (!Sec.DATE_RE.test(evDate)) return;
+      if (!Sec.DATE_RE.test(evEnd) || evEnd < evDate) evEnd = evDate;
+      if (!state.calendarEvents) state.calendarEvents = [];
+      state.calendarEvents.push({
+        id: Sec.makeSafeId('cev'),
+        date: evDate,
+        endDate: evEnd,
+        categoryId: Sec.isSafeId(evCat) ? evCat : 'cat_ferias',
+        title: evTitle
+      });
+      state.calendarEvents.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+      calDialogUndo = null;
+      persist(false);
+      renderCalendarEventsDialog();
+      return;
+    }
+
+    if (action === 'add-cal-category') {
+      var cEm = Sec.cleanText(form.elements.emoji && form.elements.emoji.value, 16) || '📌';
+      var cLb = Sec.cleanText(form.elements.label && form.elements.label.value, 60);
+      if (!cLb) return;
+      if (!state.calendarCategories) state.calendarCategories = [];
+      state.calendarCategories.push({
+        id: Sec.makeSafeId('cat'),
+        emoji: cEm,
+        label: cLb
+      });
+      calDialogUndo = null;
+      calEmojiTargetId = 'new';
+      persist(false);
+      renderCalendarEventsDialog();
       return;
     }
 
@@ -1983,6 +2173,83 @@
     });
   }
 
+  var calEventsPrevFocus = null;
+  var calDialogTab = 'events';
+  var calDialogUndo = null;
+  var calEmojiTargetId = 'new';
+
+  function renderCalendarEventsDialog() {
+    var body = document.getElementById('calendarEventsBody');
+    if (body && Core.renderCalendarEventsDialogBody) {
+      var defDate = ui.mode === 'month'
+        ? Cal.toIso(2027, ui.activeMonth || 0, 1)
+        : (ui.selectedDate || Cal.getDefaultPlannerDate());
+      body.innerHTML = Core.renderCalendarEventsDialogBody(state, {
+        tab: calDialogTab,
+        undo: calDialogUndo,
+        defaultDate: defDate
+      });
+    }
+  }
+
+  function openCalendarEventsDialog() {
+    var dlg = document.getElementById('calendarEventsDialog');
+    if (!dlg) return;
+    calEventsPrevFocus = document.activeElement;
+    calDialogTab = 'events';
+    calDialogUndo = null;
+    calEmojiTargetId = 'new';
+    renderCalendarEventsDialog();
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
+    var card = dlg.querySelector('.dialog-card');
+    if (card) card.focus();
+  }
+
+  function closeCalendarEventsDialog() {
+    var dlg = document.getElementById('calendarEventsDialog');
+    if (dlg && dlg.open) dlg.close();
+    calDialogUndo = null;
+    calEmojiTargetId = 'new';
+    (state.calendarCategories || []).forEach(function (c) {
+      c.emoji = Sec.cleanText(c.emoji, 16) || '📌';
+      c.label = Sec.cleanText(c.label, 60) || 'Categoria';
+    });
+    persist(false);
+    renderViewport();
+    var prev = calEventsPrevFocus;
+    calEventsPrevFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      prev.focus();
+    }
+  }
+
+  var calEventsDlgEl = document.getElementById('calendarEventsDialog');
+  if (calEventsDlgEl) {
+    document.getElementById('closeCalendarEventsBtn').addEventListener('click', closeCalendarEventsDialog);
+    document.getElementById('doneCalendarEventsBtn').addEventListener('click', closeCalendarEventsDialog);
+    calEventsDlgEl.addEventListener('focusin', function (ev) {
+      var t = ev.target && ev.target.getAttribute ? ev.target.getAttribute('data-cal-emoji-target') : null;
+      if (t) {
+        calEmojiTargetId = t;
+        calEventsDlgEl.querySelectorAll('.tracker-emoji-input.is-target').forEach(function (el) {
+          el.classList.remove('is-target');
+        });
+        ev.target.classList.add('is-target');
+      }
+    });
+    calEventsDlgEl.addEventListener('click', function (ev) {
+      if (ev.target === calEventsDlgEl) closeCalendarEventsDialog();
+    });
+    calEventsDlgEl.addEventListener('cancel', function (ev) {
+      ev.preventDefault();
+      closeCalendarEventsDialog();
+    });
+  }
+
   var confirmDlgEl = document.getElementById('confirmDialog');
   if (confirmDlgEl) {
     document.getElementById('confirmDialogCancelBtn').addEventListener('click', closeConfirmDialog);
@@ -2044,7 +2311,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v38').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v39').catch(function () {});
   }
 
   render();

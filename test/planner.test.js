@@ -523,4 +523,59 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(pickCalBlock.includes("ui.mode = 'tab'"));
     assert.ok(pickCalBlock.includes("ui.activeTab = 'inicio'"));
   });
+
+  it('exibe fases da lua na legenda mensal e suporta emojis/datas editáveis no calendário (férias, aniversário, reunião, feriado)', () => {
+    const state = Sto.createDefaultState();
+    assert.deepEqual(
+      state.calendarCategories.map((c) => c.emoji),
+      ['⛱️', '🎂', '🎯', '🎉']
+    );
+    assert.equal(state.calendarCategories[2].label, 'Reunião mensal de planejamento');
+
+    state.calendarEvents.push(
+      { id: 'cev_1', date: '2027-01-10', endDate: '2027-01-12', categoryId: 'cat_ferias', title: 'Férias na praia' },
+      { id: 'cev_2', date: '2027-01-16', endDate: '2027-01-16', categoryId: 'cat_aniversario', title: 'Aniversário da Scarlet' },
+      { id: 'cev_3', date: '2027-01-30', endDate: '2027-01-30', categoryId: 'cat_reuniao', title: '' }
+    );
+
+    const backup = Sto.exportBackupPayload(state);
+    const restored = Sto.parseBackupJson(JSON.stringify(backup));
+    assert.equal(restored.calendarEvents.length, 3);
+    assert.equal(Sto.getCalendarEventsForDate(restored, '2027-01-11')[0].emoji, '⛱️');
+    assert.equal(Sto.getCalendarEventsForDate(restored, '2027-01-16')[0].title, 'Aniversário da Scarlet');
+    assert.equal(Sto.getCalendarEventsForDate(restored, '2027-01-30')[0].title, 'Reunião mensal de planejamento');
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const monthCode = fs.readFileSync(path.join(__dirname, '../js/views-month.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    vm.runInContext(monthCode, sb);
+
+    const core = sb.window.PlannerViewsCore;
+    const calHtml = core.renderCalendarioAnual(restored, { holidayFilter: 'all', selectedDate: '2027-01-16' });
+    assert.ok(calHtml.includes('data-action="open-cal-events"'));
+    assert.ok(calHtml.includes('🌑 07/01 Nova · 🌓 15/01 Crescente · 🌕 22/01 Cheia · 🌗 29/01 Minguante'));
+    assert.ok(calHtml.includes('⛱️ 10/01 a 12/01 Férias na praia'));
+    assert.ok(calHtml.includes('🎂 16/01 Aniversário da Scarlet'));
+    assert.ok(calHtml.includes('🎯 30/01 Reunião mensal de planejamento'));
+
+    const inicioHtml = core.renderInicio(restored, { selectedDate: '2027-01-16' });
+    assert.ok(inicioHtml.includes('🎂 Aniversário da Scarlet'));
+
+    const dlgEventsHtml = core.renderCalendarEventsDialogBody(restored, { tab: 'events' });
+    assert.ok(dlgEventsHtml.includes('data-action="add-cal-event"'));
+    assert.ok(dlgEventsHtml.includes('data-action="delete-cal-event"'));
+
+    const dlgCatsHtml = core.renderCalendarEventsDialogBody(restored, { tab: 'categories' });
+    assert.ok(dlgCatsHtml.includes('data-action="add-cal-category"'));
+    assert.ok(dlgCatsHtml.includes('data-action="delete-cal-category"'));
+    assert.ok(dlgCatsHtml.includes('data-action="restore-default-cal-categories"'));
+  });
 });

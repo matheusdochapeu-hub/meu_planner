@@ -128,6 +128,13 @@
     { id: 'dt_sexo', emoji: '🔥', label: 'Sexo' }
   ];
 
+  var DEFAULT_CALENDAR_CATEGORIES = [
+    { id: 'cat_ferias', emoji: '⛱️', label: 'Férias' },
+    { id: 'cat_aniversario', emoji: '🎂', label: 'Aniversário' },
+    { id: 'cat_reuniao', emoji: '🎯', label: 'Reunião mensal de planejamento' },
+    { id: 'cat_feriado', emoji: '🎉', label: 'Feriado' }
+  ];
+
   var BOOKMARK_STYLES = [
     { id: 'corvo', name: 'Corvo & Lua', subtitle: 'Noite Gótica', bg: '#160B12', accent: '#D4A857', image: 'icons/bm-corvo.jpg' },
     { id: 'rosa', name: 'Rosa Sangue', subtitle: 'Botânica Sombria', bg: '#3E0818', accent: '#E0B566', image: 'icons/bm-rosa.jpg' },
@@ -256,6 +263,8 @@
       moods: {},
       dailyTrackers: DEFAULT_DAILY_TRACKERS.map(function (t) { return Object.assign({}, t); }),
       dailyTrackerLogs: {},
+      calendarCategories: DEFAULT_CALENDAR_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
+      calendarEvents: [],
       dailyTasks: {},
       dailyNotes: {},
       goals: createDefaultGoals(),
@@ -440,6 +449,46 @@
           if (Sec.DATE_RE.test(d) && clean.dailyTrackerLogs[tid][d]) map[d] = true;
         });
         base.dailyTrackerLogs[tid] = map;
+      });
+    }
+
+    if (Array.isArray(clean.calendarCategories)) {
+      var seenCatIds = {};
+      base.calendarCategories = clean.calendarCategories.slice(0, 30).reduce(function (acc, c) {
+        if (!c || typeof c !== 'object') return acc;
+        var cid = Sec.isSafeId(c.id) && !seenCatIds[c.id] ? c.id : Sec.makeSafeId('cat');
+        seenCatIds[cid] = true;
+        acc.push({
+          id: cid,
+          emoji: Sec.cleanText(c.emoji, 16) || '📌',
+          label: Sec.cleanText(c.label, 60) || 'Categoria'
+        });
+        return acc;
+      }, []);
+    }
+
+    if (Array.isArray(clean.calendarEvents)) {
+      var seenEvIds = {};
+      base.calendarEvents = clean.calendarEvents.slice(0, 400).reduce(function (acc, ev) {
+        if (!ev || typeof ev !== 'object') return acc;
+        var dt = String(ev.date || '');
+        if (!Sec.DATE_RE.test(dt)) return acc;
+        var endDt = String(ev.endDate || '');
+        if (!Sec.DATE_RE.test(endDt) || endDt < dt) endDt = dt;
+        var eid = Sec.isSafeId(ev.id) && !seenEvIds[ev.id] ? ev.id : Sec.makeSafeId('cev');
+        seenEvIds[eid] = true;
+        var catId = Sec.isSafeId(ev.categoryId) ? ev.categoryId : (base.calendarCategories[0] ? base.calendarCategories[0].id : 'cat_ferias');
+        acc.push({
+          id: eid,
+          date: dt,
+          endDate: endDt,
+          categoryId: catId,
+          title: Sec.cleanText(ev.title, 120)
+        });
+        return acc;
+      }, []);
+      base.calendarEvents.sort(function (a, b) {
+        return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
       });
     }
 
@@ -1086,16 +1135,79 @@
     };
   }
 
+  function getCalendarCategoryById(state, catId) {
+    var list = (state && state.calendarCategories) || DEFAULT_CALENDAR_CATEGORIES;
+    var found = list.find(function (c) { return c.id === catId; });
+    if (found) return found;
+    var defFound = DEFAULT_CALENDAR_CATEGORIES.find(function (c) { return c.id === catId; });
+    return defFound || { id: catId || '', emoji: '📌', label: 'Evento' };
+  }
+
+  function resolveCalendarEvent(state, ev) {
+    var cat = getCalendarCategoryById(state, ev.categoryId);
+    var endDate = (ev.endDate && ev.endDate >= ev.date) ? ev.endDate : ev.date;
+    return {
+      id: ev.id,
+      date: ev.date,
+      endDate: endDate,
+      categoryId: ev.categoryId,
+      emoji: cat.emoji,
+      categoryLabel: cat.label,
+      title: ev.title && ev.title.trim() ? ev.title.trim() : cat.label
+    };
+  }
+
+  function getCalendarEventsForDate(state, dateIso) {
+    var events = (state && state.calendarEvents) || [];
+    var out = [];
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      var endDt = (ev.endDate && ev.endDate >= ev.date) ? ev.endDate : ev.date;
+      if (dateIso >= ev.date && dateIso <= endDt) {
+        out.push(resolveCalendarEvent(state, ev));
+      }
+    }
+    return out;
+  }
+
+  function getCalendarEventsForMonth(state, monthIndex) {
+    var mIdx = Math.max(0, Math.min(11, Number(monthIndex) || 0));
+    var mInfo = Cal.MONTHS[mIdx];
+    var mStart = Cal.toIso(2027, mIdx, 1);
+    var mEnd = Cal.toIso(2027, mIdx, mInfo.days);
+    var events = (state && state.calendarEvents) || [];
+    var out = [];
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      var endDt = (ev.endDate && ev.endDate >= ev.date) ? ev.endDate : ev.date;
+      if (endDt >= mStart && ev.date <= mEnd) {
+        var resolved = resolveCalendarEvent(state, ev);
+        resolved.dateLabel = resolved.endDate > resolved.date
+          ? (Cal.formatShortBr(resolved.date) + ' a ' + Cal.formatShortBr(resolved.endDate))
+          : Cal.formatShortBr(resolved.date);
+        out.push(resolved);
+      }
+    }
+    out.sort(function (a, b) {
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+    });
+    return out;
+  }
+
   var api = {
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
     MOOD_CATEGORIES: MOOD_CATEGORIES,
     MOOD_OPTIONS: MOOD_OPTIONS,
     DEFAULT_DAILY_TRACKERS: DEFAULT_DAILY_TRACKERS,
+    DEFAULT_CALENDAR_CATEGORIES: DEFAULT_CALENDAR_CATEGORIES,
     BOOKMARK_STYLES: BOOKMARK_STYLES,
     MOOD_BY_LABEL: MOOD_BY_LABEL,
     normalizeMoodLabel: normalizeMoodLabel,
     getMoodList: getMoodList,
+    getCalendarCategoryById: getCalendarCategoryById,
+    getCalendarEventsForDate: getCalendarEventsForDate,
+    getCalendarEventsForMonth: getCalendarEventsForMonth,
     DEFAULT_MENU_ITEMS: DEFAULT_MENU_ITEMS,
     DEFAULT_STICKERS: DEFAULT_STICKERS,
     createDefaultState: createDefaultState,

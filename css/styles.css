@@ -1052,6 +1052,11 @@ label.btn:focus-within,
   border-color: var(--gold);
 }
 
+.cal-day.has-cal-event:not(.holiday-nacional):not(.holiday-sp):not(.holiday-ribeirao):not(.holiday-saocarlos) {
+  background: #FFF5F8;
+  border-color: #DDA5B8;
+}
+
 .cal-day-top {
   display: flex;
   justify-content: space-between;
@@ -1077,10 +1082,114 @@ label.btn:focus-within,
   white-space: nowrap;
 }
 
-.cal-month-foot {
+.cal-month-foot-list {
   margin-top: 8px;
-  font-size: 11.5px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cal-month-foot-line {
+  font-size: 11px;
+  line-height: 1.38;
   color: var(--ink-soft);
+}
+
+.cal-month-foot-events {
+  color: var(--bordo);
+  font-weight: 600;
+}
+
+.cal-dialog-tabs {
+  gap: 6px;
+}
+
+.cal-event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+}
+
+.cal-event-form-grid {
+  display: grid;
+  grid-template-columns: minmax(155px, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+}
+
+.cal-event-form-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cal-event-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.cal-event-date-field span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vinho);
+}
+
+.cal-event-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.cal-event-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-event-cat-sel {
+  width: auto;
+  max-width: 195px;
+  flex-shrink: 0;
+}
+
+.cal-event-title-in {
+  flex: 1;
+  min-width: 0;
+}
+
+.cal-event-row-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .cal-event-form-grid,
+  .cal-event-row-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cal-event-row-top {
+    flex-wrap: wrap;
+  }
+
+  .cal-event-cat-sel {
+    max-width: none;
+    flex: 1 1 160px;
+  }
 }
 
 /* Tabelas de Hábitos & Descanso */
