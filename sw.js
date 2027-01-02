@@ -1,6 +1,6 @@
 /* Service Worker do Planner da Scarlet 2027.
    Incrementar CACHE_VERSION a cada publicação para atualizar o cache offline. */
-var CACHE_VERSION = 'planner-v26';
+var CACHE_VERSION = 'planner-v27';
 var CORE_CACHE = CACHE_VERSION + '-core';
 var RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 

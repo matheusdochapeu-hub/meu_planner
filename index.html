@@ -59,6 +59,7 @@
       <div class="binder-rings" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
+      <div class="bookmark-mount" id="bookmarkMount"></div>
       <div class="book-page-viewport" id="pageViewport" tabindex="-1"></div>
     </main>
 
@@ -113,6 +114,22 @@
       <div class="dialog-actions dialog-actions-between">
         <button type="button" class="btn btn-sm" data-action="restore-default-trackers">↺ Restaurar padrões</button>
         <button type="button" class="btn btn-primary" id="doneTrackerEditorBtn">Concluir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog" id="bookmarkStyleDialog" aria-labelledby="bookmarkStyleTitle">
+    <div class="dialog-card dialog-card-gallery">
+      <div class="dialog-head">
+        <div>
+          <h2 id="bookmarkStyleTitle" class="section-title">Estilos de Marca-Páginas</h2>
+          <p class="page-subtitle">Escolha sua arte inspirada na estética editorial sombria da DarkSide Books.</p>
+        </div>
+        <button type="button" class="btn btn-sm dialog-close-x" id="closeBookmarkStyleBtn" aria-label="Fechar galeria">✕</button>
+      </div>
+      <div id="bookmarkStyleBody"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" id="doneBookmarkStyleBtn">Concluir</button>
       </div>
     </div>
   </dialog>

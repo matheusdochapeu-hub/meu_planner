@@ -128,6 +128,14 @@
     { id: 'dt_sexo', emoji: '🔥', label: 'Sexo' }
   ];
 
+  var BOOKMARK_STYLES = [
+    { id: 'corvo', name: 'Corvo & Lua', subtitle: 'Noite Gótica', bg: '#160B12', accent: '#D4A857' },
+    { id: 'rosa', name: 'Rosa Sangue', subtitle: 'Botânica Sombria', bg: '#3E0818', accent: '#E0B566' },
+    { id: 'tarot', name: 'Arcano Lunar', subtitle: 'Tarot Místico', bg: '#1A0F26', accent: '#DFB668' },
+    { id: 'morte', name: 'Memento Mori', subtitle: 'Crânio Floral', bg: '#140C10', accent: '#D9A758' },
+    { id: 'adaga', name: 'Adaga Estelar', subtitle: 'Clássico Literário', bg: '#280713', accent: '#E2BA6F' }
+  ];
+
   var LEGACY_MOOD_MAP = {};
   MOOD_OPTIONS.forEach(function (m) { LEGACY_MOOD_MAP[m.id] = m.label; });
 
@@ -274,7 +282,8 @@
       visionBoard: [],
       projects: [],
       readings: [],
-      wishlist: []
+      wishlist: [],
+      bookmark: { style: 'corvo', target: null }
     };
   }
 
@@ -636,6 +645,40 @@
           done: Boolean(w && w.done)
         };
       });
+    }
+
+    if (clean.bookmark && typeof clean.bookmark === 'object') {
+      var validBmStyles = {};
+      BOOKMARK_STYLES.forEach(function (s) { validBmStyles[s.id] = true; });
+      var bmStyle = validBmStyles[clean.bookmark.style] ? clean.bookmark.style : 'corvo';
+      var rawT = clean.bookmark.target;
+      var safeTarget = null;
+      if (rawT && typeof rawT === 'object') {
+        var bmMode = rawT.mode === 'month' ? 'month' : 'tab';
+        var bmTab = Sec.isSafeId(rawT.activeTab) ? rawT.activeTab : 'inicio';
+        var bmMonth = Math.max(0, Math.min(11, Number(rawT.activeMonth) || 0));
+        var bmPage = Math.max(0, Math.min(25, Number(rawT.monthPage) || 0));
+        var bmWeek = Sec.isSafeId(rawT.activeWeekId) ? rawT.activeWeekId : '';
+        var bmMensalM = Math.max(0, Math.min(11, Number(rawT.mensalTabMonth) || 0));
+        var bmDate = Sec.DATE_RE.test(rawT.selectedDate) ? rawT.selectedDate : '';
+        var bmLabel = Sec.cleanText(rawT.label, 80);
+        var bmSub = Sec.cleanText(rawT.sublabel, 80);
+        if (bmLabel) {
+          safeTarget = {
+            mode: bmMode,
+            activeTab: bmTab,
+            activeMonth: bmMonth,
+            monthPage: bmPage,
+            activeWeekId: bmWeek,
+            mensalTabMonth: bmMensalM,
+            selectedDate: bmDate,
+            label: bmLabel,
+            sublabel: bmSub,
+            placedAt: Sec.cleanText(rawT.placedAt, 40)
+          };
+        }
+      }
+      base.bookmark = { style: bmStyle, target: safeTarget };
     }
 
     return base;
@@ -1036,6 +1079,7 @@
     MOOD_CATEGORIES: MOOD_CATEGORIES,
     MOOD_OPTIONS: MOOD_OPTIONS,
     DEFAULT_DAILY_TRACKERS: DEFAULT_DAILY_TRACKERS,
+    BOOKMARK_STYLES: BOOKMARK_STYLES,
     MOOD_BY_LABEL: MOOD_BY_LABEL,
     normalizeMoodLabel: normalizeMoodLabel,
     getMoodList: getMoodList,

@@ -35,6 +35,210 @@
     }).join('');
   }
 
+  function renderBookmarkArtSvg(styleId, uidSuffix) {
+    var id = styleId || 'corvo';
+    var gid = 'dsGrad_' + id + '_' + (uidSuffix || 'main');
+    var bgTop = '#1B0D17';
+    var bgBot = '#0A0409';
+    var accent = '#D9AF5F';
+    var crimson = '#9E1B44';
+    var motif = '';
+
+    if (id === 'rosa') {
+      bgTop = '#4E0A1F';
+      bgBot = '#19030A';
+      accent = '#E4BC6E';
+      crimson = '#C2185B';
+      motif =
+        '<path d="M 18 128 V 44 A 30 30 0 0 1 78 44 V 128" fill="none" stroke="' + accent + '" stroke-width="1" opacity="0.55"></path>' +
+        '<path d="M 48 134 V 80" stroke="' + accent + '" stroke-width="1.5" stroke-linecap="round"></path>' +
+        '<path d="M 48 112 C 36 108 32 98 38 94 C 42 98 46 104 48 106" fill="' + accent + '" opacity="0.82"></path>' +
+        '<path d="M 48 102 C 60 98 64 88 58 84 C 54 88 50 94 48 96" fill="' + accent + '" opacity="0.82"></path>' +
+        '<path d="M 48 120 L 42 123 M 48 108 L 54 111" stroke="' + accent + '" stroke-width="1.2"></path>' +
+        '<circle cx="48" cy="64" r="19" fill="' + crimson + '" opacity="0.45"></circle>' +
+        '<path d="M 48 46 C 36 48 31 58 35 69 C 39 78 57 78 61 69 C 65 58 60 48 48 46 Z" fill="#8E1236" stroke="' + accent + '" stroke-width="1.4"></path>' +
+        '<path d="M 48 52 C 40 53 38 61 42 67 C 46 72 54 71 56 64 C 58 58 53 52 48 52 Z" fill="none" stroke="' + accent + '" stroke-width="1.3"></path>' +
+        '<path d="M 48 57 C 44 58 44 64 48 65 C 52 66 53 60 49 58" fill="none" stroke="' + accent + '" stroke-width="1.2"></path>' +
+        '<path d="M 48 139 L 51 143 L 48 147 L 45 143 Z" fill="' + accent + '"></path>';
+    } else if (id === 'tarot') {
+      bgTop = '#221234';
+      bgBot = '#0D0716';
+      accent = '#E3BC6E';
+      crimson = '#7E3580';
+      motif =
+        '<circle cx="48" cy="40" r="6" fill="none" stroke="' + accent + '" stroke-width="1.2"></circle>' +
+        '<path d="M 28 40 A 5 5 0 1 1 28 39.9 Z" fill="' + accent + '" opacity="0.4"></path>' +
+        '<path d="M 30 35 A 5 5 0 0 0 30 45 A 3.6 5 0 0 1 30 35 Z" fill="' + accent + '"></path>' +
+        '<path d="M 66 35 A 5 5 0 0 1 66 45 A 3.6 5 0 0 0 66 35 Z" fill="' + accent + '"></path>' +
+        '<polygon points="48,54 74,88 48,122 22,88" fill="none" stroke="' + accent + '" stroke-width="1.3"></polygon>' +
+        '<polygon points="48,60 68,88 48,116 28,88" fill="' + crimson + '" fill-opacity="0.24" stroke="' + accent + '" stroke-width="0.9" opacity="0.9"></polygon>' +
+        '<path d="M 30 88 Q 48 72 66 88 Q 48 104 30 88 Z" fill="#130A1F" stroke="' + accent + '" stroke-width="1.5"></path>' +
+        '<circle cx="48" cy="88" r="6.5" fill="' + accent + '"></circle>' +
+        '<circle cx="48" cy="88" r="3" fill="#130A1F"></circle>' +
+        '<path d="M 48 73 V 66 M 48 103 V 110 M 36 78 L 32 74 M 60 78 L 64 74 M 36 98 L 32 102 M 60 98 L 64 102" stroke="' + accent + '" stroke-width="1.1"></path>' +
+        '<text x="48" y="138" text-anchor="middle" fill="' + accent + '" font-family="Georgia,serif" font-size="7.5" letter-spacing="1.6">ARCANO XXVII</text>';
+    } else if (id === 'morte') {
+      bgTop = '#180E14';
+      bgBot = '#090507';
+      accent = '#DEA958';
+      crimson = '#9B1739';
+      motif =
+        '<circle cx="48" cy="76" r="27" fill="' + crimson + '" fill-opacity="0.32" stroke="' + accent + '" stroke-width="1" stroke-dasharray="2 2"></circle>' +
+        '<path d="M 32 76 C 32 58 64 58 64 76 C 64 84 59 88 57 93 H 39 C 37 88 32 84 32 76 Z" fill="#F6ECE1" stroke="' + accent + '" stroke-width="1.4"></path>' +
+        '<path d="M 40 93 V 100 H 56 V 93" fill="#F6ECE1" stroke="' + accent + '" stroke-width="1.3"></path>' +
+        '<path d="M 44 93 V 100 M 48 93 V 100 M 52 93 V 100" stroke="#180E14" stroke-width="1.1"></path>' +
+        '<ellipse cx="41" cy="77" rx="4.6" ry="5.4" fill="#180E14"></ellipse>' +
+        '<ellipse cx="55" cy="77" rx="4.6" ry="5.4" fill="#180E14"></ellipse>' +
+        '<path d="M 48 82 L 45.5 88 H 50.5 Z" fill="#180E14"></path>' +
+        '<path d="M 36 58 C 41 50 55 50 60 58" fill="none" stroke="' + accent + '" stroke-width="1.4"></path>' +
+        '<circle cx="48" cy="52" r="3" fill="' + crimson + '" stroke="' + accent + '" stroke-width="1"></circle>' +
+        '<path d="M 48 112 C 38 106 28 112 32 120 C 37 124 44 120 48 117 C 52 120 59 124 64 120 C 68 112 58 106 48 112 Z" fill="none" stroke="' + accent + '" stroke-width="1.2"></path>' +
+        '<line x1="48" y1="108" x2="48" y2="124" stroke="' + accent + '" stroke-width="1.2"></line>' +
+        '<text x="48" y="139" text-anchor="middle" fill="' + accent + '" font-family="Georgia,serif" font-size="7" letter-spacing="1.4">MEMENTO MORI</text>';
+    } else if (id === 'adaga') {
+      bgTop = '#340818';
+      bgBot = '#100308';
+      accent = '#E5BE72';
+      crimson = '#B81D56';
+      motif =
+        '<path d="M 48 34 L 51 44 L 48 49 L 45 44 Z" fill="' + accent + '"></path>' +
+        '<rect x="46" y="49" width="4" height="17" rx="1.5" fill="' + accent + '"></rect>' +
+        '<path d="M 32 66 Q 48 73 64 66 Q 48 62 32 66 Z" fill="' + accent + '"></path>' +
+        '<polygon points="48,136 42.5,69 53.5,69" fill="#F2E6D8" stroke="' + accent + '" stroke-width="1.2"></polygon>' +
+        '<line x1="48" y1="70" x2="48" y2="132" stroke="' + accent + '" stroke-width="1"></line>' +
+        '<path d="M 28 84 A 22 22 0 1 0 68 84 A 18 18 0 1 1 28 84 Z" fill="' + crimson + '" opacity="0.65"></path>' +
+        '<path d="M 28 52 L 30 56 L 34 58 L 30 60 L 28 64 L 26 60 L 22 58 L 26 56 Z" fill="' + accent + '"></path>' +
+        '<path d="M 68 104 L 69.5 107 L 72.5 108.5 L 69.5 110 L 68 113 L 66.5 110 L 63.5 108.5 L 66.5 107 Z" fill="' + accent + '"></path>' +
+        '<circle cx="26" cy="112" r="1.6" fill="' + accent + '"></circle>' +
+        '<circle cx="70" cy="54" r="1.6" fill="' + accent + '"></circle>';
+    } else {
+      // 'corvo' — Corvo & Lua (Noite Gótica)
+      bgTop = '#1C0D18';
+      bgBot = '#0A0409';
+      accent = '#DFB35E';
+      crimson = '#A81B45';
+      motif =
+        '<path d="M 55 40 A 19 19 0 1 0 55 76 A 14.5 16 0 1 1 55 40 Z" fill="' + accent + '"></path>' +
+        '<path d="M 68 46 L 69.6 50 L 73.5 51.5 L 69.6 53 L 68 57 L 66.4 53 L 62.5 51.5 L 66.4 50 Z" fill="' + accent + '"></path>' +
+        '<circle cx="27" cy="46" r="1.6" fill="' + accent + '"></circle>' +
+        '<circle cx="72" cy="74" r="1.4" fill="' + accent + '"></circle>' +
+        '<path d="M 28 118 Q 48 112 68 119" fill="none" stroke="' + accent + '" stroke-width="1.4"></path>' +
+        '<path d="M 55 83 C 52 76 42 75 37 82 C 32 88 30 98 33 108 L 24 123 L 36 116 C 42 117 48 115 53 109 C 58 103 60 95 57 88 L 65 86 L 57 83 Z" fill="#0B0509" stroke="' + accent + '" stroke-width="1.3"></path>' +
+        '<circle cx="51" cy="83" r="1.9" fill="' + crimson + '"></circle>' +
+        '<path d="M 38 97 C 44 95 50 98 53 104" fill="none" stroke="' + accent + '" stroke-width="1" opacity="0.75"></path>' +
+        '<text x="48" y="138" text-anchor="middle" fill="' + accent + '" font-family="Georgia,serif" font-size="7.2" letter-spacing="1.8">NOCTURNA · 27</text>';
+    }
+
+    return (
+      '<svg class="ds-bookmark-svg" viewBox="0 0 96 176" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="' + bgTop + '"></stop>' +
+            '<stop offset="100%" stop-color="' + bgBot + '"></stop>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<path d="M 2 0 H 94 V 172 L 48 151 L 2 172 Z" fill="url(#' + gid + ')" stroke="' + accent + '" stroke-width="1.5"></path>' +
+        '<path d="M 8 6 H 88 V 162 L 48 144 L 8 162 Z" fill="none" stroke="' + accent + '" stroke-width="0.9" opacity="0.78"></path>' +
+        '<path d="M 12 10 H 84 V 156 L 48 139.5 L 12 156 Z" fill="none" stroke="' + accent + '" stroke-width="0.5" opacity="0.4"></path>' +
+        '<circle cx="48" cy="16" r="5" fill="#FFFBF8" stroke="' + accent + '" stroke-width="1.8"></circle>' +
+        '<path d="M 48 0 V 11" stroke="' + crimson + '" stroke-width="3" stroke-linecap="round"></path>' +
+        motif +
+      '</svg>'
+    );
+  }
+
+  function isCurrentPageBookmarked(state, ui) {
+    var t = state && state.bookmark && state.bookmark.target;
+    if (!t || !ui) return false;
+    if (t.mode !== ui.mode) return false;
+    if (ui.mode === 'month') {
+      return Number(t.activeMonth) === Number(ui.activeMonth) && Number(t.monthPage) === Number(ui.monthPage);
+    }
+    if (t.activeTab !== ui.activeTab) return false;
+    if (ui.activeTab === 'semanal') return t.activeWeekId === ui.activeWeekId;
+    if (ui.activeTab === 'mensal') return Number(t.mensalTabMonth) === Number(ui.mensalTabMonth);
+    if (ui.activeTab === 'inicio') return t.selectedDate === ui.selectedDate;
+    return true;
+  }
+
+  function renderBookmarkRibbonMount(state, ui) {
+    var bm = (state && state.bookmark) || { style: 'corvo', target: null };
+    var styleId = bm.style || 'corvo';
+    var styleInfo = (Sto.BOOKMARK_STYLES || []).find(function (s) { return s.id === styleId; }) || { id: 'corvo', name: 'Corvo & Lua' };
+    var target = bm.target || null;
+    var isHome = ui && ui.mode === 'tab' && ui.activeTab === 'inicio';
+    var isHere = isCurrentPageBookmarked(state, ui);
+
+    if (isHome) {
+      if (!target) {
+        return (
+          '<div class="ds-bookmark-empty-bar">' +
+            '<span class="page-subtitle">🔖 Nenhum marca-página colocado ainda · abra qualquer aba ou mês para marcar onde parou</span>' +
+            '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles">🎨 Arte DarkSide (' + esc(styleInfo.name) + ')</button>' +
+          '</div>'
+        );
+      }
+      return (
+        '<section class="ds-bookmark-home-stage" aria-label="Marca-página do livro">' +
+          '<button type="button" class="ds-bookmark-ribbon-btn" data-action="jump-to-bookmark" title="Ir direto para ' + esc(target.label) + '" aria-label="Abrir marca-página: ' + esc(target.label) + '">' +
+            renderBookmarkArtSvg(styleId, 'home') +
+          '</button>' +
+          '<div class="ds-bookmark-home-card">' +
+            '<div class="ds-bookmark-kicker">MARCA-PÁGINAS · ' + esc(styleInfo.name.toUpperCase()) + '</div>' +
+            '<strong class="ds-bookmark-dest">' + esc(target.label) + '</strong>' +
+            (target.sublabel ? '<div class="page-subtitle">' + esc(target.sublabel) + '</div>' : '') +
+            '<div class="row-wrap ds-bookmark-actions">' +
+              '<button type="button" class="btn btn-sm btn-primary" data-action="jump-to-bookmark">📖 Continuar daqui →</button>' +
+              '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles">🎨 Trocar arte</button>' +
+              '<button type="button" class="btn btn-sm btn-danger" data-action="clear-bookmark" aria-label="Remover marca-página">✕ Tirar</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    // Demais páginas do planner: faixa discreta no topo do livro para colocar/mover/remover o marca-página
+    return (
+      '<div class="ds-bookmark-page-bar">' +
+        (isHere
+          ? (
+            '<div class="ds-bookmark-here-badge">' +
+              '<span class="ds-bookmark-mini-tag" style="background:' + esc(styleInfo.bg || '#160B12') + ';color:' + esc(styleInfo.accent || '#D4A857') + ';">🔖</span>' +
+              '<strong>Marca-página colocado nesta página</strong>' +
+            '</div>' +
+            '<div class="row-wrap">' +
+              '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles">🎨 Arte</button>' +
+              '<button type="button" class="btn btn-sm btn-danger" data-action="clear-bookmark">✕ Tirar</button>' +
+            '</div>'
+          )
+          : (
+            '<div class="row-wrap">' +
+              '<button type="button" class="btn btn-sm ds-bookmark-place-btn" data-action="place-bookmark">🔖 Colocar marca-página aqui</button>' +
+              '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles" title="Escolher estilo DarkSide">🎨 ' + esc(styleInfo.name) + '</button>' +
+            '</div>' +
+            (target
+              ? '<button type="button" class="btn btn-sm" data-action="jump-to-bookmark" title="Ir para onde o marca-página está">↪ Ir para: ' + esc(target.label) + '</button>'
+              : '')
+          )) +
+      '</div>'
+    );
+  }
+
+  function renderBookmarkStyleGallery(state) {
+    var currentStyle = (state && state.bookmark && state.bookmark.style) || 'corvo';
+    var cards = (Sto.BOOKMARK_STYLES || []).map(function (st) {
+      var active = st.id === currentStyle;
+      return (
+        '<button type="button" class="ds-style-card' + (active ? ' active' : '') + '" data-action="pick-bookmark-style" data-style="' + esc(st.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+          '<div class="ds-style-preview">' + renderBookmarkArtSvg(st.id, 'gal_' + st.id) + '</div>' +
+          '<strong>' + esc(st.name) + '</strong>' +
+          '<small>' + esc(st.subtitle) + '</small>' +
+        '</button>'
+      );
+    }).join('');
+    return '<div class="ds-style-grid">' + cards + '</div>';
+  }
+
   function renderDailyTrackerButtons(state, dateIso) {
     var trackers = (state && state.dailyTrackers) || [];
     if (!trackers.length) {
@@ -1288,6 +1492,9 @@
 
   root.PlannerViewsCore = {
     renderTaskItems: renderTaskItems,
+    renderBookmarkArtSvg: renderBookmarkArtSvg,
+    renderBookmarkRibbonMount: renderBookmarkRibbonMount,
+    renderBookmarkStyleGallery: renderBookmarkStyleGallery,
     renderDailyTrackerButtons: renderDailyTrackerButtons,
     renderTrackerEditorBody: renderTrackerEditorBody,
     renderInicio: renderInicio,

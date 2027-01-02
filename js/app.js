@@ -231,10 +231,77 @@
     }
   }
 
+  function renderBookmark() {
+    var mount = document.getElementById('bookmarkMount');
+    if (mount && Core.renderBookmarkRibbonMount) {
+      mount.innerHTML = Core.renderBookmarkRibbonMount(state, ui);
+    }
+  }
+
   function render() {
     renderMenu();
     renderMonthTabs();
+    renderBookmark();
     renderViewport();
+  }
+
+  function describeCurrentBookmarkTarget() {
+    if (ui.mode === 'month') {
+      var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
+      var m = Cal.MONTHS[mIdx];
+      var chunks = MonthV.buildDayChunks(m, state.daysPerPage);
+      var total = 3 + chunks.length;
+      var pIdx = Math.max(0, Math.min(total - 1, Number(ui.monthPage) || 0));
+      var pageTitle = 'Capa';
+      if (pIdx === 1) pageTitle = 'Visão Mensal';
+      else if (pIdx === 2) pageTitle = 'Semanas';
+      else if (pIdx >= 3) {
+        var slice = chunks[pIdx - 3] || [1];
+        pageTitle = slice.length > 1
+          ? ('Diário (' + slice[0] + ' a ' + slice[slice.length - 1] + ')')
+          : ('Diário (dia ' + slice[0] + ')');
+      }
+      return {
+        mode: 'month',
+        activeTab: 'inicio',
+        activeMonth: mIdx,
+        monthPage: pIdx,
+        activeWeekId: ui.activeWeekId || '',
+        mensalTabMonth: ui.mensalTabMonth || 0,
+        selectedDate: ui.selectedDate || Cal.getDefaultPlannerDate(),
+        label: m.name + ' · ' + pageTitle,
+        sublabel: 'Página ' + (pIdx + 1) + ' de ' + total,
+        placedAt: new Date().toISOString()
+      };
+    }
+
+    var tabId = ui.activeTab || 'inicio';
+    var menuObj = (state.menuItems || []).find(function (x) { return x.id === tabId; });
+    var tabLabel = menuObj ? menuObj.label : tabId;
+    var sub = 'Aba do planner';
+    if (tabId === 'semanal') {
+      var weeks = Cal.getYearWeeks2027();
+      var wk = weeks.find(function (w) { return w.id === ui.activeWeekId; }) || weeks[0];
+      if (wk) sub = 'Semana ' + wk.weekNumber + ' (' + wk.rangeLabel + ')';
+    } else if (tabId === 'mensal') {
+      var mm = Cal.MONTHS[Math.max(0, Math.min(11, Number(ui.mensalTabMonth) || 0))];
+      if (mm) sub = mm.name + ' de 2027';
+    } else if (tabId === 'metricas') {
+      var metM = Cal.MONTHS[Math.max(0, Math.min(11, Number(ui.metricsMonth != null ? ui.metricsMonth : 0)))];
+      if (metM) sub = 'Mês: ' + metM.name;
+    }
+    return {
+      mode: 'tab',
+      activeTab: tabId,
+      activeMonth: ui.activeMonth || 0,
+      monthPage: ui.monthPage || 0,
+      activeWeekId: ui.activeWeekId || '',
+      mensalTabMonth: ui.mensalTabMonth || 0,
+      selectedDate: ui.selectedDate || Cal.getDefaultPlannerDate(),
+      label: tabLabel,
+      sublabel: sub,
+      placedAt: new Date().toISOString()
+    };
   }
 
   function closeDrawer() {
@@ -394,6 +461,77 @@
       var cm = target.getAttribute('data-month');
       if (state.monthCovers[cm]) state.monthCovers[cm].imageDataUrl = '';
       persist(true);
+      return;
+    }
+
+    if (action === 'place-bookmark') {
+      if (!state.bookmark || typeof state.bookmark !== 'object') {
+        state.bookmark = { style: 'corvo', target: null };
+      }
+      var nextTarget = describeCurrentBookmarkTarget();
+      state.bookmark.target = nextTarget;
+      persist(false);
+      renderBookmark();
+      showToast('Marca-página colocado em ' + nextTarget.label + '!');
+      return;
+    }
+
+    if (action === 'jump-to-bookmark') {
+      var bt = state.bookmark && state.bookmark.target;
+      if (!bt) return;
+      ui.mode = bt.mode === 'month' ? 'month' : 'tab';
+      if (ui.mode === 'month') {
+        ui.activeMonth = Math.max(0, Math.min(11, Number(bt.activeMonth) || 0));
+        ui.monthPage = Math.max(0, Number(bt.monthPage) || 0);
+        ui.turnDir = 'next';
+      } else {
+        ui.activeTab = bt.activeTab || 'inicio';
+        if (bt.activeWeekId) ui.activeWeekId = bt.activeWeekId;
+        if (bt.activeTab === 'mensal') ui.mensalTabMonth = Math.max(0, Math.min(11, Number(bt.mensalTabMonth) || 0));
+        if (bt.selectedDate && Sec.DATE_RE.test(bt.selectedDate)) ui.selectedDate = bt.selectedDate;
+      }
+      closeDrawer();
+      render();
+      focusViewport();
+      return;
+    }
+
+    if (action === 'clear-bookmark') {
+      var prevBmTarget = state.bookmark && state.bookmark.target ? Object.assign({}, state.bookmark.target) : null;
+      if (state.bookmark) state.bookmark.target = null;
+      persist(false);
+      renderBookmark();
+      if (prevBmTarget) {
+        showToast('Marca-página removido.', {
+          label: 'Desfazer',
+          onAction: function () {
+            if (!state.bookmark) state.bookmark = { style: 'corvo', target: null };
+            state.bookmark.target = prevBmTarget;
+            persist(false);
+            renderBookmark();
+          }
+        });
+      }
+      return;
+    }
+
+    if (action === 'open-bookmark-styles') {
+      openBookmarkStyleDialog();
+      return;
+    }
+
+    if (action === 'pick-bookmark-style') {
+      var nextStyle = target.getAttribute('data-style');
+      var validStyle = (Sto.BOOKMARK_STYLES || []).some(function (s) { return s.id === nextStyle; });
+      if (validStyle) {
+        if (!state.bookmark || typeof state.bookmark !== 'object') {
+          state.bookmark = { style: 'corvo', target: null };
+        }
+        state.bookmark.style = nextStyle;
+        persist(false);
+        renderBookmark();
+        renderBookmarkStyleDialog();
+      }
       return;
     }
 
@@ -1670,6 +1808,52 @@
     });
   }
 
+  var bookmarkStylePrevFocus = null;
+
+  function renderBookmarkStyleDialog() {
+    var body = document.getElementById('bookmarkStyleBody');
+    if (body && Core.renderBookmarkStyleGallery) {
+      body.innerHTML = Core.renderBookmarkStyleGallery(state);
+    }
+  }
+
+  function openBookmarkStyleDialog() {
+    var dlg = document.getElementById('bookmarkStyleDialog');
+    if (!dlg) return;
+    bookmarkStylePrevFocus = document.activeElement;
+    renderBookmarkStyleDialog();
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
+    var closeBtn = document.getElementById('closeBookmarkStyleBtn');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeBookmarkStyleDialog() {
+    var dlg = document.getElementById('bookmarkStyleDialog');
+    if (dlg && dlg.open) dlg.close();
+    var prev = bookmarkStylePrevFocus;
+    bookmarkStylePrevFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      prev.focus();
+    }
+  }
+
+  var bookmarkStyleDlgEl = document.getElementById('bookmarkStyleDialog');
+  if (bookmarkStyleDlgEl) {
+    document.getElementById('closeBookmarkStyleBtn').addEventListener('click', closeBookmarkStyleDialog);
+    document.getElementById('doneBookmarkStyleBtn').addEventListener('click', closeBookmarkStyleDialog);
+    bookmarkStyleDlgEl.addEventListener('click', function (ev) {
+      if (ev.target === bookmarkStyleDlgEl) closeBookmarkStyleDialog();
+    });
+    bookmarkStyleDlgEl.addEventListener('cancel', function (ev) {
+      ev.preventDefault();
+      closeBookmarkStyleDialog();
+    });
+  }
+
   var confirmDlgEl = document.getElementById('confirmDialog');
   if (confirmDlgEl) {
     document.getElementById('confirmDialogCancelBtn').addEventListener('click', closeConfirmDialog);
@@ -1731,7 +1915,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v26').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v27').catch(function () {});
   }
 
   render();

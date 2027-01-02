@@ -49,6 +49,16 @@
 - **Botões Rápidos do Dia — correções de UX (`planner-v26`):** `toggle-daily-tracker` passou a atualizar o DOM in-place (`persist(false)`) eliminando o piscar da tela inteira ao clicar nos emojis; grid fixo em **5 botões por linha** (`repeat(5, minmax(0, 1fr))`) no Planejamento Diário, Início e Métricas; modal `#trackerEditorDialog` corrigido com `✕` alinhado no topo direito, edição de emoji clicando nas sugestões para qualquer linha focada, barra interna de **Desfazer** (visível acima do backdrop do `<dialog>`), botão **↺ Restaurar padrões** e grade 6×2 de sugestões.
 - **Service Worker & Testes:** atualizado para `planner-v26` com `15/15` testes passando via `npm.cmd test`.
 
+## [2027-01-02 13:55] - Marca-Páginas Editorial Estilo DarkSide Books (`planner-v27`)
+
+### Alterações
+- **Estado & Persistência (`js/storage.js`):** adicionado `state.bookmark` (`{ style, target }`) com 5 estilos inspirados na estética gótica/editorial da **DarkSide Books** (`corvo` Corvo & Lua, `rosa` Rosa Sangue, `tarot` Arcano Lunar, `morte` Memento Mori, `adaga` Adaga Estelar), sanitização completa e inclusão automática no backup/restauração JSON.
+- **Marca-página físico na página inicial e em todas as abas (`js/views-core.js`, `index.html`, `js/app.js`, `css/styles.css`):**
+  - Em qualquer aba ou página de mês (Capa, Visão Mensal, Semanas, Diário, Planejamento Semanal/Mensal, Leituras, Metas etc.), barra superior permite **🔖 Colocar marca-página aqui**, trocar a arte ou remover (com **Desfazer**).
+  - Na página **Início**, o marca-página aparece fisicamente pendurado saindo da borda superior do planner com fita/ilhós dourado, ponta bandeira (*swallowtail*), arte SVG em ouro velho/carmim e clique direto (**📖 Continuar daqui →**) para voltar exatamente à aba, mês, semana ou página diária onde o usuário parou.
+  - Galeria `<dialog id="bookmarkStyleDialog">` exibindo os 5 modelos colecionáveis para troca instantânea sem piscar a página.
+- **Service Worker & Testes:** atualizado para `planner-v27` com `16/16` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

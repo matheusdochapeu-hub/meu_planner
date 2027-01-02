@@ -349,4 +349,77 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const toggleBlock = appSrc.slice(appSrc.indexOf("action === 'toggle-daily-tracker'"), appSrc.indexOf("action === 'open-tracker-editor'"));
     assert.ok(toggleBlock.includes('persist(false)') && !toggleBlock.includes('persist(true)'), 'toggle-daily-tracker não deve re-renderizar a tela inteira');
   });
+
+  it('cria e persiste o marca-páginas estilo DarkSide Books com 5 artes e navegação direta pela página inicial', () => {
+    assert.equal(Sto.BOOKMARK_STYLES.length, 5);
+    assert.deepEqual(
+      Sto.BOOKMARK_STYLES.map((s) => s.id),
+      ['corvo', 'rosa', 'tarot', 'morte', 'adaga']
+    );
+
+    const state = Sto.createDefaultState();
+    state.bookmark = {
+      style: 'morte',
+      target: {
+        mode: 'month',
+        activeTab: 'inicio',
+        activeMonth: 2,
+        monthPage: 5,
+        activeWeekId: 'w-10',
+        mensalTabMonth: 2,
+        selectedDate: '2027-03-08',
+        label: 'Março · Diário (7 a 9)',
+        sublabel: 'Página 6 de 14',
+        placedAt: '2027-01-02T14:00:00.000Z'
+      }
+    };
+
+    const restored = Sto.parseBackupJson(JSON.stringify(Sto.exportBackupPayload(state)));
+    assert.equal(restored.bookmark.style, 'morte');
+    assert.equal(restored.bookmark.target.mode, 'month');
+    assert.equal(restored.bookmark.target.activeMonth, 2);
+    assert.equal(restored.bookmark.target.monthPage, 5);
+    assert.equal(restored.bookmark.target.label, 'Março · Diário (7 a 9)');
+
+    // Estilo inválido faz fallback seguro para 'corvo'
+    const fallback = Sto.sanitizeState({ bookmark: { style: 'invalido', target: null } });
+    assert.equal(fallback.bookmark.style, 'corvo');
+    assert.equal(fallback.bookmark.target, null);
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    const core = sb.window.PlannerViewsCore;
+
+    const homeBmHtml = core.renderBookmarkRibbonMount(restored, { mode: 'tab', activeTab: 'inicio' });
+    assert.ok(homeBmHtml.includes('ds-bookmark-home-stage'));
+    assert.ok(homeBmHtml.includes('Março · Diário (7 a 9)'));
+    assert.ok(homeBmHtml.includes('MEMENTO MORI'));
+    assert.ok(homeBmHtml.includes('data-action="jump-to-bookmark"'));
+
+    const markedPageHtml = core.renderBookmarkRibbonMount(restored, { mode: 'month', activeMonth: 2, monthPage: 5 });
+    assert.ok(markedPageHtml.includes('Marca-página colocado nesta página'));
+
+    const otherPageHtml = core.renderBookmarkRibbonMount(restored, { mode: 'tab', activeTab: 'leituras' });
+    assert.ok(otherPageHtml.includes('data-action="place-bookmark"'));
+    assert.ok(otherPageHtml.includes('Ir para: Março · Diário (7 a 9)'));
+
+    const galleryHtml = core.renderBookmarkStyleGallery(restored);
+    assert.ok(galleryHtml.includes('Corvo &amp; Lua'));
+    assert.ok(galleryHtml.includes('Rosa Sangue'));
+    assert.ok(galleryHtml.includes('Arcano Lunar'));
+    assert.ok(galleryHtml.includes('Memento Mori'));
+    assert.ok(galleryHtml.includes('Adaga Estelar'));
+
+    const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+    assert.ok(htmlSrc.includes('id="bookmarkMount"'));
+    assert.ok(htmlSrc.includes('id="bookmarkStyleDialog"'));
+  });
 });
