@@ -347,6 +347,11 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(htmlSrc.includes('<dialog class="app-dialog" id="trackerEditorDialog"'));
     // Botões exibem apenas o emoji dentro do <button>, com title/aria-label da categoria
     assert.ok(inicioHtml.includes('data-action="toggle-daily-tracker" data-tracker="dt_agua" data-date="2027-01-02" title="Água" aria-label="Água em 02/01" aria-pressed="true">🥤</button>'));
+    assert.ok(
+      inicioHtml.indexOf('Como está seu humor hoje?') < inicioHtml.indexOf('Botões rápidos do dia') &&
+      inicioHtml.indexOf('Botões rápidos do dia') < inicioHtml.indexOf('Controle de Hábitos do Dia'),
+      'Botões rápidos do dia devem ficar logo acima do Controle de Hábitos no Início'
+    );
     assert.ok(dailyHtml.includes('data-action="toggle-daily-tracker" data-tracker="dt_exercicio" data-date="2027-01-02" title="Exercício Físico" aria-label="Exercício Físico em 02/01" aria-pressed="true">🏃🏻‍♀️</button>'));
     assert.ok(dailyHtml.includes('data-action="toggle-daily-tracker" data-tracker="dt_sexo" data-date="2027-01-02" title="Sexo" aria-label="Sexo em 02/01" aria-pressed="false">🔥</button>'));
     assert.ok(metricsHtml.includes('Check-ins Diários · Janeiro'));

@@ -322,11 +322,6 @@
           notTodayNotice +
         '</section>' +
 
-        '<section class="card daily-tracker-bar" aria-label="Botões rápidos do dia">' +
-          '<div class="daily-tracker-row">' + renderDailyTrackerButtons(state, dateIso) + '</div>' +
-          '<button type="button" class="btn btn-sm daily-tracker-edit-btn" data-action="open-tracker-editor" title="Editar, acrescentar ou remover botões" aria-label="Editar botões do dia">✏️</button>' +
-        '</section>' +
-
         '<section class="card">' +
           '<div class="row-wrap card-head-between">' +
             '<div>' +
@@ -358,6 +353,11 @@
             '<label class="field-label" for="dailyMoodNoteInput">Como você está se sentindo hoje? (escreva livremente)</label>' +
             '<textarea id="dailyMoodNoteInput" class="textarea" placeholder="Descreva seus sentimentos, pensamentos ou o porquê de estar se sentindo assim..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="moodNote" maxlength="1500">' + esc(dayNote.moodNote || '') + '</textarea>' +
           '</div>' +
+        '</section>' +
+
+        '<section class="card daily-tracker-bar" aria-label="Botões rápidos do dia">' +
+          '<div class="daily-tracker-row">' + renderDailyTrackerButtons(state, dateIso) + '</div>' +
+          '<button type="button" class="btn btn-sm daily-tracker-edit-btn" data-action="open-tracker-editor" title="Editar, acrescentar ou remover botões" aria-label="Editar botões do dia">✏️</button>' +
         '</section>' +
 
         '<section class="card">' +
