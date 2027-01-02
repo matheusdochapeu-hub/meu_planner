@@ -452,8 +452,99 @@
     );
   }
 
+  function renderPlanejamentoMensalTab(state, ui) {
+    var defaultMonth = (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex;
+    var mIdx = ui && ui.mensalTabMonth != null ? Math.max(0, Math.min(11, Number(ui.mensalTabMonth))) : defaultMonth;
+    var m = Cal.MONTHS[mIdx];
+    var dumpList = (state.brainDump && state.brainDump[String(mIdx)]) || [];
+    var weeks = Cal.getMonthWeeks(mIdx);
+
+    var monthButtons = Cal.MONTHS.map(function (mo) {
+      return '<button type="button" class="btn btn-sm ' + (mo.index === mIdx ? 'btn-primary' : '') + '" data-action="pick-mensal-month" data-month="' + mo.index + '">' + esc(mo.code) + '</button>';
+    }).join('');
+
+    var weekMoveOptions = weeks.map(function (w) {
+      return '<option value="' + esc(w.id) + '">→ Sem. ' + w.weekNumber + '</option>';
+    }).join('');
+
+    var dumpChips = dumpList.length
+      ? dumpList.map(function (item) {
+          return (
+            '<div class="dump-chip" draggable="true" data-drag-scope="dump" data-drag-key="' + mIdx + '" data-drag-id="' + esc(item.id) + '">' +
+              '<span class="dump-grip" aria-hidden="true" title="Arraste para uma semana">⠿</span>' +
+              '<input class="dump-chip-input" type="text" value="' + esc(item.text) + '" data-action="edit-task" data-scope="dump" data-key="' + mIdx + '" data-id="' + esc(item.id) + '" maxlength="300" aria-label="Editar item do despejo">' +
+              '<select class="dump-move-select" data-action="move-dump-to-week" data-month="' + mIdx + '" data-id="' + esc(item.id) + '" aria-label="Mover para semana">' +
+                '<option value="">Mover...</option>' + weekMoveOptions +
+              '</select>' +
+              '<button type="button" class="dump-del-btn" data-action="delete-task" data-scope="dump" data-key="' + mIdx + '" data-id="' + esc(item.id) + '" aria-label="Remover item">✕</button>' +
+            '</div>'
+          );
+        }).join('')
+      : '<p class="page-subtitle" style="margin:0;">Nenhum pensamento despejado ainda para ' + esc(m.name) + '. Escreva acima para virar botão!</p>';
+
+    var weekCards = weeks.map(function (w) {
+      var tasks = (state.weeklyTasks && state.weeklyTasks[w.id]) || [];
+      var tasksHtml = tasks.length
+        ? tasks.map(function (t) {
+            return (
+              '<div class="task-item ' + (t.done ? 'done' : '') + '" draggable="true" data-drag-scope="weekly" data-drag-key="' + esc(w.id) + '" data-drag-id="' + esc(t.id) + '">' +
+                '<span class="dump-grip" aria-hidden="true" title="Arraste para outra semana ou de volta ao despejo">⠿</span>' +
+                '<input class="task-checkbox" type="checkbox" ' + (t.done ? 'checked' : '') +
+                  ' data-action="toggle-task" data-scope="weekly" data-key="' + esc(w.id) + '" data-id="' + esc(t.id) + '" aria-label="Marcar tarefa">' +
+                '<input class="task-text-input" type="text" value="' + esc(t.text) + '"' +
+                  ' data-action="edit-task" data-scope="weekly" data-key="' + esc(w.id) + '" data-id="' + esc(t.id) + '" maxlength="300">' +
+                '<button type="button" class="btn btn-sm btn-danger" data-action="delete-task" data-scope="weekly" data-key="' + esc(w.id) + '" data-id="' + esc(t.id) + '" aria-label="Excluir tarefa">✕</button>' +
+              '</div>'
+            );
+          }).join('')
+        : '<p class="page-subtitle">Arraste botões do Despejo para cá ou adicione abaixo.</p>';
+
+      return (
+        '<article class="card week-drop-card" data-drop-zone="weekly" data-drop-key="' + esc(w.id) + '">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
+            '<strong style="font-family:var(--font-serif);font-size:23px;color:var(--bordo);">Semana ' + w.weekNumber + '</strong>' +
+            '<span class="pill-tag">' + esc(w.rangeLabel) + '</span>' +
+          '</div>' +
+          '<div class="task-list">' + tasksHtml + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="weekly" data-key="' + esc(w.id) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Tarefa da Semana ' + w.weekNumber + '..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+          '</form>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Planejamento Mensal · ' + esc(m.name) + '</h1>' +
+            '<p class="page-subtitle">' + esc(Cal.getZodiacForMonth(mIdx)) + ' · Despeje suas ideias e arraste para as semanas do mês.</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="row-wrap">' + monthButtons + '</div>' +
+
+        '<section class="card card-soft dump-zone" data-drop-zone="dump" data-drop-key="' + mIdx + '">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+            '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">💭 Despejo de ' + esc(m.name) + '</h2>' +
+            '<span class="page-subtitle">Escreva o que pensou → vira botão editável e arrastável</span>' +
+          '</div>' +
+          '<form class="add-row" style="margin-top:0;margin-bottom:12px;" data-action="add-task" data-scope="dump" data-key="' + mIdx + '">' +
+            '<input class="input" name="text" type="text" placeholder="Ex.: fazer pão, marcar dentista, comprar presente..." maxlength="300" required>' +
+            '<button type="submit" class="btn btn-primary">+ Criar botão</button>' +
+          '</form>' +
+          '<div class="dump-tray">' + dumpChips + '</div>' +
+        '</section>' +
+
+        '<div class="grid-2">' + weekCards + '</div>' +
+      '</div>'
+    );
+  }
+
   root.PlannerViewsMonth = {
     buildDayChunks: buildDayChunks,
+    renderPlanejamentoMensalTab: renderPlanejamentoMensalTab,
     renderPlanejamentoSemanal: renderPlanejamentoSemanal,
     renderHabitosPage: renderHabitosPage,
     renderMonthBook: renderMonthBook

@@ -67,6 +67,7 @@
     { id: 'plano', label: 'Plano de Ação', icon: '🧭', visible: true, locked: false, custom: false },
     { id: 'calendario', label: 'Calendário Anual', icon: '🗓️', visible: true, locked: false, custom: false },
     { id: 'anual', label: 'Planejamento Anual', icon: '🌿', visible: true, locked: false, custom: false },
+    { id: 'mensal', label: 'Planejamento Mensal', icon: '📆', visible: true, locked: false, custom: false },
     { id: 'semanal', label: 'Planejamento Semanal', icon: '📋', visible: true, locked: false, custom: false },
     { id: 'habitos', label: 'Rastreador de Hábitos', icon: '✨', visible: true, locked: false, custom: false },
     { id: 'visionboard', label: 'Vision Board', icon: '🖼️', visible: true, locked: false, custom: false },
@@ -139,6 +140,7 @@
       goals: createDefaultGoals(),
       actionPlans: {},
       annualTasks: annualTasks,
+      brainDump: {},
       weeklyTasks: {},
       weeklyNotes: {},
       habits: [
@@ -308,6 +310,15 @@
         var mk = String(m);
         if (Array.isArray(clean.annualTasks[mk])) {
           base.annualTasks[mk] = sanitizeTaskList(clean.annualTasks[mk]);
+        }
+      }
+    }
+
+    if (clean.brainDump && typeof clean.brainDump === 'object') {
+      for (var bm = 0; bm < 12; bm++) {
+        var bmk = String(bm);
+        if (Array.isArray(clean.brainDump[bmk])) {
+          base.brainDump[bmk] = sanitizeTaskList(clean.brainDump[bmk]);
         }
       }
     }

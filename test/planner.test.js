@@ -148,6 +148,11 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(core.renderMetricas(state, ui).includes('Métricas & Evolução'));
     assert.ok(core.renderConfig(state).includes('Backup Completo'));
     assert.ok(monthV.renderPlanejamentoSemanal(state, ui).includes('Semana 3 de 2027'));
+    assert.ok(monthV.renderPlanejamentoMensalTab(state, ui).includes('Despejo de Janeiro'));
+    // Semana 5 (25/01 a 31/01) ou Semana 13 (29/03 a 04/04) picada entre Março e Abril aparece completa nos dois meses
+    const marWeeks = Cal.getMonthWeeks(2).map((w) => w.weekNumber);
+    const abrWeeks = Cal.getMonthWeeks(3).map((w) => w.weekNumber);
+    assert.ok(marWeeks.includes(14) && abrWeeks.includes(14), 'semana picada deve aparecer nos dois meses com mesma numeração');
     assert.ok(monthV.renderHabitosPage(state).includes('Beber 2L de água'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 0 }).includes('CAPA DO MÊS'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 1 }).includes('Dias de Descanso'));

@@ -19,6 +19,7 @@
     turnDir: 'next',
     selectedDate: Cal.getDefaultPlannerDate(),
     activeWeekId: Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id,
+    mensalTabMonth: (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex,
     holidayFilter: 'all',
     selectedVbId: '',
     weather: { temp: null, humidity: null, rainChance: null, fetchedAt: 0 }
@@ -27,6 +28,7 @@
   var deferredInstallPrompt = null;
   var touchStartX = null;
   var vbDrag = null;
+  var dragTaskData = null;
 
   function showToast(msg) {
     var el = document.getElementById('toast');
@@ -56,6 +58,11 @@
     if (scope === 'weekly') {
       if (!state.weeklyTasks[key]) state.weeklyTasks[key] = [];
       return state.weeklyTasks[key];
+    }
+    if (scope === 'dump') {
+      if (!state.brainDump) state.brainDump = {};
+      if (!state.brainDump[String(key)]) state.brainDump[String(key)] = [];
+      return state.brainDump[String(key)];
     }
     if (scope === 'goal-step') {
       var g = state.goals.find(function (x) { return x.id === key; });
@@ -112,6 +119,7 @@
       case 'plano': vp.innerHTML = Core.renderPlanoAcao(state); break;
       case 'calendario': vp.innerHTML = Core.renderCalendarioAnual(state, ui); break;
       case 'anual': vp.innerHTML = Core.renderPlanejamentoAnual(state); break;
+      case 'mensal': vp.innerHTML = MonthV.renderPlanejamentoMensalTab(state, ui); break;
       case 'semanal': vp.innerHTML = MonthV.renderPlanejamentoSemanal(state, ui); break;
       case 'habitos': vp.innerHTML = MonthV.renderHabitosPage(state); break;
       case 'visionboard': vp.innerHTML = Core.renderVisionBoard(state, ui); break;
@@ -198,7 +206,16 @@
     if (action === 'go-tab') {
       ui.mode = 'tab';
       ui.activeTab = target.getAttribute('data-tab') || 'inicio';
+      if (ui.activeTab === 'mensal') {
+        ui.mensalTabMonth = (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex;
+      }
       closeDrawer();
+      render();
+      return;
+    }
+
+    if (action === 'pick-mensal-month') {
+      ui.mensalTabMonth = Math.max(0, Math.min(11, Number(target.getAttribute('data-month')) || 0));
       render();
       return;
     }
@@ -481,6 +498,24 @@
     if (action === 'pick-metrics-month') {
       ui.metricsMonth = Number(target.value) || 0;
       render();
+      return;
+    }
+
+    if (action === 'move-dump-to-week') {
+      var fromM = target.getAttribute('data-month');
+      var dId = target.getAttribute('data-id');
+      var toWeek = target.value;
+      if (!toWeek) return;
+      var srcArr = getTaskArray('dump', fromM);
+      var dstArr = getTaskArray('weekly', toWeek);
+      if (srcArr && dstArr) {
+        var idx = srcArr.findIndex(function (x) { return x.id === dId; });
+        if (idx >= 0) {
+          var moved = srcArr.splice(idx, 1)[0];
+          dstArr.push({ id: Sec.makeSafeId('t'), text: moved.text, done: false });
+          persist(true);
+        }
+      }
       return;
     }
 
@@ -943,6 +978,62 @@
     }
   });
 
+  // Arrastar e soltar botões do Despejo <-> Semanas (Planejamento Mensal)
+  document.addEventListener('dragstart', function (ev) {
+    var el = ev.target.closest('[data-drag-scope]');
+    if (!el) return;
+    dragTaskData = {
+      scope: el.getAttribute('data-drag-scope'),
+      key: el.getAttribute('data-drag-key'),
+      id: el.getAttribute('data-drag-id')
+    };
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', dragTaskData.id || '');
+    }
+  });
+
+  document.addEventListener('dragover', function (ev) {
+    var zone = ev.target.closest('[data-drop-zone]');
+    if (!zone || !dragTaskData) return;
+    ev.preventDefault();
+    zone.classList.add('drag-over');
+  });
+
+  document.addEventListener('dragleave', function (ev) {
+    var zone = ev.target.closest('[data-drop-zone]');
+    if (zone && !zone.contains(ev.relatedTarget)) zone.classList.remove('drag-over');
+  });
+
+  document.addEventListener('drop', function (ev) {
+    var zone = ev.target.closest('[data-drop-zone]');
+    if (!zone || !dragTaskData) return;
+    ev.preventDefault();
+    zone.classList.remove('drag-over');
+    var dstScope = zone.getAttribute('data-drop-zone');
+    var dstKey = zone.getAttribute('data-drop-key');
+    if (dragTaskData.scope === dstScope && String(dragTaskData.key) === String(dstKey)) {
+      dragTaskData = null;
+      return;
+    }
+    var srcArr = getTaskArray(dragTaskData.scope, dragTaskData.key);
+    var dstArr = getTaskArray(dstScope, dstKey);
+    if (srcArr && dstArr) {
+      var idx = srcArr.findIndex(function (x) { return x.id === dragTaskData.id; });
+      if (idx >= 0) {
+        var moved = srcArr.splice(idx, 1)[0];
+        dstArr.push({ id: Sec.makeSafeId('t'), text: moved.text, done: dstScope === 'weekly' ? Boolean(moved.done) : false });
+        persist(true);
+      }
+    }
+    dragTaskData = null;
+  });
+
+  document.addEventListener('dragend', function () {
+    dragTaskData = null;
+    document.querySelectorAll('.drag-over').forEach(function (el) { el.classList.remove('drag-over'); });
+  });
+
   // Arrastar e soltar livremente recortes no Vision Board
   document.addEventListener('pointerdown', function (ev) {
     var cutout = ev.target.closest('.vb-cutout');
@@ -1096,7 +1187,7 @@
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v22').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v23').catch(function () {});
   }
 
   render();
