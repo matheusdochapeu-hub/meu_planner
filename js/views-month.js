@@ -208,6 +208,69 @@
     return Core.renderMonthPlannerPanel(state, ui, m, { dayAction: 'jump-month-day', showOpenMonthBtn: false });
   }
 
+  function renderMonthHabitsSlide(state, ui, m) {
+    var selP = Cal.parseIso(ui.selectedDate);
+    var focusDay = (selP && selP.year === 2027 && selP.monthIndex === m.index) ? selP.day : 1;
+    var focusIso = Cal.toIso(2027, m.index, focusDay);
+    var mr = (state.monthReflections && state.monthReflections[String(m.index)]) || {};
+
+    var quickHabitPills = (state.habits || []).map(function (h) {
+      var checked = Boolean(state.habitLogs && state.habitLogs[h.id] && state.habitLogs[h.id][focusIso]);
+      return (
+        '<label class="quick-check-pill ' + (checked ? 'checked' : '') + '">' +
+          '<input class="task-checkbox" type="checkbox" ' + (checked ? 'checked' : '') +
+            ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + focusIso + '">' +
+          '<span>' + esc(h.name) + '</span>' +
+        '</label>'
+      );
+    }).join('');
+
+    var dayColsHead = '';
+    for (var dh = 1; dh <= m.days; dh++) {
+      dayColsHead += '<th class="' + (dh === focusDay ? 'is-today-col' : '') + '">' + dh + '</th>';
+    }
+
+    var habitRows = (state.habits || []).map(function (h) {
+      var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
+      var cells = '';
+      for (var day = 1; day <= m.days; day++) {
+        var diso = Cal.toIso(2027, m.index, day);
+        cells += '<td class="' + (day === focusDay ? 'is-today-col' : '') + '"><input class="task-checkbox" type="checkbox" ' + (logs[diso] ? 'checked' : '') +
+          ' data-action="toggle-habit-log" data-habit="' + esc(h.id) + '" data-date="' + diso + '" aria-label="' + esc(h.name + ' dia ' + day) + '"></td>';
+      }
+      return '<tr><td>' + esc(h.name) + '</td>' + cells + '</tr>';
+    }).join('');
+
+    return (
+      '<div class="stack">' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Hábitos do Mês · ' + esc(m.name) + '</h1>' +
+            '<p class="page-subtitle">Acompanhe seus hábitos ao longo de ' + esc(m.name) + ' e use o espaço livre abaixo para preencher o que desejar.</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Gerenciar hábitos</button>' +
+        '</div>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+            '<h3 style="margin:0;color:var(--bordo);">Hábito · ' + m.days + ' dias</h3>' +
+          '</div>' +
+          '<div class="quick-day-strip"><strong>Check rápido · dia ' + Cal.pad2(focusDay) + '/' + Cal.pad2(m.index + 1) + ':</strong><div class="row-wrap">' + (quickHabitPills || '<span class="page-subtitle">Nenhum hábito cadastrado ainda</span>') + '</div></div>' +
+          '<div class="tracker-scroll"><table class="tracker-table"><thead><tr><th>Hábito</th>' + dayColsHead + '</tr></thead><tbody>' + habitRows + '</tbody></table></div>' +
+          '<form class="add-row" data-action="add-habit">' +
+            '<input class="input" name="name" type="text" placeholder="Adicionar hábito..." maxlength="100" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+ Hábito</button>' +
+          '</form>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<label class="field-label" for="monthHabitsNote-' + m.index + '">Anotações de hábitos de ' + esc(m.name) + '</label>' +
+          '<textarea id="monthHabitsNote-' + m.index + '" class="textarea" style="min-height:140px;margin-top:6px;" placeholder="Espaço livre para preencher metas de hábitos, ajustes ou observações deste mês..." data-action="edit-month-reflection" data-month="' + m.index + '" data-field="habitsNote" maxlength="1500">' + esc(mr.habitsNote || '') + '</textarea>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
   function renderMonthSummarySlide(state, m) {
     var mr = (state.monthReflections && state.monthReflections[String(m.index)]) || {};
     var metrics = Sto.computePeriodComparison(state, m.index);
@@ -374,15 +437,16 @@
     var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
     var m = Cal.MONTHS[mIdx];
     var chunks = buildDayChunks(m, state.daysPerPage);
-    var totalPages = 4 + chunks.length;
+    var totalPages = 5 + chunks.length;
     var pageIdx = Math.max(0, Math.min(totalPages - 1, Number(ui.monthPage) || 0));
 
     var slideHtml = '';
     if (pageIdx === 0) slideHtml = renderMonthCoverSlide(state, m);
     else if (pageIdx === 1) slideHtml = renderMonthOverviewSlide(state, ui, m);
-    else if (pageIdx === 2) slideHtml = renderMonthWeeksSlide(state, ui, m);
+    else if (pageIdx === 2) slideHtml = renderMonthHabitsSlide(state, ui, m);
+    else if (pageIdx === 3) slideHtml = renderMonthWeeksSlide(state, ui, m);
     else if (pageIdx === totalPages - 1) slideHtml = renderMonthSummarySlide(state, m);
-    else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 3]);
+    else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 4]);
 
     var turnClass = ui.turnDir === 'prev' ? ' turn-prev' : '';
 

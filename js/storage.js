@@ -270,7 +270,8 @@
         learned: '',
         highlight: '',
         favoriteFood: '',
-        favoriteSong: ''
+        favoriteSong: '',
+        habitsNote: ''
       };
       annualTasks[String(m)] = [];
     }
@@ -716,7 +717,8 @@
           learned: Sec.cleanText(rsrc.learned, 1000),
           highlight: Sec.cleanText(rsrc.highlight, 400),
           favoriteFood: Sec.cleanText(rsrc.favoriteFood, 150),
-          favoriteSong: Sec.cleanText(rsrc.favoriteSong, 150)
+          favoriteSong: Sec.cleanText(rsrc.favoriteSong, 150),
+          habitsNote: Sec.cleanText(rsrc.habitsNote, 1500)
         };
       }
     }

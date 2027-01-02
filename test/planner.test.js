@@ -205,14 +205,19 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(monthOverviewHtml.includes('Tarefas de Janeiro'));
     assert.ok(!monthOverviewHtml.includes('Dias de Descanso'));
     assert.ok(!monthOverviewHtml.includes('Resumo & Métricas de Janeiro'), 'Resumo & Métricas deve sair da visão mensal');
-    const monthWeeksHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 2 });
+    const monthHabitsHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 2 });
+    assert.ok(monthHabitsHtml.includes('Hábitos do Mês · Janeiro'));
+    assert.ok(monthHabitsHtml.includes('<th>Hábito</th>'));
+    assert.ok(monthHabitsHtml.includes('data-field="habitsNote"'));
+    assert.ok(!monthHabitsHtml.includes('Dias de Descanso'));
+    const monthWeeksHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 3 });
     assert.ok(monthWeeksHtml.includes('Planejamento Semanal de Janeiro'));
     assert.ok(monthWeeksHtml.includes('Tarefas da Semana 3'));
     assert.ok(monthWeeksHtml.includes('Notas & Foco da Semana'));
     assert.ok(monthWeeksHtml.includes('Rastreador de Hábitos da Semana'));
     assert.ok(monthWeeksHtml.includes('Segunda') && monthWeeksHtml.includes('Domingo'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 3 }).includes('Planejamento Diário'));
-    const lastJanPageIdx = 3 + chunks3.length; // última página do mês (Resumo & Métricas)
+    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 4 }).includes('Planejamento Diário'));
+    const lastJanPageIdx = 4 + chunks3.length; // última página do mês (Resumo & Métricas)
     const monthSummaryHtml = monthV.renderMonthBook(state, { ...ui, monthPage: lastJanPageIdx });
     assert.ok(monthSummaryHtml.includes('Resumo & Métricas de Janeiro'));
     assert.ok(monthSummaryHtml.includes('Aprender pelo caminho'));
@@ -338,7 +343,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     vm.runInContext(coreCode, sb);
     vm.runInContext(monthCode, sb);
 
-    const ui = { selectedDate: '2027-01-02', activeMonth: 0, monthPage: 3, metricsMonth: 0 };
+    const ui = { selectedDate: '2027-01-02', activeMonth: 0, monthPage: 4, metricsMonth: 0 };
     const inicioHtml = sb.window.PlannerViewsCore.renderInicio(restored, ui);
     const dailyHtml = sb.window.PlannerViewsMonth.renderMonthBook(restored, ui);
     const metricsHtml = sb.window.PlannerViewsCore.renderMetricas(restored, ui);

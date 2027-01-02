@@ -269,18 +269,19 @@
       var mIdx = Math.max(0, Math.min(11, Number(ui.activeMonth) || 0));
       var m = Cal.MONTHS[mIdx];
       var chunks = MonthV.buildDayChunks(m, state.daysPerPage);
-      var total = 4 + chunks.length;
+      var total = 5 + chunks.length;
       var pIdx = Math.max(0, Math.min(total - 1, Number(ui.monthPage) || 0));
       var pageTitle = 'Capa';
-      if (pIdx === 1) pageTitle = 'Visão Mensal';
-      else if (pIdx === 2) {
+      if (pIdx === 1) pageTitle = 'Calendário';
+      else if (pIdx === 2) pageTitle = 'Hábitos do Mês';
+      else if (pIdx === 3) {
         var bmWks = Cal.getMonthWeeks(mIdx);
         var bmSelWk = bmWks.find(function (w) { return w.id === ui.activeWeekId; }) || bmWks[0];
         pageTitle = bmSelWk ? ('Semana ' + bmSelWk.weekNumber) : 'Semanas';
       }
       else if (pIdx === total - 1) pageTitle = 'Resumo & Métricas';
-      else if (pIdx >= 3) {
-        var slice = chunks[pIdx - 3] || [1];
+      else if (pIdx >= 4) {
+        var slice = chunks[pIdx - 4] || [1];
         pageTitle = slice.length > 1
           ? ('Dias ' + slice[0] + ' a ' + slice[slice.length - 1])
           : ('Dia ' + slice[0]);
@@ -471,7 +472,7 @@
       var step = state.daysPerPage === 2 ? 2 : 3;
       ui.selectedDate = Cal.toIso(2027, mIdx, day);
       ui.activeMonth = mIdx;
-      ui.monthPage = 3 + Math.floor((day - 1) / step);
+      ui.monthPage = 4 + Math.floor((day - 1) / step);
       ui.turnDir = 'next';
       render();
       return;
@@ -522,7 +523,7 @@
           var wD = wFound ? (Cal.parseIso(wFound.endIso) || { monthIndex: 0 }) : { monthIndex: 0 };
           ui.mode = 'month';
           ui.activeMonth = Math.max(0, Math.min(11, wD.monthIndex));
-          ui.monthPage = 2;
+          ui.monthPage = 3;
           if (wFound) ui.activeWeekId = wFound.id;
           ui.turnDir = 'next';
         } else {
@@ -574,7 +575,7 @@
         var wkDate = wkObj ? (Cal.parseIso(wkObj.endIso) || { monthIndex: 0 }) : { monthIndex: 0 };
         ui.mode = 'month';
         ui.activeMonth = Math.max(0, Math.min(11, wkDate.monthIndex));
-        ui.monthPage = 2;
+        ui.monthPage = 3;
         if (wkObj) ui.activeWeekId = wkObj.id;
         ui.turnDir = 'next';
       } else {
@@ -1707,8 +1708,8 @@
       var mIdx = target.getAttribute('data-month');
       var rf = target.getAttribute('data-field');
       if (!state.monthReflections[mIdx]) state.monthReflections[mIdx] = {};
-      if (rf === 'learned' || rf === 'highlight') {
-        state.monthReflections[mIdx][rf] = Sec.cleanText(target.value, 1000);
+      if (rf === 'learned' || rf === 'highlight' || rf === 'habitsNote') {
+        state.monthReflections[mIdx][rf] = Sec.cleanText(target.value, rf === 'habitsNote' ? 1500 : 1000);
         persist(false);
       }
       return;
@@ -2143,7 +2144,7 @@
     touchStartX = null;
     if (Math.abs(dx) < 60) return;
     var m = Cal.MONTHS[ui.activeMonth];
-    var total = 4 + MonthV.buildDayChunks(m, state.daysPerPage).length;
+    var total = 5 + MonthV.buildDayChunks(m, state.daysPerPage).length;
     if (dx < 0 && ui.monthPage < total - 1) {
       ui.turnDir = 'next';
       ui.monthPage++;
@@ -2510,7 +2511,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v47').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v48').catch(function () {});
   }
 
   render();
