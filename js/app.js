@@ -461,6 +461,14 @@
       return;
     }
 
+    if (action === 'pick-main-cover') {
+      if (target === ev.target || !ev.target.closest('button, a, input, label, select, textarea')) {
+        var coverIn = document.getElementById('mainCoverFileInput');
+        if (coverIn) coverIn.click();
+      }
+      return;
+    }
+
     if (action === 'clear-main-cover') {
       state.coverImageDataUrl = '';
       persist(true);
@@ -2425,6 +2433,13 @@
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    var coverEdit = ev.target && ev.target.closest ? ev.target.closest('[data-action="pick-main-cover"]') : null;
+    if (coverEdit && ev.target === coverEdit) {
+      ev.preventDefault();
+      var coverIn = document.getElementById('mainCoverFileInput');
+      if (coverIn) coverIn.click();
+      return;
+    }
     var slice = ev.target && ev.target.closest ? ev.target.closest('[data-action="select-wheel-item"]') : null;
     if (!slice || slice.tagName === 'BUTTON') return;
     ev.preventDefault();
@@ -2441,7 +2456,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v42').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v43').catch(function () {});
   }
 
   render();

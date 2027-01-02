@@ -310,8 +310,9 @@
 
     return (
       '<div class="stack">' +
-        '<section class="cover-hero">' +
+        '<section class="cover-hero cover-hero-editable" data-action="pick-main-cover" tabindex="0" role="button" title="Clique na capa para trocar a imagem" aria-label="Capa principal · clique para trocar a imagem">' +
           coverImg +
+          '<input id="mainCoverFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover">' +
           '<div class="cover-hero-content">' +
             '<div class="cover-hero-top">' +
               '<h1 class="cover-hello">Olá, ' + esc(state.ownerName) + ' ✨</h1>' +
@@ -319,15 +320,11 @@
             '</div>' +
             '<p class="cover-date-line">Hoje é ' + esc(weekdayStr) + ', dia ' + Cal.pad2(p.day) + ' de ' + esc(monthStr) + ' de 2027.</p>' +
             '<div class="cover-info-pills">' +
-              '<span class="cover-info-chip" id="coverWeatherLine">🌤️ Faz ' + esc(tempTxt) + ' em Ribeirão Preto - SP · Umidade: ' + esc(humTxt) + ' · Chuva hoje: ' + esc(rainTxt) + '</span>' +
-              '<span class="cover-info-chip">' + esc(moonLineTxt) + '</span>' +
-            '</div>' +
-            '<div class="row-wrap cover-hero-actions">' +
-              '<label class="btn btn-sm cover-upload-btn">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
-              (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
-              '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + p.monthIndex + '">Abrir ' + esc(Cal.MONTHS[p.monthIndex].name) + ' →</button>' +
+              '<span class="cover-info-line" id="coverWeatherLine">🌤️ Faz ' + esc(tempTxt) + ' em Ribeirão Preto - SP · Umidade: ' + esc(humTxt) + ' · Chuva hoje: ' + esc(rainTxt) + '</span>' +
+              '<span class="cover-info-line">' + esc(moonLineTxt) + '</span>' +
             '</div>' +
           '</div>' +
+          (state.coverImageDataUrl ? '<button type="button" class="cover-clear-btn" data-action="clear-main-cover" aria-label="Remover imagem da capa" title="Remover imagem da capa">✕ Remover foto</button>' : '') +
         '</section>' +
 
         '<section class="card card-soft date-bar-card" aria-label="Navegação por data">' +

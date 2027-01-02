@@ -637,5 +637,10 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(metricsWithBioHtml.includes('data-action="upload-bio-pdf"'));
     assert.ok(metricsWithBioHtml.includes('data-action="upload-bio-photo"'));
     assert.ok(metricsWithBioHtml.includes('62,4 kg'));
+
+    const homeCleanHtml = core.renderInicio(backupWithBio, { selectedDate: '2027-01-02' });
+    assert.ok(homeCleanHtml.includes('data-action="pick-main-cover"'));
+    assert.ok(!homeCleanHtml.includes('Abrir Janeiro'), 'não deve exibir botão Abrir Janeiro na capa');
+    assert.ok(!homeCleanHtml.includes('Capa principal</label>'), 'não deve exibir botão Capa principal separado');
   });
 });
