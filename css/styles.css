@@ -72,7 +72,7 @@ label.btn:focus-within,
   margin: 0 auto;
   padding: 18px 18px 24px;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr) 56px;
+  grid-template-columns: 248px minmax(0, 1fr) 70px;
   gap: 0;
   min-height: 100vh;
   align-items: stretch;
@@ -1844,83 +1844,87 @@ dialog.app-dialog::backdrop {
   color: var(--bordo);
 }
 
-/* Marca-Páginas Editorial nas Abas Direitas (minimalista, artes DarkSide Books) */
+/* Marca-Páginas Editorial nas Abas Direitas (formato seta horizontal estilo flag com artes DarkSide Books) */
 .month-tab-bookmark {
   position: relative;
   border: 0;
   padding: 0;
   background: transparent;
-  width: 50px;
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  filter: drop-shadow(3px 7px 9px rgba(34, 6, 16, 0.36));
-  transition: transform 0.18s cubic-bezier(0.22, 0.8, 0.32, 1), filter 0.18s ease;
+  width: 64px;
+  height: 36px;
+  margin-bottom: 6px;
+  margin-left: -6px;
+  display: block;
+  filter: drop-shadow(3px 4px 7px rgba(34, 6, 16, 0.34));
+  transition: width 0.16s ease, transform 0.16s ease, filter 0.16s ease;
 }
 
 .month-tab-bookmark:hover {
-  transform: translateX(4px) translateY(2px);
-  filter: drop-shadow(5px 10px 14px rgba(34, 6, 16, 0.48));
+  width: 72px;
+  filter: drop-shadow(5px 6px 10px rgba(34, 6, 16, 0.44));
 }
 
 .month-tab-bookmark.has-bookmark {
-  filter: drop-shadow(0 0 8px rgba(217, 175, 95, 0.62)) drop-shadow(3px 7px 10px rgba(34, 6, 16, 0.44));
+  filter: drop-shadow(0 0 6px rgba(217, 175, 95, 0.72)) drop-shadow(3px 4px 8px rgba(34, 6, 16, 0.42));
 }
 
-.ds-bm-card {
+.ds-bm-flag {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px 0 0 3px;
+  clip-path: polygon(0 0, 74% 0, 100% 50%, 74% 100%, 0 100%);
+  background: #140A10;
+  box-shadow: inset 0 0 0 1px rgba(224, 181, 102, 0.65);
+}
+
+.ds-bm-flag::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22%;
+  width: 1px;
+  background: rgba(255, 245, 230, 0.28);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ds-bm-flag::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 251, 248, 0.14) 0%, rgba(255, 251, 248, 0.04) 22%, transparent 24%, rgba(224, 181, 102, 0.12) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ds-bm-flag .ds-bm-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
+}
+
+.ds-bm-gallery-card {
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 9 / 16;
-  border-radius: 3px 3px 0 0;
+  border-radius: 6px;
   overflow: hidden;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
   background: #140A10;
-  box-shadow: inset 0 0 0 1px rgba(224, 181, 102, 0.55);
+  border: 1px solid rgba(224, 181, 102, 0.55);
 }
 
-.ds-bm-img {
+.ds-bm-gallery-card .ds-bm-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-}
-
-.ds-bm-cord {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 3px;
-  height: 10px;
-  transform: translateX(-50%);
-  background: linear-gradient(180deg, #B81D56, #6E0E2A);
-  z-index: 3;
-}
-
-.ds-bm-eyelet {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: #FFFBF8;
-  border: 1.8px solid #D9AF5F;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-  z-index: 4;
-}
-
-.ds-style-preview .ds-bm-cord {
-  height: 14px;
-}
-
-.ds-style-preview .ds-bm-eyelet {
-  top: 9px;
-  width: 11px;
-  height: 11px;
-  border-width: 2.2px;
 }
 
 .month-tab.has-bm-dot {
@@ -1942,32 +1946,29 @@ dialog.app-dialog::backdrop {
 
 .month-tab-bookmark-mobile {
   position: relative;
-  background: #180A11;
-  border-color: rgba(229, 188, 112, 0.58) !important;
-  padding: 3px 7px !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 2px 2px !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .ds-bm-mob-icon {
-  width: 20px;
+  width: 52px;
+  height: 30px;
   display: block;
-}
-
-.ds-bm-mob-icon .ds-bm-cord,
-.ds-bm-mob-icon .ds-bm-eyelet {
-  display: none;
 }
 
 .ds-bm-dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: 4px;
+  right: 6px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #E5BC70;
+  border: 1px solid #240812;
   box-shadow: 0 0 5px rgba(229, 188, 112, 0.9);
 }
 

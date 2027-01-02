@@ -90,8 +90,8 @@
 
 ### Alterações
 - **5 artes colecionáveis geradas com Nano Banana (`icons/bm-corvo.jpg`, `bm-rosa.jpg`, `bm-tarot.jpg`, `bm-morte.jpg`, `bm-adaga.jpg`):** otimizadas para `270×480` (30–49 KB cada) em estética editorial sombria inspirada na **DarkSide Books** (papel preto/bordô texturizado, hot-stamping ouro velho, gravura vitoriana, zero texto/marca d'água).
-- **Visual minimalista na aba lateral direita (`js/views-core.js`, `css/styles.css`):** removido o selo de texto `IR`/`AQUI` sob a fita lateral, mantendo apenas o marca-página físico com recorte *swallowtail*, cordão carmim, ilhós dourado e brilho sutil quando marcado.
-- **Service Worker & Testes:** todas as 5 imagens adicionadas ao `CORE_ASSETS` em `sw.js` (`planner-v32`) com `17/17` testes passando via `npm.cmd test`.
+- **Visual minimalista na aba lateral direita (`js/views-core.js`, `css/styles.css`):** formato de **bandeirinha/seta horizontal (*page-flag*)** saindo da borda direita das páginas junto às abas `JAN`–`DEZ`, com linha sutil de dobra translúcida e ponta em seta preenchida pela arte DarkSide escolhida (e galeria vertical completa no modal ao clicar).
+- **Service Worker & Testes:** todas as 5 imagens adicionadas ao `CORE_ASSETS` em `sw.js` (`planner-v33`) com `17/17` testes passando via `npm.cmd test`.
 
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).

@@ -35,15 +35,14 @@
     }).join('');
   }
 
-  function renderBookmarkArtSvg(styleId) {
+  function renderBookmarkArtSvg(styleId, variant) {
     var st = (Sto.BOOKMARK_STYLES || []).find(function (s) { return s.id === styleId; }) ||
       (Sto.BOOKMARK_STYLES && Sto.BOOKMARK_STYLES[0]) ||
       { id: 'corvo', name: 'Corvo & Lua', image: 'icons/bm-corvo.jpg' };
     var imgSrc = st.image || ('icons/bm-' + st.id + '.jpg');
+    var cls = variant === 'gallery' ? 'ds-bm-gallery-card' : 'ds-bm-flag';
     return (
-      '<span class="ds-bm-card">' +
-        '<span class="ds-bm-cord" aria-hidden="true"></span>' +
-        '<span class="ds-bm-eyelet" aria-hidden="true"></span>' +
+      '<span class="' + cls + '">' +
         '<img class="ds-bm-img" src="' + esc(imgSrc) + '" alt="" draggable="false">' +
       '</span>'
     );
@@ -139,7 +138,7 @@
       var active = st.id === currentStyle;
       return (
         '<button type="button" class="ds-style-card' + (active ? ' active' : '') + '" data-action="pick-bookmark-style" data-style="' + esc(st.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
-          '<div class="ds-style-preview">' + renderBookmarkArtSvg(st.id, 'gal_' + st.id) + '</div>' +
+          '<div class="ds-style-preview">' + renderBookmarkArtSvg(st.id, 'gallery') + '</div>' +
           '<strong>' + esc(st.name) + '</strong>' +
           '<small>' + esc(st.subtitle) + '</small>' +
         '</button>'

@@ -2034,7 +2034,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v32').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v33').catch(function () {});
   }
 
   render();
