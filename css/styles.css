@@ -13,7 +13,7 @@
   --line: #E8CED6;
   --line-strong: #D3A8B6;
   --ink: #2E0D18;
-  --ink-soft: #754857;
+  --ink-soft: #633847;
   --gold: #C89B54;
   --ok: #2D7A53;
   --ok-soft: #E4F4EB;
@@ -46,6 +46,24 @@ button, input, textarea, select {
 }
 
 button { cursor: pointer; }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+label.btn:focus-within,
+[tabindex]:focus-visible {
+  outline: 2.5px solid var(--magenta);
+  outline-offset: 2px;
+}
+
+.sidebar-menu button:focus-visible,
+.month-tabs button:focus-visible,
+.mobile-months-bar button:focus-visible,
+.mobile-topbar button:focus-visible {
+  outline-color: #FFFFFF;
+}
 
 .mobile-topbar, .mobile-months-bar, .mobile-only { display: none; }
 
@@ -536,6 +554,7 @@ button { cursor: pointer; }
   font-family: var(--font-serif);
   font-size: 38px;
   line-height: 1.04;
+  overflow-wrap: anywhere;
 }
 
 .cover-hero .cover-date-line {
@@ -558,9 +577,9 @@ button { cursor: pointer; }
   padding: 6px 12px;
   border-radius: 12px;
   font-size: 13px;
-  background: rgba(34, 4, 14, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 240, 245, 0.95);
+  background: rgba(34, 4, 14, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
 }
 
 .cover-hero p {
@@ -764,6 +783,32 @@ button { cursor: pointer; }
 
 .metric-delta.up { color: var(--ok); }
 .metric-delta.down { color: var(--magenta); }
+
+.metric-month-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.metric-month-code {
+  width: 34px;
+  font-weight: 700;
+  color: var(--bordo);
+  flex-shrink: 0;
+}
+
+.metric-month-bar {
+  flex: 1;
+  margin: 0;
+}
+
+.metric-month-val {
+  width: 72px;
+  text-align: right;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
 
 .progress-bar {
   height: 8px;
@@ -1183,7 +1228,8 @@ button { cursor: pointer; }
   font-size: 11px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  opacity: 0.85;
+  opacity: 0.95;
+  text-shadow: 0 1px 4px rgba(34, 4, 14, 0.45);
   margin-bottom: 6px;
 }
 
@@ -1192,15 +1238,17 @@ button { cursor: pointer; }
   font-family: var(--font-serif);
   font-size: 60px;
   line-height: 1;
+  text-shadow: 0 2px 8px rgba(34, 4, 14, 0.4);
+  overflow-wrap: anywhere;
 }
 
 .month-cover-quote-input {
   width: 100%;
   margin-top: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border: 1px dashed rgba(255, 255, 255, 0.42);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #FFF;
+  background: rgba(34, 4, 14, 0.34);
+  color: #FFFFFF;
   text-align: center;
   padding: 8px 12px;
   font-size: 15px;
@@ -1208,7 +1256,7 @@ button { cursor: pointer; }
   resize: none;
 }
 
-.month-cover-quote-input::placeholder { color: rgba(255, 240, 245, 0.72); }
+.month-cover-quote-input::placeholder { color: rgba(255, 245, 248, 0.88); }
 
 .month-cover-bottom {
   display: flex;
@@ -1704,5 +1752,17 @@ dialog.app-dialog::backdrop {
     gap: 0;
   }
 
+  .mood-check-item { min-height: 44px; padding: 6px 0; }
+  .dump-del-btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+
   .carousel-side-btn { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

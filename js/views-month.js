@@ -77,7 +77,7 @@
           '</div>' +
           '<div class="row-wrap">' +
             '<button type="button" class="btn btn-sm" data-action="shift-week" data-delta="-1" ' + (weekIdx === 0 ? 'disabled' : '') + '>◀ Anterior</button>' +
-            '<select class="select" style="width:auto;" data-action="pick-week">' + options + '</select>' +
+            '<select class="select" style="width:auto;" data-action="pick-week" aria-label="Selecionar semana">' + options + '</select>' +
             '<button type="button" class="btn btn-sm" data-action="shift-week" data-delta="1" ' + (weekIdx === weeks.length - 1 ? 'disabled' : '') + '>Próxima ▶</button>' +
           '</div>' +
         '</div>' +

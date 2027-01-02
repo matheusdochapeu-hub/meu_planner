@@ -206,10 +206,10 @@
 
     var monthBars = metrics.year.byMonth.map(function (m) {
       return (
-        '<div style="display:flex;align-items:center;gap:8px;font-size:12px;">' +
-          '<span style="width:34px;font-weight:700;color:var(--bordo);">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
-          '<div class="progress-bar" style="flex:1;margin:0;"><span style="width:' + m.completionPct + '%"></span></div>' +
-          '<span style="width:68px;text-align:right;color:var(--ink-soft);">' + m.done + '/' + m.totalTasks + ' (' + m.completionPct + '%)</span>' +
+        '<div class="metric-month-row">' +
+          '<span class="metric-month-code">' + esc(Cal.MONTHS[m.monthIndex].code) + '</span>' +
+          '<div class="progress-bar metric-month-bar"><span style="width:' + m.completionPct + '%"></span></div>' +
+          '<span class="metric-month-val">' + m.done + '/' + m.totalTasks + ' (' + m.completionPct + '%)</span>' +
         '</div>'
       );
     }).join('');
@@ -221,7 +221,7 @@
             '<h1 class="page-title">Métricas & Evolução</h1>' +
             '<p class="page-subtitle">O que foi feito, o que ficou pendente e a evolução comparada com os períodos anteriores.</p>' +
           '</div>' +
-          '<select class="select" style="width:auto;" data-action="pick-metrics-month">' + monthOpts + '</select>' +
+          '<select class="select" style="width:auto;" data-action="pick-metrics-month" aria-label="Mês das métricas">' + monthOpts + '</select>' +
         '</div>' +
         '<div class="grid-4">' +
           '<div class="metric-tile"><small>Tarefas em ' + esc(curM.monthName) + '</small><strong>' + curM.done + ' / ' + curM.totalTasks + '</strong><div class="metric-delta ' + (metrics.deltaCompletionPct >= 0 ? 'up' : 'down') + '">' + curM.completionPct + '% feitas · ' + deltaTaskTxt + '</div></div>' +
@@ -302,11 +302,11 @@
             '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="metas">Editar em Metas</button>' +
           '</div>' +
           '<div class="action-boxes">' +
-            '<div class="action-box"><label>Prazo</label><input class="input" type="text" value="' + esc(ap.deadline || '') + '" placeholder="Ex.: Março/2027 ou 30/06/2027" data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="deadline" maxlength="80"></div>' +
-            '<div class="action-box"><label>Por que essa meta importa pra você?</label><textarea class="textarea" placeholder="O propósito real por trás dessa meta..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="whyItMatters" maxlength="1000">' + esc(ap.whyItMatters || '') + '</textarea></div>' +
-            '<div class="action-box"><label>Pontos de atenção</label><textarea class="textarea" placeholder="Obstáculos, armadilhas ou cuidados..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="attentionPoints" maxlength="1000">' + esc(ap.attentionPoints || '') + '</textarea></div>' +
-            '<div class="action-box"><label>Estratégias & recursos úteis</label><textarea class="textarea" placeholder="Pessoas, ferramentas, cursos, rotinas..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="strategiesResources" maxlength="1000">' + esc(ap.strategiesResources || '') + '</textarea></div>' +
-            '<div class="action-box full"><label>O que fugiu do plano?</label><textarea class="textarea" placeholder="Imprevistos e ajustes aprendidos no caminho..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="offPlan" maxlength="1000">' + esc(ap.offPlan || '') + '</textarea></div>' +
+            '<div class="action-box"><label for="ap-dl-' + esc(g.id) + '">Prazo</label><input id="ap-dl-' + esc(g.id) + '" class="input" type="text" value="' + esc(ap.deadline || '') + '" placeholder="Ex.: Março/2027 ou 30/06/2027" data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="deadline" maxlength="80"></div>' +
+            '<div class="action-box"><label for="ap-why-' + esc(g.id) + '">Por que essa meta importa pra você?</label><textarea id="ap-why-' + esc(g.id) + '" class="textarea" placeholder="O propósito real por trás dessa meta..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="whyItMatters" maxlength="1000">' + esc(ap.whyItMatters || '') + '</textarea></div>' +
+            '<div class="action-box"><label for="ap-att-' + esc(g.id) + '">Pontos de atenção</label><textarea id="ap-att-' + esc(g.id) + '" class="textarea" placeholder="Obstáculos, armadilhas ou cuidados..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="attentionPoints" maxlength="1000">' + esc(ap.attentionPoints || '') + '</textarea></div>' +
+            '<div class="action-box"><label for="ap-str-' + esc(g.id) + '">Estratégias & recursos úteis</label><textarea id="ap-str-' + esc(g.id) + '" class="textarea" placeholder="Pessoas, ferramentas, cursos, rotinas..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="strategiesResources" maxlength="1000">' + esc(ap.strategiesResources || '') + '</textarea></div>' +
+            '<div class="action-box full"><label for="ap-off-' + esc(g.id) + '">O que fugiu do plano?</label><textarea id="ap-off-' + esc(g.id) + '" class="textarea" placeholder="Imprevistos e ajustes aprendidos no caminho..." data-action="edit-action-plan" data-id="' + esc(g.id) + '" data-field="offPlan" maxlength="1000">' + esc(ap.offPlan || '') + '</textarea></div>' +
           '</div>' +
         '</article>'
       );
@@ -517,10 +517,10 @@
             '</div>' +
           '</div>' +
           '<div class="grid-4">' +
-            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Título</label><input class="input" type="text" value="' + esc(selectedItem.title || '') + '" placeholder="Opcional" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="title" maxlength="120"></div>' +
-            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Frase / Nota</label><input class="input" type="text" value="' + esc(selectedItem.note || '') + '" placeholder="Opcional" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="note" maxlength="400"></div>' +
-            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Estilo</label><select class="select" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="frame">' + frameOpts + '</select></div>' +
-            '<div><label style="font-size:11px;font-weight:700;color:var(--vinho);">Trocar imagem</label><label class="btn btn-sm" style="display:block;text-align:center;">📷 Escolher<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="replace-vb-image" data-id="' + esc(selectedItem.id) + '"></label></div>' +
+            '<div><label class="field-label" for="vbEditTitle">Título</label><input id="vbEditTitle" class="input" type="text" value="' + esc(selectedItem.title || '') + '" placeholder="Opcional" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="title" maxlength="120"></div>' +
+            '<div><label class="field-label" for="vbEditNote">Frase / Nota</label><input id="vbEditNote" class="input" type="text" value="' + esc(selectedItem.note || '') + '" placeholder="Opcional" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="note" maxlength="400"></div>' +
+            '<div><label class="field-label" for="vbEditFrame">Estilo</label><select id="vbEditFrame" class="select" data-action="edit-vb" data-id="' + esc(selectedItem.id) + '" data-field="frame">' + frameOpts + '</select></div>' +
+            '<div><span class="field-label">Trocar imagem</span><label class="btn btn-sm" style="display:block;text-align:center;">📷 Escolher<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="replace-vb-image" data-id="' + esc(selectedItem.id) + '"></label></div>' +
           '</div>' +
           '<div class="grid-2">' +
             '<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">Tamanho (' + Number(selectedItem.w || 210) + 'px)<input style="flex:1;accent-color:var(--magenta);" type="range" min="120" max="420" value="' + Number(selectedItem.w || 210) + '" data-action="edit-vb-range" data-id="' + esc(selectedItem.id) + '" data-field="w"></label>' +
@@ -725,32 +725,32 @@
         '</div>' +
 
         '<section class="card stack">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Personalizar Capa Principal</h2>' +
+          '<h2 class="section-title">Personalizar Capa Principal</h2>' +
           '<div class="grid-3">' +
-            '<div><label style="font-size:12px;font-weight:700;">Nome na saudação</label><input class="input" type="text" value="' + esc(state.ownerName) + '" data-action="edit-profile" data-field="ownerName" maxlength="60"></div>' +
-            '<div><label style="font-size:12px;font-weight:700;">Título da capa</label><input class="input" type="text" value="' + esc(state.coverTitle) + '" data-action="edit-profile" data-field="coverTitle" maxlength="80"></div>' +
-            '<div><label style="font-size:12px;font-weight:700;">Frase / Subtítulo</label><input class="input" type="text" value="' + esc(state.coverSubtitle) + '" data-action="edit-profile" data-field="coverSubtitle" maxlength="140"></div>' +
+            '<div><label class="field-label" for="cfgOwnerName">Nome na saudação</label><input id="cfgOwnerName" class="input" type="text" value="' + esc(state.ownerName) + '" data-action="edit-profile" data-field="ownerName" maxlength="60"></div>' +
+            '<div><label class="field-label" for="cfgCoverTitle">Título da capa</label><input id="cfgCoverTitle" class="input" type="text" value="' + esc(state.coverTitle) + '" data-action="edit-profile" data-field="coverTitle" maxlength="80"></div>' +
+            '<div><label class="field-label" for="cfgCoverSubtitle">Frase / Subtítulo</label><input id="cfgCoverSubtitle" class="input" type="text" value="' + esc(state.coverSubtitle) + '" data-action="edit-profile" data-field="coverSubtitle" maxlength="140"></div>' +
           '</div>' +
         '</section>' +
 
         '<section class="card stack">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Abas do Menu Lateral</h2>' +
+          '<h2 class="section-title">Abas do Menu Lateral</h2>' +
           '<p class="page-subtitle">Oculte, reordene ou crie novas abas personalizadas.</p>' +
           '<div class="task-list">' + menuRows + '</div>' +
           '<form class="add-row" data-action="add-custom-menu">' +
-            '<input class="input" name="icon" type="text" value="🌷" style="width:68px;text-align:center;" maxlength="8">' +
-            '<input class="input" name="label" type="text" placeholder="Nome da nova aba do menu..." maxlength="40" required>' +
+            '<input class="input" name="icon" type="text" value="🌷" style="width:68px;text-align:center;" maxlength="8" aria-label="Ícone da nova aba">' +
+            '<input class="input" name="label" type="text" placeholder="Nome da nova aba do menu..." maxlength="40" aria-label="Nome da nova aba" required>' +
             '<button type="submit" class="btn btn-primary">+ Adicionar Aba</button>' +
           '</form>' +
         '</section>' +
 
         '<section class="card stack">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Imagens das Capas dos Meses</h2>' +
+          '<h2 class="section-title">Imagens das Capas dos Meses</h2>' +
           '<div class="grid-2">' + monthCoverRows + '</div>' +
         '</section>' +
 
         '<section class="card stack">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Backup Completo & Restauração</h2>' +
+          '<h2 class="section-title">Backup Completo & Restauração</h2>' +
           '<p class="page-subtitle">Exporte tudo (metas, plano de ação, tarefas, hábitos, descansos, humores, vision board e capas) em um arquivo JSON seguro.</p>' +
           '<div class="row-wrap">' +
             '<button type="button" class="btn btn-primary" data-action="export-backup">💾 Baixar Backup Completo (.json)</button>' +

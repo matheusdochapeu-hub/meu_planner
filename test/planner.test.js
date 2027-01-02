@@ -161,6 +161,14 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const appSrc = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
     assert.ok(!/window\.(confirm|alert|prompt)\s*\(/.test(appSrc), 'js/app.js não deve usar window.confirm/alert/prompt');
     assert.ok(!/(?<![.\w])(confirm|alert|prompt)\s*\(/.test(appSrc), 'js/app.js não deve usar diálogos nativos');
+    const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(__dirname, '../css/styles.css'), 'utf8');
+    assert.ok(htmlSrc.includes('<dialog class="app-dialog" id="confirmDialog"'));
+    assert.ok(htmlSrc.includes('<dialog class="app-dialog" id="installModal"'));
+    assert.ok(cssSrc.includes(':focus-visible'));
+    assert.ok(cssSrc.includes('prefers-reduced-motion: reduce'));
+    assert.ok(core.renderConfig(state).includes('for="cfgOwnerName"'));
+    assert.ok(core.renderMetricas(state, ui).includes('aria-label="Mês das métricas"'));
     assert.ok(core.renderConfig(state).includes('Backup Completo'));
     assert.ok(monthV.renderPlanejamentoSemanal(state, ui).includes('Semana 3 de 2027'));
     assert.ok(monthV.renderPlanejamentoMensalTab(state, ui).includes('Despejo de Janeiro'));

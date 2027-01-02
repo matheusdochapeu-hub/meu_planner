@@ -222,6 +222,13 @@
     }
   }
 
+  function focusViewport() {
+    var vp = document.getElementById('pageViewport');
+    if (vp && typeof vp.focus === 'function') {
+      try { vp.focus({ preventScroll: true }); } catch (_) { vp.focus(); }
+    }
+  }
+
   function render() {
     renderMenu();
     renderMonthTabs();
@@ -297,6 +304,7 @@
       ui.activeTab = 'inicio';
       closeDrawer();
       render();
+      focusViewport();
       return;
     }
 
@@ -308,12 +316,14 @@
       }
       closeDrawer();
       render();
+      focusViewport();
       return;
     }
 
     if (action === 'pick-mensal-month') {
       ui.mensalTabMonth = Math.max(0, Math.min(11, Number(target.getAttribute('data-month')) || 0));
       render();
+      focusViewport();
       return;
     }
 
@@ -324,6 +334,7 @@
       ui.turnDir = 'next';
       closeDrawer();
       render();
+      focusViewport();
       return;
     }
 
@@ -332,6 +343,7 @@
       ui.turnDir = nextP < ui.monthPage ? 'prev' : 'next';
       ui.monthPage = nextP;
       render();
+      focusViewport();
       return;
     }
 
@@ -340,6 +352,7 @@
       ui.turnDir = delta < 0 ? 'prev' : 'next';
       ui.monthPage = Math.max(0, ui.monthPage + delta);
       render();
+      focusViewport();
       return;
     }
 
@@ -1314,10 +1327,14 @@
   document.getElementById('closeMenuBtn').addEventListener('click', closeDrawer);
   document.getElementById('appBackdrop').addEventListener('click', closeDrawer);
 
+  var installModalPrevFocus = null;
+
   function openInstallModal() {
     var modal = document.getElementById('installModal');
     var stepsEl = document.getElementById('installModalSteps');
+    var okBtn = document.getElementById('okInstallModalBtn');
     if (!modal || !stepsEl) return;
+    installModalPrevFocus = document.activeElement;
     var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
     stepsEl.innerHTML = isIos
       ? '<li>Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima) no Safari.</li>' +
@@ -1325,12 +1342,22 @@
         '<li>Toque em <strong>Adicionar</strong> para abrir como aplicativo.</li>'
       : '<li>Abra o menu do navegador (<strong>⋮</strong> ou ícone de instalar na barra de endereço).</li>' +
         '<li>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>';
-    modal.hidden = false;
+    if (typeof modal.showModal === 'function') {
+      if (!modal.open) modal.showModal();
+    } else {
+      modal.setAttribute('open', '');
+    }
+    if (okBtn) okBtn.focus();
   }
 
   function closeInstallModal() {
     var modal = document.getElementById('installModal');
-    if (modal) modal.hidden = true;
+    if (modal && modal.open) modal.close();
+    var prev = installModalPrevFocus || document.getElementById('installAppSideBtn');
+    installModalPrevFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      prev.focus();
+    }
   }
 
   function triggerInstall() {
@@ -1365,6 +1392,17 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
   document.getElementById('closeInstallModalBtn').addEventListener('click', closeInstallModal);
   document.getElementById('okInstallModalBtn').addEventListener('click', closeInstallModal);
+
+  var installDlgEl = document.getElementById('installModal');
+  if (installDlgEl) {
+    installDlgEl.addEventListener('click', function (ev) {
+      if (ev.target === installDlgEl) closeInstallModal();
+    });
+    installDlgEl.addEventListener('cancel', function (ev) {
+      ev.preventDefault();
+      closeInstallModal();
+    });
+  }
 
   var confirmDlgEl = document.getElementById('confirmDialog');
   if (confirmDlgEl) {
