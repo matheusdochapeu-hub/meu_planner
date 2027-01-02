@@ -365,6 +365,27 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const appSrc = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
     const toggleBlock = appSrc.slice(appSrc.indexOf("action === 'toggle-daily-tracker'"), appSrc.indexOf("action === 'open-tracker-editor'"));
     assert.ok(toggleBlock.includes('persist(false)') && !toggleBlock.includes('persist(true)'), 'toggle-daily-tracker não deve re-renderizar a tela inteira');
+
+    // Migração automática para restaurar botão de Água caso tenha faltado em estados antigos (v1)
+    const legacyNoWater = Sto.sanitizeState({
+      dailyTrackers: [
+        { id: 'dt_alimentacao', emoji: '🥗', label: 'Alimentação' },
+        { id: 'dt_remedios', emoji: '💊', label: 'Remédios' }
+      ]
+    });
+    assert.equal(legacyNoWater.dailyTrackers[0].id, 'dt_agua');
+    assert.equal(legacyNoWater.dailyTrackers[0].emoji, '🥤');
+    assert.equal(legacyNoWater.dailyTrackerVersion, 2);
+
+    // Em estados já na versão 2, remoção explícita pelo usuário é respeitada
+    const v2RemovedWater = Sto.sanitizeState({
+      dailyTrackerVersion: 2,
+      dailyTrackers: [
+        { id: 'dt_alimentacao', emoji: '🥗', label: 'Alimentação' }
+      ]
+    });
+    assert.equal(v2RemovedWater.dailyTrackers.length, 1);
+    assert.equal(v2RemovedWater.dailyTrackers[0].id, 'dt_alimentacao');
   });
 
   it('cria e persiste o marca-páginas estilo DarkSide Books com 5 artes e navegação direta pela página inicial', () => {

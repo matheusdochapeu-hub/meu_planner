@@ -262,6 +262,7 @@
       customPages: {},
       moods: {},
       dailyTrackers: DEFAULT_DAILY_TRACKERS.map(function (t) { return Object.assign({}, t); }),
+      dailyTrackerVersion: 2,
       dailyTrackerLogs: {},
       calendarCategories: DEFAULT_CALENDAR_CATEGORIES.map(function (c) { return Object.assign({}, c); }),
       calendarEvents: [],
@@ -439,6 +440,12 @@
         acc.push({ id: tid, emoji: emoji, label: label });
         return acc;
       }, []);
+      var savedDtVer = Number(clean.dailyTrackerVersion) || 1;
+      if (savedDtVer < 2 && !seenDtIds.dt_agua) {
+        var aguaDef = DEFAULT_DAILY_TRACKERS[0];
+        base.dailyTrackers.unshift(Object.assign({}, aguaDef));
+      }
+      base.dailyTrackerVersion = 2;
     }
 
     if (clean.dailyTrackerLogs && typeof clean.dailyTrackerLogs === 'object') {

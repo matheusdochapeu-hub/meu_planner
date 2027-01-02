@@ -2345,7 +2345,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v40').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v41').catch(function () {});
   }
 
   render();
