@@ -303,40 +303,82 @@
 
   function renderMonthWeeksSlide(state, ui, m) {
     var weeks = Cal.getMonthWeeks(m.index);
-    var activeId = ui && ui.activeWeekId;
-    var weekIdx = weeks.findIndex(function (w) { return w.id === activeId; });
-    if (weekIdx < 0) {
-      var todayWkId = Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id;
-      var todayIdx = weeks.findIndex(function (w) { return w.id === todayWkId; });
-      weekIdx = todayIdx >= 0 ? todayIdx : 0;
-    }
-    var week = weeks[weekIdx];
 
-    var options = weeks.map(function (w) {
-      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' · ' + esc(w.rangeLabel) + '</option>';
-    }).join('');
+    var weekBoxes = weeks.map(function (week) {
+      var tasks = (state.weeklyTasks && state.weeklyTasks[week.id]) || [];
 
-    var weekPills = weeks.map(function (w) {
-      return '<button type="button" class="btn btn-sm ' + (w.id === week.id ? 'btn-primary' : '') + '" data-action="pick-month-week" data-week="' + esc(w.id) + '">Sem. ' + w.weekNumber + ' · ' + esc(w.rangeLabel) + '</button>';
-    }).join('');
+      var dayMoveOpts = week.days.map(function (d) {
+        return '<option value="daily:' + esc(d.iso) + '">→ ' + esc(Cal.WEEKDAYS_FULL_MON[d.weekdayMon]) + ' · ' + esc(Cal.formatShortBr(d.iso)) + '</option>';
+      }).join('');
 
-    var tasks = (state.weeklyTasks && state.weeklyTasks[week.id]) || [];
-    var wNote = (state.weeklyNotes && state.weeklyNotes[week.id]) || '';
+      var weekChips = tasks.length
+        ? tasks.map(function (t) {
+            return (
+              '<div class="dump-chip' + (t.done ? ' is-done' : '') + '" draggable="true" data-drag-scope="weekly" data-drag-key="' + esc(week.id) + '" data-drag-id="' + esc(t.id) + '">' +
+                '<span class="dump-grip" aria-hidden="true" title="Arraste para um dia da semana">⠿</span>' +
+                '<input class="task-checkbox" type="checkbox" ' + (t.done ? 'checked' : '') +
+                  ' data-action="toggle-task" data-scope="weekly" data-key="' + esc(week.id) + '" data-id="' + esc(t.id) + '" aria-label="Marcar tarefa">' +
+                '<input class="dump-chip-input" type="text" value="' + esc(t.text) + '" data-action="edit-task" data-scope="weekly" data-key="' + esc(week.id) + '" data-id="' + esc(t.id) + '" maxlength="300" aria-label="Editar tarefa da semana">' +
+                '<select class="dump-move-select" data-action="move-dump-item" data-from-scope="weekly" data-from-key="' + esc(week.id) + '" data-id="' + esc(t.id) + '" aria-label="Enviar para dia da semana">' +
+                  '<option value="">Mover...</option>' + dayMoveOpts +
+                '</select>' +
+                '<button type="button" class="dump-del-btn" data-action="delete-task" data-scope="weekly" data-key="' + esc(week.id) + '" data-id="' + esc(t.id) + '" aria-label="Excluir tarefa">✕</button>' +
+              '</div>'
+            );
+          }).join('')
+        : '<p class="page-subtitle" style="margin:0;">Nenhuma tarefa na semana ainda. Crie um botão acima ou envie pelo Despejo.</p>';
 
-    var dayCards = week.days.map(function (d) {
-      var list = (state.dailyTasks && state.dailyTasks[d.iso]) || [];
+      var dayColumns = week.days.map(function (d) {
+        var dayList = (state.dailyTasks && state.dailyTasks[d.iso]) || [];
+        var dayItemsHtml = dayList.length
+          ? dayList.map(function (dt) {
+              return (
+                '<div class="week-day-chip' + (dt.done ? ' is-done' : '') + '" draggable="true" data-drag-scope="daily" data-drag-key="' + esc(d.iso) + '" data-drag-id="' + esc(dt.id) + '">' +
+                  '<span class="dump-grip" aria-hidden="true" title="Arraste para outro dia ou de volta para a semana">⠿</span>' +
+                  '<input class="task-checkbox" type="checkbox" ' + (dt.done ? 'checked' : '') +
+                    ' data-action="toggle-task" data-scope="daily" data-key="' + esc(d.iso) + '" data-id="' + esc(dt.id) + '" aria-label="Marcar tarefa">' +
+                  '<input class="dump-chip-input" type="text" value="' + esc(dt.text) + '" data-action="edit-task" data-scope="daily" data-key="' + esc(d.iso) + '" data-id="' + esc(dt.id) + '" maxlength="300" aria-label="Editar tarefa do dia">' +
+                  '<button type="button" class="dump-del-btn" data-action="delete-task" data-scope="daily" data-key="' + esc(d.iso) + '" data-id="' + esc(dt.id) + '" aria-label="Excluir tarefa">✕</button>' +
+                '</div>'
+              );
+            }).join('')
+          : '<p class="week-day-empty">Solte aqui</p>';
+
+        return (
+          '<div class="week-day-drop-box" data-drop-zone="daily" data-drop-key="' + esc(d.iso) + '">' +
+            '<div class="week-day-drop-head">' +
+              '<strong>' + esc(Cal.WEEKDAYS_MON[d.weekdayMon]) + '</strong>' +
+              '<span>' + esc(Cal.formatShortBr(d.iso)) + '</span>' +
+            '</div>' +
+            '<div class="week-day-drop-list">' + dayItemsHtml + '</div>' +
+            '<form class="add-row week-day-add-row" data-action="add-task" data-scope="daily" data-key="' + esc(d.iso) + '">' +
+              '<input class="input" name="text" type="text" placeholder="+ Dia..." maxlength="300" required>' +
+              '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+            '</form>' +
+          '</div>'
+        );
+      }).join('');
+
       return (
-        '<div class="card" style="padding:12px;">' +
-          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
-            '<strong style="color:var(--bordo);">' + esc(Cal.WEEKDAYS_FULL_MON[d.weekdayMon]) + '</strong>' +
-            '<span class="pill-tag">' + esc(Cal.formatShortBr(d.iso)) + '</span>' +
+        '<article class="card stack week-board-card" style="gap:12px;">' +
+          '<div class="row-wrap card-head-between">' +
+            '<div>' +
+              '<strong style="font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Semana ' + week.weekNumber + '</strong>' +
+              '<span class="page-subtitle"> · ' + esc(week.rangeLabel) + '</span>' +
+            '</div>' +
+            '<span class="pill-tag">' + tasks.length + (tasks.length === 1 ? ' botão na semana' : ' botões na semana') + '</span>' +
           '</div>' +
-          '<div class="task-list">' + Core.renderTaskItems(list, 'daily', d.iso) + '</div>' +
-          '<form class="add-row" data-action="add-task" data-scope="daily" data-key="' + esc(d.iso) + '">' +
-            '<input class="input" name="text" type="text" placeholder="Tarefa do dia..." maxlength="300" required>' +
-            '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
-          '</form>' +
-        '</div>'
+
+          '<div class="week-pool-zone" data-drop-zone="weekly" data-drop-key="' + esc(week.id) + '">' +
+            '<form class="add-row" style="margin-top:0;margin-bottom:10px;" data-action="add-task" data-scope="weekly" data-key="' + esc(week.id) + '">' +
+              '<input class="input" name="text" type="text" placeholder="Escreva uma tarefa da Semana ' + week.weekNumber + ' para distribuir nos dias..." maxlength="300" required>' +
+              '<button type="submit" class="btn btn-sm btn-primary">+ Criar botão</button>' +
+            '</form>' +
+            '<div class="dump-tray">' + weekChips + '</div>' +
+          '</div>' +
+
+          '<div class="week-days-board">' + dayColumns + '</div>' +
+        '</article>'
       );
     }).join('');
 
@@ -345,41 +387,11 @@
         '<div class="page-header">' +
           '<div>' +
             '<h1 class="page-title">Planejamento Semanal de ' + esc(m.name) + '</h1>' +
-            '<p class="page-subtitle"><strong>Semana ' + week.weekNumber + ' de 2027</strong> · De ' + esc(Cal.formatBr(week.startIso)) + ' até ' + esc(Cal.formatBr(week.endIso)) + '</p>' +
+            '<p class="page-subtitle">Crie botões em cada semana e arraste para os dias de Segunda a Domingo — sincronizado automaticamente com a aba Despejo.</p>' +
           '</div>' +
-          '<div class="row-wrap">' +
-            '<button type="button" class="btn btn-sm" data-action="shift-month-week" data-month="' + m.index + '" data-delta="-1" ' + (weekIdx === 0 ? 'disabled' : '') + '>◀ Anterior</button>' +
-            '<select class="select" style="width:auto;" data-action="pick-week" aria-label="Selecionar semana de ' + esc(m.name) + '">' + options + '</select>' +
-            '<button type="button" class="btn btn-sm" data-action="shift-month-week" data-month="' + m.index + '" data-delta="1" ' + (weekIdx === weeks.length - 1 ? 'disabled' : '') + '>Próxima ▶</button>' +
-          '</div>' +
+          '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="mensal">💭 Abrir Despejo</button>' +
         '</div>' +
-
-        '<div class="row-wrap">' + weekPills + '</div>' +
-
-        '<div class="grid-2">' +
-          '<section class="card">' +
-            '<h3 style="margin-top:0;color:var(--bordo);">Tarefas da Semana ' + week.weekNumber + '</h3>' +
-            '<div class="task-list">' + Core.renderTaskItems(tasks, 'weekly', week.id) + '</div>' +
-            '<form class="add-row" data-action="add-task" data-scope="weekly" data-key="' + esc(week.id) + '">' +
-              '<input class="input" name="text" type="text" placeholder="Nova tarefa semanal..." maxlength="300" required>' +
-              '<button type="submit" class="btn btn-primary">+ Adicionar</button>' +
-            '</form>' +
-          '</section>' +
-          '<section class="card">' +
-            '<h3 style="margin-top:0;color:var(--bordo);">Notas & Foco da Semana</h3>' +
-            '<textarea class="textarea" style="min-height:130px;" placeholder="O que é prioridade máxima nesta semana?" data-action="edit-weekly-note" data-week="' + esc(week.id) + '" maxlength="1500">' + esc(wNote) + '</textarea>' +
-          '</section>' +
-        '</div>' +
-
-        '<section class="card">' +
-          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
-            '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos da Semana</h3>' +
-            '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Gerenciar hábitos</button>' +
-          '</div>' +
-          renderWeeklyHabitMatrix(state, week) +
-        '</section>' +
-
-        '<div class="grid-2">' + dayCards + '</div>' +
+        weekBoxes +
       '</div>'
     );
   }

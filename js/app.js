@@ -1347,6 +1347,7 @@
     }
 
     if (action === 'move-dump-item') {
+      var fromScope = target.getAttribute('data-from-scope') || 'dump';
       var fromKey = target.getAttribute('data-from-key');
       var mItemId = target.getAttribute('data-id');
       var destSpec = String(target.value || '');
@@ -1354,18 +1355,22 @@
       if (sepIdx <= 0) return;
       var dstScope = destSpec.slice(0, sepIdx);
       var dstKey = destSpec.slice(sepIdx + 1);
-      if ((dstScope !== 'dump' && dstScope !== 'weekly') || !dstKey) return;
-      var srcDumpArr = getTaskArray('dump', fromKey);
+      if ((dstScope !== 'dump' && dstScope !== 'weekly' && dstScope !== 'daily') || !dstKey) return;
+      var srcDumpArr = getTaskArray(fromScope, fromKey);
       var dstTargetArr = getTaskArray(dstScope, dstKey);
       if (srcDumpArr && dstTargetArr) {
         var fIdx = srcDumpArr.findIndex(function (x) { return x.id === mItemId; });
         if (fIdx >= 0) {
           var mvItem = srcDumpArr.splice(fIdx, 1)[0];
-          dstTargetArr.push({ id: Sec.makeSafeId('t'), text: mvItem.text, done: false });
+          dstTargetArr.push({
+            id: Sec.makeSafeId('t'),
+            text: mvItem.text,
+            done: (dstScope === 'weekly' || dstScope === 'daily') ? Boolean(mvItem.done) : false
+          });
           persist(true);
           var destLabel = dstScope === 'dump'
             ? (dstKey === 'geral' ? 'Despejo' : Cal.MONTHS[Number(dstKey)].name)
-            : ('Semana ' + dstKey.replace(/^w-/, ''));
+            : (dstScope === 'daily' ? Cal.formatShortBr(dstKey) : ('Semana ' + dstKey.replace(/^w-/, '')));
           showToast('Enviado para ' + destLabel + '!');
         }
       }
@@ -2070,7 +2075,7 @@
       var idx = srcArr.findIndex(function (x) { return x.id === dragTaskData.id; });
       if (idx >= 0) {
         var moved = srcArr.splice(idx, 1)[0];
-        dstArr.push({ id: Sec.makeSafeId('t'), text: moved.text, done: dstScope === 'weekly' ? Boolean(moved.done) : false });
+        dstArr.push({ id: Sec.makeSafeId('t'), text: moved.text, done: (dstScope === 'weekly' || dstScope === 'daily') ? Boolean(moved.done) : false });
         persist(true);
         if (dstScope === 'dump') {
           var dName = dstKey === 'geral' ? 'Despejo' : Cal.MONTHS[Number(dstKey)].name;
@@ -2511,7 +2516,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v48').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v49').catch(function () {});
   }
 
   render();

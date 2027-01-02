@@ -212,10 +212,11 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(!monthHabitsHtml.includes('Dias de Descanso'));
     const monthWeeksHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 3 });
     assert.ok(monthWeeksHtml.includes('Planejamento Semanal de Janeiro'));
-    assert.ok(monthWeeksHtml.includes('Tarefas da Semana 3'));
-    assert.ok(monthWeeksHtml.includes('Notas & Foco da Semana'));
-    assert.ok(monthWeeksHtml.includes('Rastreador de Hábitos da Semana'));
-    assert.ok(monthWeeksHtml.includes('Segunda') && monthWeeksHtml.includes('Domingo'));
+    assert.ok(monthWeeksHtml.includes('Semana 1'));
+    assert.ok(monthWeeksHtml.includes('Semana 3'));
+    assert.ok(monthWeeksHtml.includes('data-drop-zone="weekly" data-drop-key="w-1"'));
+    assert.ok(monthWeeksHtml.includes('data-drop-zone="daily" data-drop-key="2027-01-01"'));
+    assert.ok(monthWeeksHtml.includes('data-action="add-task" data-scope="weekly" data-key="w-1"'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 4 }).includes('Planejamento Diário'));
     const lastJanPageIdx = 4 + chunks3.length; // última página do mês (Resumo & Métricas)
     const monthSummaryHtml = monthV.renderMonthBook(state, { ...ui, monthPage: lastJanPageIdx });
