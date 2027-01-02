@@ -44,6 +44,7 @@ describe('Calendário 2027, Feriados, Fases da Lua e Estações', () => {
     assert.equal(Cal.MOON_PHASES_2027['2027-01-22'].phase, 'cheia');
     const moonJan2 = Cal.getMoonCycleStatus('2027-01-02');
     assert.equal(moonJan2.currentName, 'Lua Minguante');
+    assert.equal(moonJan2.dayOfPhase, 4);
     assert.equal(moonJan2.nextName, 'Lua Nova');
     assert.equal(moonJan2.daysUntilNext, 5);
     assert.equal(Cal.getZodiacForDate('2027-01-02').name, 'Capricórnio');

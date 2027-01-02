@@ -34,9 +34,10 @@
     var dayTasks = (state.dailyTasks && state.dailyTasks[dateIso]) || [];
     var dayNote = (state.dailyNotes && state.dailyNotes[dateIso]) || { goodThing: '', notes: '', moodNote: '' };
     var moonCycle = Cal.getMoonCycleStatus(dateIso);
-    var moonLineTxt = moonCycle.daysUntilNext === 0
-      ? (moonCycle.currentIcon + ' ' + moonCycle.currentName + ' (muda hoje!)')
-      : (moonCycle.currentIcon + ' ' + moonCycle.currentName + ' · faltam ' + moonCycle.daysUntilNext + (moonCycle.daysUntilNext === 1 ? ' dia' : ' dias') + ' para ' + moonCycle.nextIcon + ' ' + moonCycle.nextName + ' (' + moonCycle.nextDateBr + ')');
+    var moonLineTxt = moonCycle.currentIcon + ' ' + moonCycle.currentName + ' (dia ' + moonCycle.dayOfPhase + ') · ' +
+      (moonCycle.daysUntilNext === 0
+        ? 'muda hoje!'
+        : ('faltam ' + moonCycle.daysUntilNext + (moonCycle.daysUntilNext === 1 ? ' dia' : ' dias') + ' para ' + moonCycle.nextIcon + ' ' + moonCycle.nextName + ' (' + moonCycle.nextDateBr + ')'));
 
     var moodColumnsHtml = Sto.MOOD_CATEGORIES.map(function (cat) {
       var checks = cat.items.map(function (label) {

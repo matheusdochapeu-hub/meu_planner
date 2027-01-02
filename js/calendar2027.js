@@ -217,18 +217,25 @@
       }
     }
     var pCur = parseIso(iso);
+    var pStart = parseIso(cur.date);
     var pNxt = parseIso(nxt.date);
     var daysUntil = 0;
+    var dayOfPhase = 1;
     if (pCur && pNxt) {
       var utcCur = Date.UTC(pCur.year, pCur.monthIndex, pCur.day);
       var utcNxt = Date.UTC(pNxt.year, pNxt.monthIndex, pNxt.day);
       daysUntil = Math.max(0, Math.round((utcNxt - utcCur) / 86400000));
+      if (pStart) {
+        var utcStart = Date.UTC(pStart.year, pStart.monthIndex, pStart.day);
+        dayOfPhase = Math.max(1, 1 + Math.round((utcCur - utcStart) / 86400000));
+      }
     }
     var curInfo = MOON_PHASE_NAMES[cur.phase] || MOON_PHASE_NAMES.nova;
     var nxtInfo = MOON_PHASE_NAMES[nxt.phase] || MOON_PHASE_NAMES.crescente;
     return {
       currentIcon: curInfo.icon,
       currentName: curInfo.name,
+      dayOfPhase: dayOfPhase,
       nextIcon: nxtInfo.icon,
       nextName: nxtInfo.name,
       nextDateBr: formatShortBr(nxt.date),
