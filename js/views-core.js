@@ -161,71 +161,79 @@
     return true;
   }
 
-  function renderBookmarkRibbonMount(state, ui) {
+  function renderBookmarkSideTab(state, ui, isMobile) {
     var bm = (state && state.bookmark) || { style: 'corvo', target: null };
     var styleId = bm.style || 'corvo';
     var styleInfo = (Sto.BOOKMARK_STYLES || []).find(function (s) { return s.id === styleId; }) || { id: 'corvo', name: 'Corvo & Lua' };
     var target = bm.target || null;
-    var isHome = ui && ui.mode === 'tab' && ui.activeTab === 'inicio';
+    var isHome = Boolean(ui && ui.mode === 'tab' && ui.activeTab === 'inicio');
     var isHere = isCurrentPageBookmarked(state, ui);
+    var hasTarget = Boolean(target);
 
-    if (isHome) {
-      if (!target) {
-        return (
-          '<div class="ds-bookmark-empty-bar">' +
-            '<span class="page-subtitle">🔖 Nenhum marca-página colocado ainda · abra qualquer aba ou mês para marcar onde parou</span>' +
-            '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles">🎨 Arte DarkSide (' + esc(styleInfo.name) + ')</button>' +
-          '</div>'
-        );
-      }
+    var titleTxt = hasTarget
+      ? (isHome && !isHere
+        ? ('Marca-página: clique para ir direto para ' + target.label)
+        : (isHere
+          ? ('Marca-página colocado nesta página (' + styleInfo.name + ') — clique para editar ou tirar')
+          : ('Marca-página em ' + target.label + ' — clique para mover, ir ou trocar arte')))
+      : ('Marca-página (' + styleInfo.name + ') — clique para marcar esta página ou trocar arte');
+
+    if (isMobile) {
       return (
-        '<section class="ds-bookmark-home-stage" aria-label="Marca-página do livro">' +
-          '<button type="button" class="ds-bookmark-ribbon-btn" data-action="jump-to-bookmark" title="Ir direto para ' + esc(target.label) + '" aria-label="Abrir marca-página: ' + esc(target.label) + '">' +
-            renderBookmarkArtSvg(styleId, 'home') +
-          '</button>' +
-          '<div class="ds-bookmark-home-card">' +
-            '<div class="ds-bookmark-kicker">MARCA-PÁGINAS · ' + esc(styleInfo.name.toUpperCase()) + '</div>' +
-            '<strong class="ds-bookmark-dest">' + esc(target.label) + '</strong>' +
-            (target.sublabel ? '<div class="page-subtitle">' + esc(target.sublabel) + '</div>' : '') +
-            '<div class="row-wrap ds-bookmark-actions">' +
-              '<button type="button" class="btn btn-sm btn-primary" data-action="jump-to-bookmark">📖 Continuar daqui →</button>' +
-              '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles">🎨 Trocar arte</button>' +
-              '<button type="button" class="btn btn-sm btn-danger" data-action="clear-bookmark" aria-label="Remover marca-página">✕ Tirar</button>' +
-            '</div>' +
-          '</div>' +
-        '</section>'
+        '<button type="button" class="month-tab month-tab-bookmark-mobile' + (hasTarget ? ' has-bookmark' : '') + (isHere ? ' is-here' : '') + '"' +
+          ' data-action="bookmark-tab-click" aria-label="' + esc(titleTxt) + '" title="' + esc(titleTxt) + '">' +
+          '<span class="ds-bm-mob-icon" aria-hidden="true">' + renderBookmarkArtSvg(styleId, 'mob') + '</span>' +
+          (hasTarget ? '<span class="ds-bm-dot" aria-hidden="true"></span>' : '') +
+        '</button>'
       );
     }
 
-    // Demais páginas do planner: faixa discreta no topo do livro para colocar/mover/remover o marca-página
     return (
-      '<div class="ds-bookmark-page-bar">' +
-        (isHere
-          ? (
-            '<div class="ds-bookmark-here-badge">' +
-              '<span class="ds-bookmark-mini-tag" style="background:' + esc(styleInfo.bg || '#160B12') + ';color:' + esc(styleInfo.accent || '#D4A857') + ';">🔖</span>' +
-              '<strong>Marca-página colocado nesta página</strong>' +
-            '</div>' +
-            '<div class="row-wrap">' +
-              '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles">🎨 Arte</button>' +
-              '<button type="button" class="btn btn-sm btn-danger" data-action="clear-bookmark">✕ Tirar</button>' +
-            '</div>'
-          )
-          : (
-            '<div class="row-wrap">' +
-              '<button type="button" class="btn btn-sm ds-bookmark-place-btn" data-action="place-bookmark">🔖 Colocar marca-página aqui</button>' +
-              '<button type="button" class="btn btn-sm" data-action="open-bookmark-styles" title="Escolher estilo DarkSide">🎨 ' + esc(styleInfo.name) + '</button>' +
-            '</div>' +
-            (target
-              ? '<button type="button" class="btn btn-sm" data-action="jump-to-bookmark" title="Ir para onde o marca-página está">↪ Ir para: ' + esc(target.label) + '</button>'
-              : '')
-          )) +
-      '</div>'
+      '<button type="button" class="month-tab-bookmark' + (hasTarget ? ' has-bookmark' : '') + (isHere ? ' is-here' : '') + '"' +
+        ' data-action="bookmark-tab-click" aria-label="' + esc(titleTxt) + '" title="' + esc(titleTxt) + '">' +
+        renderBookmarkArtSvg(styleId, 'side') +
+        (hasTarget ? '<span class="ds-bm-side-pill" aria-hidden="true">' + (isHere ? 'AQUI' : 'IR') + '</span>' : '') +
+      '</button>'
     );
   }
 
-  function renderBookmarkStyleGallery(state) {
-    var currentStyle = (state && state.bookmark && state.bookmark.style) || 'corvo';
+  function renderBookmarkStyleGallery(state, ui) {
+    var bm = (state && state.bookmark) || { style: 'corvo', target: null };
+    var currentStyle = bm.style || 'corvo';
+    var target = bm.target || null;
+    var isHere = isCurrentPageBookmarked(state, ui);
+    var isHome = Boolean(ui && ui.mode === 'tab' && ui.activeTab === 'inicio');
+
+    var statusHtml = '';
+    if (target) {
+      statusHtml = (
+        '<div class="ds-dialog-status">' +
+          '<div class="ds-dialog-status-info">' +
+            '<span class="ds-bookmark-kicker">' + (isHere ? 'MARCA-PÁGINA ESTÁ NESTA PÁGINA' : 'MARCA-PÁGINA COLOCADO EM') + '</span>' +
+            '<strong>' + esc(target.label) + '</strong>' +
+            (target.sublabel ? '<small>' + esc(target.sublabel) + '</small>' : '') +
+          '</div>' +
+          '<div class="row-wrap">' +
+            (!isHere ? '<button type="button" class="btn btn-sm btn-primary" data-action="jump-to-bookmark">📖 Ir para lá →</button>' : '') +
+            (!isHere && !isHome ? '<button type="button" class="btn btn-sm" data-action="place-bookmark">🔖 Mover para esta página</button>' : '') +
+            '<button type="button" class="btn btn-sm btn-danger" data-action="clear-bookmark">✕ Tirar marca-página</button>' +
+          '</div>' +
+        '</div>'
+      );
+    } else {
+      statusHtml = (
+        '<div class="ds-dialog-status">' +
+          '<div class="ds-dialog-status-info">' +
+            '<span class="ds-bookmark-kicker">NENHUM MARCA-PÁGINA COLOCADO</span>' +
+            '<strong>' + (isHome ? 'Abra qualquer aba ou mês para marcar onde parou' : 'Marque esta página para voltar direto do Início') + '</strong>' +
+          '</div>' +
+          '<div class="row-wrap">' +
+            (!isHome ? '<button type="button" class="btn btn-sm btn-primary" data-action="place-bookmark">🔖 Colocar nesta página</button>' : '') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
     var cards = (Sto.BOOKMARK_STYLES || []).map(function (st) {
       var active = st.id === currentStyle;
       return (
@@ -236,7 +244,7 @@
         '</button>'
       );
     }).join('');
-    return '<div class="ds-style-grid">' + cards + '</div>';
+    return '<div class="stack" style="gap:12px;">' + statusHtml + '<div class="ds-style-grid">' + cards + '</div></div>';
   }
 
   function renderDailyTrackerButtons(state, dateIso) {
@@ -1493,8 +1501,9 @@
   root.PlannerViewsCore = {
     renderTaskItems: renderTaskItems,
     renderBookmarkArtSvg: renderBookmarkArtSvg,
-    renderBookmarkRibbonMount: renderBookmarkRibbonMount,
+    renderBookmarkSideTab: renderBookmarkSideTab,
     renderBookmarkStyleGallery: renderBookmarkStyleGallery,
+    isCurrentPageBookmarked: isCurrentPageBookmarked,
     renderDailyTrackerButtons: renderDailyTrackerButtons,
     renderTrackerEditorBody: renderTrackerEditorBody,
     renderInicio: renderInicio,

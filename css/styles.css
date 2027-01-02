@@ -1844,51 +1844,83 @@ dialog.app-dialog::backdrop {
   color: var(--bordo);
 }
 
-/* Marca-Páginas Editorial (inspirado na DarkSide Books) */
-.bookmark-mount {
-  margin-bottom: 14px;
-}
-
-.bookmark-mount:empty {
-  display: none;
-  margin-bottom: 0;
-}
-
-.ds-bookmark-home-stage {
+/* Marca-Páginas Editorial nas Abas Direitas (inspirado na DarkSide Books) */
+.month-tab-bookmark {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 12px 18px 14px 20px;
-  margin-top: -24px;
-  border-radius: 0 0 18px 18px;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(200, 155, 84, 0.16), transparent 52%),
-    linear-gradient(135deg, #240812 0%, #3F0A1D 58%, #5A0E24 100%);
-  border: 1px solid rgba(217, 175, 95, 0.38);
-  border-top: 0;
-  box-shadow:
-    inset 0 8px 16px -10px rgba(0, 0, 0, 0.65),
-    0 12px 26px rgba(46, 13, 24, 0.18);
-  color: #FFF8F5;
-}
-
-.ds-bookmark-ribbon-btn {
-  flex-shrink: 0;
   border: 0;
   padding: 0;
   background: transparent;
-  width: 78px;
-  margin-top: -12px;
-  margin-bottom: -18px;
-  display: block;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.48));
-  transition: transform 0.2s cubic-bezier(0.22, 0.8, 0.32, 1), filter 0.2s ease;
+  width: 52px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(3px 6px 8px rgba(46, 13, 24, 0.34));
+  transition: transform 0.16s ease, filter 0.16s ease;
 }
 
-.ds-bookmark-ribbon-btn:hover {
-  transform: translateY(4px) rotate(-1.2deg);
-  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.56));
+.month-tab-bookmark:hover {
+  transform: translateX(4px) translateY(2px);
+  filter: drop-shadow(5px 9px 12px rgba(46, 13, 24, 0.44));
+}
+
+.month-tab-bookmark.has-bookmark {
+  filter: drop-shadow(0 0 8px rgba(217, 175, 95, 0.55)) drop-shadow(3px 6px 9px rgba(46, 13, 24, 0.42));
+}
+
+.ds-bm-side-pill {
+  margin-top: -12px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #E5BC70, #C08C38);
+  color: #210710;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.month-tab.has-bm-dot {
+  position: relative;
+}
+
+.month-tab.has-bm-dot::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E5BC70;
+  border: 1px solid #240812;
+  box-shadow: 0 0 4px rgba(229, 188, 112, 0.85);
+}
+
+.month-tab-bookmark-mobile {
+  position: relative;
+  background: linear-gradient(160deg, #1E0B14, #3E0819);
+  border-color: rgba(229, 188, 112, 0.55) !important;
+  padding: 4px 8px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds-bm-mob-icon {
+  width: 20px;
+  display: block;
+}
+
+.ds-bm-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E5BC70;
+  box-shadow: 0 0 5px rgba(229, 188, 112, 0.9);
 }
 
 .ds-bookmark-svg {
@@ -1897,112 +1929,64 @@ dialog.app-dialog::backdrop {
   display: block;
 }
 
-.ds-bookmark-home-card {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .ds-bookmark-kicker {
+  display: block;
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 1.6px;
+  letter-spacing: 1.4px;
   text-transform: uppercase;
   color: #E5BC70;
 }
 
-.ds-bookmark-dest {
+.ds-dialog-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #240812 0%, #480B20 100%);
+  border: 1px solid rgba(217, 175, 95, 0.42);
+  color: #FFF8F5;
+}
+
+.ds-dialog-status-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ds-dialog-status-info strong {
   font-family: var(--font-serif);
-  font-size: 26px;
-  line-height: 1.08;
+  font-size: 21px;
+  line-height: 1.1;
   color: #FFFFFF;
 }
 
-.ds-bookmark-home-card .page-subtitle {
-  margin: 0;
+.ds-dialog-status-info small {
+  font-size: 12px;
   color: rgba(255, 240, 244, 0.84);
-  font-size: 12.5px;
 }
 
-.ds-bookmark-actions {
-  margin-top: 6px;
-}
-
-.ds-bookmark-home-card .btn {
-  background: rgba(255, 255, 255, 0.12);
+.ds-dialog-status .btn {
+  background: rgba(255, 255, 255, 0.14);
   border-color: rgba(229, 188, 112, 0.4);
   color: #FFF9FB;
 }
 
-.ds-bookmark-home-card .btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.ds-bookmark-home-card .btn-primary {
-  background: linear-gradient(135deg, #D9AF5F, #B88635);
+.ds-dialog-status .btn-primary {
+  background: linear-gradient(135deg, #E5BC70, #C08C38);
   border-color: transparent;
   color: #1F0810;
   font-weight: 700;
 }
 
-.ds-bookmark-home-card .btn-primary:hover {
-  background: linear-gradient(135deg, #E7C278, #C89643);
-}
-
-.ds-bookmark-home-card .btn-danger {
-  background: rgba(154, 22, 54, 0.38);
-  border-color: rgba(255, 182, 198, 0.35);
+.ds-dialog-status .btn-danger {
+  background: rgba(154, 22, 54, 0.48);
+  border-color: rgba(255, 182, 198, 0.4);
   color: #FFE4EA;
-}
-
-.ds-bookmark-empty-bar,
-.ds-bookmark-page-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  background: var(--paper-warm);
-  border: 1px solid var(--line);
-}
-
-.ds-bookmark-empty-bar .page-subtitle {
-  margin: 0;
-  font-size: 12.5px;
-}
-
-.ds-bookmark-here-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--bordo);
-}
-
-.ds-bookmark-mini-tag {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 28px;
-  border-radius: 6px 6px 2px 2px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.ds-bookmark-place-btn {
-  background: linear-gradient(135deg, #240812, #5A0E24);
-  border-color: #C89B54;
-  color: #FFF8F0;
-}
-
-.ds-bookmark-place-btn:hover {
-  background: linear-gradient(135deg, #3A0A1B, #7E1635);
-  color: #FFFFFF;
 }
 
 .dialog-card-gallery {
@@ -2056,22 +2040,6 @@ dialog.app-dialog::backdrop {
 }
 
 @media (max-width: 980px) {
-  .ds-bookmark-home-stage {
-    margin-top: -16px;
-    padding: 12px 14px;
-    gap: 12px;
-  }
-
-  .ds-bookmark-ribbon-btn {
-    width: 62px;
-    margin-top: -8px;
-    margin-bottom: -10px;
-  }
-
-  .ds-bookmark-dest {
-    font-size: 21px;
-  }
-
   .ds-style-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

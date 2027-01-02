@@ -79,6 +79,13 @@
 - **Fechamento mensal dedicado (`js/views-month.js`, `js/app.js`):** removido o bloco **Resumo & Métricas de \<Mês\>** da Visão Mensal (página 2) e movido para uma página própria de fechamento como a **última página de cada mês** (`totalPages = 4 + chunks.length`), mantendo os 3 cartões de métricas, os campos *Aprender pelo caminho* e *Como foi \<Mês\>?*, botão direto para **Métricas & Evolução**, swipe e suporte no marca-páginas.
 - **Service Worker & Testes:** atualizado para `planner-v30` com `17/17` testes passando via `npm.cmd test`.
 
+## [2027-01-02 14:15] - Marca-Páginas nas Abas Direitas de Mês (`planner-v31`)
+
+### Alterações
+- **Posicionamento limpo (`index.html`, `js/views-core.js`, `js/app.js`, `css/styles.css`):** removida a faixa superior de marca-páginas e os botões externos `🎨 Arte` / `✕ Tirar` de todas as páginas; o marca-página DarkSide Books agora aparece diretamente junto com as **abas direitas dos meses** (`#monthTabs` no desktop e `#mobileMonthsBar` no celular), com ponto dourado no mês marcado.
+- **Interação unificada no clique:** na página **Início**, clicar no marca-página leva direto para a página marcada; nas demais páginas (ou quando nenhum está colocado), clicar no marca-página abre o modal **Marca-Páginas DarkSide** com todas as ações (`Colocar nesta página`, `Ir para lá`, `Tirar marca-página` com Desfazer e os 5 modelos DarkSide).
+- **Service Worker & Testes:** atualizado para `planner-v31` com `17/17` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

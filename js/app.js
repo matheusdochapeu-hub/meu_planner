@@ -181,20 +181,23 @@
 
   function renderMonthTabs() {
     var homeActive = ui.mode === 'tab' && ui.activeTab === 'inicio';
+    var bmTarget = state.bookmark && state.bookmark.target;
+    var bmMonthIdx = bmTarget && bmTarget.mode === 'month' ? Number(bmTarget.activeMonth) : -1;
     var homeBtn = '<button type="button" class="month-tab month-tab-home ' + (homeActive ? 'active' : '') + '"' +
       (homeActive ? ' aria-current="page"' : '') +
       ' data-action="go-tab" data-tab="inicio" aria-label="Início" title="Início">✦</button>';
-    var tabsHtml = homeBtn + Cal.MONTHS.map(function (m) {
+    var monthsHtml = Cal.MONTHS.map(function (m) {
       var isActive = ui.mode === 'month' && ui.activeMonth === m.index;
-      return '<button type="button" class="month-tab ' + (isActive ? 'active' : '') + '"' +
+      var hasBm = bmMonthIdx === m.index;
+      return '<button type="button" class="month-tab ' + (isActive ? 'active' : '') + (hasBm ? ' has-bm-dot' : '') + '"' +
         (isActive ? ' aria-current="true"' : '') +
         ' style="background:' + m.color + ';" data-action="open-month" data-month="' + m.index + '" aria-label="' + Sec.escapeHtml(m.name) + '" title="' + Sec.escapeHtml(m.name) + '">' + m.code + '</button>';
     }).join('');
 
     var desktop = document.getElementById('monthTabs');
     var mobile = document.getElementById('mobileMonthsBar');
-    if (desktop) desktop.innerHTML = tabsHtml;
-    if (mobile) mobile.innerHTML = tabsHtml;
+    if (desktop) desktop.innerHTML = Core.renderBookmarkSideTab(state, ui, false) + homeBtn + monthsHtml;
+    if (mobile) mobile.innerHTML = Core.renderBookmarkSideTab(state, ui, true) + homeBtn + monthsHtml;
   }
 
   function renderViewport() {
@@ -231,17 +234,9 @@
     }
   }
 
-  function renderBookmark() {
-    var mount = document.getElementById('bookmarkMount');
-    if (mount && Core.renderBookmarkRibbonMount) {
-      mount.innerHTML = Core.renderBookmarkRibbonMount(state, ui);
-    }
-  }
-
   function render() {
     renderMenu();
     renderMonthTabs();
-    renderBookmark();
     renderViewport();
   }
 
@@ -478,6 +473,43 @@
       return;
     }
 
+    if (action === 'bookmark-tab-click') {
+      var curBm = state.bookmark && state.bookmark.target;
+      var onHome = ui.mode === 'tab' && ui.activeTab === 'inicio';
+      if (onHome && curBm && !Core.isCurrentPageBookmarked(state, ui)) {
+        // Da página inicial, clicar no marca-página leva direto para onde parou
+        ui.mode = curBm.mode === 'month' ? 'month' : 'tab';
+        if (ui.mode === 'month') {
+          ui.activeMonth = Math.max(0, Math.min(11, Number(curBm.activeMonth) || 0));
+          ui.monthPage = Math.max(0, Number(curBm.monthPage) || 0);
+          if (curBm.activeWeekId) ui.activeWeekId = curBm.activeWeekId;
+          ui.turnDir = 'next';
+        } else if (curBm.activeTab === 'semanal') {
+          var allW = Cal.getYearWeeks2027();
+          var wFound = allW.find(function (w) { return w.id === curBm.activeWeekId; }) || allW[0];
+          var wD = wFound ? (Cal.parseIso(wFound.endIso) || { monthIndex: 0 }) : { monthIndex: 0 };
+          ui.mode = 'month';
+          ui.activeMonth = Math.max(0, Math.min(11, wD.monthIndex));
+          ui.monthPage = 2;
+          if (wFound) ui.activeWeekId = wFound.id;
+          ui.turnDir = 'next';
+        } else {
+          ui.activeTab = curBm.activeTab || 'inicio';
+          if (curBm.activeWeekId) ui.activeWeekId = curBm.activeWeekId;
+          if (curBm.activeTab === 'mensal') {
+            ui.mensalTabMonth = curBm.mensalTabMonth === 'geral' ? 'geral' : Math.max(0, Math.min(11, Number(curBm.mensalTabMonth) || 0));
+          }
+          if (curBm.selectedDate && Sec.DATE_RE.test(curBm.selectedDate)) ui.selectedDate = curBm.selectedDate;
+        }
+        closeDrawer();
+        render();
+        focusViewport();
+      } else {
+        openBookmarkStyleDialog();
+      }
+      return;
+    }
+
     if (action === 'place-bookmark') {
       if (!state.bookmark || typeof state.bookmark !== 'object') {
         state.bookmark = { style: 'corvo', target: null };
@@ -485,7 +517,9 @@
       var nextTarget = describeCurrentBookmarkTarget();
       state.bookmark.target = nextTarget;
       persist(false);
-      renderBookmark();
+      renderMonthTabs();
+      renderBookmarkStyleDialog();
+      closeBookmarkStyleDialog();
       showToast('Marca-página colocado em ' + nextTarget.label + '!');
       return;
     }
@@ -493,6 +527,7 @@
     if (action === 'jump-to-bookmark') {
       var bt = state.bookmark && state.bookmark.target;
       if (!bt) return;
+      closeBookmarkStyleDialog();
       ui.mode = bt.mode === 'month' ? 'month' : 'tab';
       if (ui.mode === 'month') {
         ui.activeMonth = Math.max(0, Math.min(11, Number(bt.activeMonth) || 0));
@@ -500,7 +535,6 @@
         if (bt.activeWeekId) ui.activeWeekId = bt.activeWeekId;
         ui.turnDir = 'next';
       } else if (bt.activeTab === 'semanal') {
-        // Migra marca-página antigo da aba Semanal para o slide Semanal do mês correspondente
         var allWks = Cal.getYearWeeks2027();
         var wkObj = allWks.find(function (w) { return w.id === bt.activeWeekId; }) || allWks[0];
         var wkDate = wkObj ? (Cal.parseIso(wkObj.endIso) || { monthIndex: 0 }) : { monthIndex: 0 };
@@ -527,7 +561,9 @@
       var prevBmTarget = state.bookmark && state.bookmark.target ? Object.assign({}, state.bookmark.target) : null;
       if (state.bookmark) state.bookmark.target = null;
       persist(false);
-      renderBookmark();
+      renderMonthTabs();
+      renderBookmarkStyleDialog();
+      closeBookmarkStyleDialog();
       if (prevBmTarget) {
         showToast('Marca-página removido.', {
           label: 'Desfazer',
@@ -535,7 +571,7 @@
             if (!state.bookmark) state.bookmark = { style: 'corvo', target: null };
             state.bookmark.target = prevBmTarget;
             persist(false);
-            renderBookmark();
+            renderMonthTabs();
           }
         });
       }
@@ -556,7 +592,7 @@
         }
         state.bookmark.style = nextStyle;
         persist(false);
-        renderBookmark();
+        renderMonthTabs();
         renderBookmarkStyleDialog();
       }
       return;
@@ -1896,7 +1932,7 @@
   function renderBookmarkStyleDialog() {
     var body = document.getElementById('bookmarkStyleBody');
     if (body && Core.renderBookmarkStyleGallery) {
-      body.innerHTML = Core.renderBookmarkStyleGallery(state);
+      body.innerHTML = Core.renderBookmarkStyleGallery(state, ui);
     }
   }
 
@@ -1998,7 +2034,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v30').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v31').catch(function () {});
   }
 
   render();

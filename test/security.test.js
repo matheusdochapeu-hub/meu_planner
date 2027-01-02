@@ -77,7 +77,7 @@ describe('Blindagem de Segurança (/blindar)', () => {
   it('sw.js e _headers estão presentes e consistentes', () => {
     const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
     const headers = fs.readFileSync(path.join(__dirname, '../_headers'), 'utf8');
-    assert.ok(sw.includes("CACHE_VERSION = 'planner-v30'"));
+    assert.ok(sw.includes("CACHE_VERSION = 'planner-v31'"));
     assert.ok(headers.includes('X-Frame-Options: DENY'));
     assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
   });

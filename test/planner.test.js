@@ -410,28 +410,30 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     vm.runInContext(coreCode, sb);
     const core = sb.window.PlannerViewsCore;
 
-    const homeBmHtml = core.renderBookmarkRibbonMount(restored, { mode: 'tab', activeTab: 'inicio' });
-    assert.ok(homeBmHtml.includes('ds-bookmark-home-stage'));
-    assert.ok(homeBmHtml.includes('Março · Diário (7 a 9)'));
-    assert.ok(homeBmHtml.includes('MEMENTO MORI'));
-    assert.ok(homeBmHtml.includes('data-action="jump-to-bookmark"'));
+    const sideHomeHtml = core.renderBookmarkSideTab(restored, { mode: 'tab', activeTab: 'inicio' }, false);
+    assert.ok(sideHomeHtml.includes('month-tab-bookmark'));
+    assert.ok(sideHomeHtml.includes('data-action="bookmark-tab-click"'));
+    assert.ok(sideHomeHtml.includes('MEMENTO MORI'));
+    assert.ok(sideHomeHtml.includes('Março · Diário (7 a 9)'));
 
-    const markedPageHtml = core.renderBookmarkRibbonMount(restored, { mode: 'month', activeMonth: 2, monthPage: 5 });
-    assert.ok(markedPageHtml.includes('Marca-página colocado nesta página'));
+    const sideMobHtml = core.renderBookmarkSideTab(restored, { mode: 'tab', activeTab: 'inicio' }, true);
+    assert.ok(sideMobHtml.includes('month-tab-bookmark-mobile'));
 
-    const otherPageHtml = core.renderBookmarkRibbonMount(restored, { mode: 'tab', activeTab: 'leituras' });
-    assert.ok(otherPageHtml.includes('data-action="place-bookmark"'));
-    assert.ok(otherPageHtml.includes('Ir para: Março · Diário (7 a 9)'));
+    const galleryHereHtml = core.renderBookmarkStyleGallery(restored, { mode: 'month', activeMonth: 2, monthPage: 5 });
+    assert.ok(galleryHereHtml.includes('MARCA-PÁGINA ESTÁ NESTA PÁGINA'));
+    assert.ok(galleryHereHtml.includes('data-action="clear-bookmark"'));
 
-    const galleryHtml = core.renderBookmarkStyleGallery(restored);
-    assert.ok(galleryHtml.includes('Corvo &amp; Lua'));
-    assert.ok(galleryHtml.includes('Rosa Sangue'));
-    assert.ok(galleryHtml.includes('Arcano Lunar'));
-    assert.ok(galleryHtml.includes('Memento Mori'));
-    assert.ok(galleryHtml.includes('Adaga Estelar'));
+    const galleryOtherHtml = core.renderBookmarkStyleGallery(restored, { mode: 'tab', activeTab: 'leituras' });
+    assert.ok(galleryOtherHtml.includes('data-action="place-bookmark"'));
+    assert.ok(galleryOtherHtml.includes('data-action="jump-to-bookmark"'));
+    assert.ok(galleryOtherHtml.includes('Corvo &amp; Lua'));
+    assert.ok(galleryOtherHtml.includes('Rosa Sangue'));
+    assert.ok(galleryOtherHtml.includes('Arcano Lunar'));
+    assert.ok(galleryOtherHtml.includes('Memento Mori'));
+    assert.ok(galleryOtherHtml.includes('Adaga Estelar'));
 
     const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-    assert.ok(htmlSrc.includes('id="bookmarkMount"'));
+    assert.ok(!htmlSrc.includes('id="bookmarkMount"'), 'barra superior de marca-página deve ter sido removida');
     assert.ok(htmlSrc.includes('id="bookmarkStyleDialog"'));
   });
 
