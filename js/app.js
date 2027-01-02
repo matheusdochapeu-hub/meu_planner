@@ -20,7 +20,8 @@
     selectedDate: Cal.getDefaultPlannerDate(),
     activeWeekId: Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id,
     holidayFilter: 'all',
-    selectedVbId: ''
+    selectedVbId: '',
+    weather: { temp: null, humidity: null, rainChance: null, fetchedAt: 0 }
   };
 
   var deferredInstallPrompt = null;
@@ -266,11 +267,15 @@
       return;
     }
 
-    if (action === 'set-mood') {
+    if (action === 'toggle-mood-btn') {
       var mDate = target.getAttribute('data-date');
       var mVal = target.getAttribute('data-mood');
-      if (Sec.DATE_RE.test(mDate)) {
-        state.moods[mDate] = mVal;
+      if (Sec.DATE_RE.test(mDate) && mVal) {
+        var curList = Sto.getMoodList(state, mDate).slice();
+        var pos = curList.indexOf(mVal);
+        if (pos >= 0) curList.splice(pos, 1);
+        else curList.push(mVal);
+        state.moods[mDate] = curList;
         persist(true);
       }
       return;
@@ -519,6 +524,19 @@
       return;
     }
 
+    if (action === 'toggle-mood') {
+      var tmDate = target.getAttribute('data-date');
+      var tmVal = target.getAttribute('data-mood');
+      if (!Sec.DATE_RE.test(tmDate) || !tmVal) return;
+      var mList = Sto.getMoodList(state, tmDate).slice();
+      var mPos = mList.indexOf(tmVal);
+      if (target.checked && mPos < 0) mList.push(tmVal);
+      else if (!target.checked && mPos >= 0) mList.splice(mPos, 1);
+      state.moods[tmDate] = mList;
+      persist(false);
+      return;
+    }
+
     if (action === 'toggle-wish') {
       var wid = target.getAttribute('data-id');
       var w = state.wishlist.find(function (x) { return x.id === wid; });
@@ -643,8 +661,8 @@
       var d = target.getAttribute('data-date');
       var f = target.getAttribute('data-field');
       if (!Sec.DATE_RE.test(d)) return;
-      if (!state.dailyNotes[d]) state.dailyNotes[d] = { goodThing: '', notes: '' };
-      if (f === 'goodThing' || f === 'notes') {
+      if (!state.dailyNotes[d]) state.dailyNotes[d] = { goodThing: '', notes: '', moodNote: '' };
+      if (f === 'goodThing' || f === 'notes' || f === 'moodNote') {
         state.dailyNotes[d][f] = Sec.cleanText(target.value, 1500);
         persist(false);
       }
@@ -1048,9 +1066,32 @@
   document.getElementById('closeInstallModalBtn').addEventListener('click', closeInstallModal);
   document.getElementById('okInstallModalBtn').addEventListener('click', closeInstallModal);
 
+  function fetchRibeiraoWeather() {
+    if (typeof fetch !== 'function') return;
+    if (Date.now() - (ui.weather.fetchedAt || 0) < 15 * 60 * 1000) return;
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=-21.1704&longitude=-47.8103&current=temperature_2m,relative_humidity_2m&daily=precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=1';
+    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (!data || !data.current) return;
+      ui.weather = {
+        temp: data.current.temperature_2m,
+        humidity: data.current.relative_humidity_2m,
+        rainChance: data.daily && data.daily.precipitation_probability_max ? data.daily.precipitation_probability_max[0] : null,
+        fetchedAt: Date.now()
+      };
+      var el = document.getElementById('coverWeatherLine');
+      if (el) {
+        var t = ui.weather.temp != null ? Math.round(ui.weather.temp) + '°C' : '--°C';
+        var h = ui.weather.humidity != null ? Math.round(ui.weather.humidity) + '%' : '--%';
+        var c = ui.weather.rainChance != null ? Math.round(ui.weather.rainChance) + '%' : '--%';
+        el.textContent = 'Estão ' + t + ' em Ribeirão Preto - SP, a umidade atual é ' + h + ' com ' + c + ' de chances de chuva para hoje.';
+      }
+    }).catch(function () {});
+  }
+
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v14').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v15').catch(function () {});
   }
 
   render();
+  fetchRibeiraoWeather();
 })();

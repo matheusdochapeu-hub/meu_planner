@@ -69,7 +69,7 @@ describe('Blindagem de Segurança (/blindar)', () => {
     const parsed = Sto.parseBackupJson(maliciousJson);
     assert.equal(parsed.ownerName, 'Scarlet');
     assert.equal(parsed.coverImageDataUrl, '');
-    assert.equal(parsed.moods['2027-01-01'], 'radiante');
+    assert.deepEqual(parsed.moods['2027-01-01'], ['radiante']);
     assert.equal(parsed.moods['invalid-date'], undefined);
     assert.equal(({}).polluted, undefined);
   });
@@ -77,7 +77,7 @@ describe('Blindagem de Segurança (/blindar)', () => {
   it('sw.js e _headers estão presentes e consistentes', () => {
     const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
     const headers = fs.readFileSync(path.join(__dirname, '../_headers'), 'utf8');
-    assert.ok(sw.includes("CACHE_VERSION = 'planner-v14'"));
+    assert.ok(sw.includes("CACHE_VERSION = 'planner-v15'"));
     assert.ok(headers.includes('X-Frame-Options: DENY'));
     assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
   });

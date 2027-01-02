@@ -28,10 +28,11 @@
   function renderInicio(state, ui) {
     var dateIso = ui.selectedDate || Cal.getDefaultPlannerDate();
     var p = Cal.parseIso(dateIso) || { year: 2027, monthIndex: 0, day: 1 };
+    var wkIdx = Cal.getWeekdayMon(p.year, p.monthIndex, p.day);
     var meta = Cal.getDayMeta(dateIso);
-    var currentMood = (state.moods && state.moods[dateIso]) || '';
+    var selectedMoods = Sto.getMoodList(state, dateIso);
     var dayTasks = (state.dailyTasks && state.dailyTasks[dateIso]) || [];
-    var dayNote = (state.dailyNotes && state.dailyNotes[dateIso]) || { goodThing: '', notes: '' };
+    var dayNote = (state.dailyNotes && state.dailyNotes[dateIso]) || { goodThing: '', notes: '', moodNote: '' };
     var metrics = Sto.computePeriodComparison(state, p.monthIndex);
     var curM = metrics.currentMonth;
     var prevM = metrics.previousMonth;
@@ -44,14 +45,18 @@
       return '<button type="button" class="sticker-chip ' + (s.active ? 'active' : '') + '" data-action="toggle-sticker" data-id="' + esc(s.id) + '">' + esc(s.emoji) + ' ' + esc(s.label) + '</button>';
     }).join('');
 
-    var moodButtons = Sto.MOOD_OPTIONS.map(function (m) {
-      return (
-        '<button type="button" class="mood-btn ' + (currentMood === m.id ? 'selected' : '') + '"' +
-        ' data-action="set-mood" data-date="' + esc(dateIso) + '" data-mood="' + esc(m.id) + '">' +
-          '<span class="mood-emoji">' + esc(m.emoji) + '</span>' +
-          '<span>' + esc(m.label) + '</span>' +
-        '</button>'
-      );
+    var moodColumnsHtml = Sto.MOOD_CATEGORIES.map(function (cat) {
+      var checks = cat.items.map(function (label) {
+        var isChecked = selectedMoods.indexOf(label) >= 0;
+        return (
+          '<label class="mood-check-item">' +
+            '<input class="task-checkbox" type="checkbox" ' + (isChecked ? 'checked' : '') +
+              ' data-action="toggle-mood" data-date="' + esc(dateIso) + '" data-mood="' + esc(label) + '">' +
+            '<span>' + esc(label) + '</span>' +
+          '</label>'
+        );
+      }).join('');
+      return '<div class="mood-col"><h3>' + esc(cat.title) + '</h3>' + checks + '</div>';
     }).join('');
 
     var deltaTaskTxt = prevM
@@ -83,18 +88,21 @@
       );
     }).join('');
 
-    var customTitle = state.coverTitle && state.coverTitle !== 'Planner 2027' ? state.coverTitle : '';
-    var heroHeadline = customTitle
-      ? ('<h1>' + esc(customTitle) + '</h1><p>' + esc(state.coverSubtitle) + '</p>')
-      : ('<h1 style="margin-bottom:14px;">' + esc(state.coverSubtitle) + '</h1>');
+    var weather = (ui && ui.weather) || {};
+    var tempTxt = weather.temp != null ? (Math.round(weather.temp) + '°C') : '--°C';
+    var humTxt = weather.humidity != null ? (Math.round(weather.humidity) + '%') : '--%';
+    var rainTxt = weather.rainChance != null ? (Math.round(weather.rainChance) + '%') : '--%';
+    var weekdayStr = Cal.WEEKDAYS_FULL_MON[wkIdx].toLowerCase();
+    var monthStr = Cal.MONTHS[p.monthIndex].name.toLowerCase();
 
     return (
       '<div class="stack">' +
         '<section class="cover-hero">' +
           coverImg +
           '<div class="cover-hero-content">' +
-            '<span class="cover-greeting">Olá, ' + esc(state.ownerName) + '! · 2027</span>' +
-            heroHeadline +
+            '<h1 class="cover-hello">Olá ' + esc(state.ownerName) + ',</h1>' +
+            '<p class="cover-date-line">Hoje é dia ' + Cal.pad2(p.day) + ', ' + esc(weekdayStr) + ' do mês de ' + esc(monthStr) + ' de 2027.</p>' +
+            '<p class="cover-weather-line" id="coverWeatherLine">Estão ' + esc(tempTxt) + ' em Ribeirão Preto - SP, a umidade atual é ' + esc(humTxt) + ' com ' + esc(rainTxt) + ' de chances de chuva para hoje.</p>' +
             '<div class="row-wrap">' +
               '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">🖼️ Capa principal<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-main-cover"></label>' +
               (state.coverImageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-main-cover">Remover imagem</button>' : '') +
@@ -116,7 +124,7 @@
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
             '<div>' +
               '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">Como está seu humor hoje?</h2>' +
-              '<p class="page-subtitle">Dia selecionado: <strong>' + esc(Cal.formatBr(dateIso)) + '</strong></p>' +
+              '<p class="page-subtitle">Dia selecionado: <strong>' + esc(Cal.formatBr(dateIso)) + '</strong> · Marque uma ou mais emoções</p>' +
             '</div>' +
             '<div class="row-wrap">' +
               '<button type="button" class="btn btn-sm" data-action="shift-date" data-delta="-1">◀ Ontem</button>' +
@@ -125,7 +133,11 @@
             '</div>' +
           '</div>' +
           '<div class="row-wrap" style="margin-bottom:10px;">' + dayMetaBadges.join('') + '</div>' +
-          '<div class="mood-grid">' + moodButtons + '</div>' +
+          '<div class="mood-columns">' + moodColumnsHtml + '</div>' +
+          '<div style="margin-top:12px;">' +
+            '<label style="font-size:12px;font-weight:700;color:var(--vinho);display:block;margin-bottom:4px;">Como você está se sentindo hoje? (escreva livremente)</label>' +
+            '<textarea class="textarea" placeholder="Descreva seus sentimentos, pensamentos ou o porquê de estar se sentindo assim..." data-action="edit-daily-note" data-date="' + esc(dateIso) + '" data-field="moodNote" maxlength="1500">' + esc(dayNote.moodNote || '') + '</textarea>' +
+          '</div>' +
         '</section>' +
 
         '<section class="card">' +

@@ -13,14 +13,53 @@
   var STORAGE_KEY = 'scarlet_planner_2027_v1';
   var SCHEMA_VERSION = 1;
 
-  var MOOD_OPTIONS = [
-    { id: 'radiante', emoji: '✨', label: 'Radiante' },
-    { id: 'bem', emoji: '🌸', label: 'Bem' },
-    { id: 'tranquila', emoji: '🍵', label: 'Tranquila' },
-    { id: 'foco', emoji: '🔥', label: 'Foco total' },
-    { id: 'cansada', emoji: '🌙', label: 'Cansada' },
-    { id: 'ansiosa', emoji: '🫧', label: 'Sensível' }
+  var MOOD_CATEGORIES = [
+    {
+      title: 'Alegria e Energia',
+      items: ['Entusiasmada', 'Grata', 'Orgulhosa', 'Inspirada', 'Confiante', 'Empolgada']
+    },
+    {
+      title: 'Calma e Equilíbrio',
+      items: ['Serena', 'Aliviada', 'Satisfeita', 'Segura', 'Acolhida', 'Leve']
+    },
+    {
+      title: 'Tristeza e Desânimo',
+      items: ['Melancólica', 'Solitária', 'Decepcionada', 'Nostálgica', 'Apática', 'Vulnerável']
+    },
+    {
+      title: 'Medo e Ansiedade',
+      items: ['Apreensiva', 'Insegura', 'Sobrecarregada', 'Preocupada', 'Confusa', 'Pressionada']
+    },
+    {
+      title: 'Raiva e Frustração',
+      items: ['Impaciente', 'Indignada', 'Incomodada', 'Magoada', 'Estressada', 'Exausta']
+    }
   ];
+
+  var MOOD_OPTIONS = [
+    { id: 'radiante', emoji: '✨', label: 'Entusiasmada' },
+    { id: 'bem', emoji: '🌸', label: 'Grata' },
+    { id: 'tranquila', emoji: '🍵', label: 'Serena' },
+    { id: 'foco', emoji: '🔥', label: 'Confiante' },
+    { id: 'cansada', emoji: '🌙', label: 'Exausta' },
+    { id: 'ansiosa', emoji: '🫧', label: 'Apreensiva' }
+  ];
+
+  function getValidMoodSet() {
+    var set = {};
+    MOOD_CATEGORIES.forEach(function (cat) {
+      cat.items.forEach(function (item) { set[item] = true; });
+    });
+    MOOD_OPTIONS.forEach(function (m) { set[m.id] = true; });
+    return set;
+  }
+
+  function getMoodList(state, dateIso) {
+    var raw = state && state.moods && state.moods[dateIso];
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === 'string' && raw) return [raw];
+    return [];
+  }
 
   var DEFAULT_MENU_ITEMS = [
     { id: 'inicio', label: 'Início', icon: '✦', visible: true, locked: true, custom: false },
@@ -198,11 +237,15 @@
     }
 
     if (clean.moods && typeof clean.moods === 'object') {
-      var validMoods = {};
-      MOOD_OPTIONS.forEach(function (m) { validMoods[m.id] = true; });
+      var validMoods = getValidMoodSet();
       Object.keys(clean.moods).forEach(function (dateIso) {
-        if (Sec.DATE_RE.test(dateIso) && validMoods[clean.moods[dateIso]]) {
-          base.moods[dateIso] = clean.moods[dateIso];
+        if (!Sec.DATE_RE.test(dateIso)) return;
+        var val = clean.moods[dateIso];
+        if (Array.isArray(val)) {
+          var filtered = val.filter(function (x) { return typeof x === 'string' && validMoods[x]; }).slice(0, 36);
+          if (filtered.length) base.moods[dateIso] = filtered;
+        } else if (typeof val === 'string' && validMoods[val]) {
+          base.moods[dateIso] = [val];
         }
       });
     }
@@ -221,7 +264,8 @@
         var dn = clean.dailyNotes[dateIso] || {};
         base.dailyNotes[dateIso] = {
           goodThing: Sec.cleanText(dn.goodThing, 500),
-          notes: Sec.cleanText(dn.notes, 1500)
+          notes: Sec.cleanText(dn.notes, 1500),
+          moodNote: Sec.cleanText(dn.moodNote, 1500)
         };
       });
     }
@@ -572,7 +616,9 @@
   var api = {
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
+    MOOD_CATEGORIES: MOOD_CATEGORIES,
     MOOD_OPTIONS: MOOD_OPTIONS,
+    getMoodList: getMoodList,
     DEFAULT_MENU_ITEMS: DEFAULT_MENU_ITEMS,
     DEFAULT_STICKERS: DEFAULT_STICKERS,
     createDefaultState: createDefaultState,

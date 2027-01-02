@@ -376,9 +376,10 @@
       var dm = Cal.getDayMeta(iso);
       var list = (state.dailyTasks && state.dailyTasks[iso]) || [];
       var dn = (state.dailyNotes && state.dailyNotes[iso]) || { goodThing: '', notes: '' };
-      var mood = (state.moods && state.moods[iso]) || '';
+      var mood = Sto.getMoodList(state, iso);
       var moodBtns = Sto.MOOD_OPTIONS.map(function (mo) {
-        return '<button type="button" class="btn btn-sm ' + (mood === mo.id ? 'btn-primary' : '') + '" data-action="set-mood" data-date="' + iso + '" data-mood="' + mo.id + '" title="' + esc(mo.label) + '">' + esc(mo.emoji) + '</button>';
+        var active = mood.indexOf(mo.id) >= 0 || mood.indexOf(mo.label) >= 0;
+        return '<button type="button" class="btn btn-sm ' + (active ? 'btn-primary' : '') + '" data-action="toggle-mood-btn" data-date="' + iso + '" data-mood="' + esc(mo.label) + '" title="' + esc(mo.label) + '">' + esc(mo.emoji) + '</button>';
       }).join('');
 
       return (

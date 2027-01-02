@@ -115,7 +115,11 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
 
     const core = sb.window.PlannerViewsCore;
     const monthV = sb.window.PlannerViewsMonth;
-    assert.ok(core.renderInicio(state, ui).includes('Olá, Scarlet!'));
+    const inicioHtml = core.renderInicio(state, ui);
+    assert.ok(inicioHtml.includes('Olá Scarlet,'));
+    assert.ok(inicioHtml.includes('Ribeirão Preto - SP'));
+    assert.ok(inicioHtml.includes('Entusiasmada'));
+    assert.ok(inicioHtml.includes('Exausta'));
     assert.ok(core.renderMetas(state).includes('Meta Teste Sincronizada'));
     assert.ok(core.renderPlanoAcao(state).includes('Meta Teste Sincronizada'));
     assert.ok(core.renderCalendarioAnual(state, ui).includes('Ribeirão Preto'));
