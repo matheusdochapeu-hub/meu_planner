@@ -66,6 +66,13 @@
 - **Despejo Geral (`state.brainDump.geral`):** botão **💭 Despejo Geral** posicionado acima dos botões dos 12 meses (`JAN`–`DEZ`), com contadores por mês/geral. Qualquer item do **Despejo Geral** (ou de um mês) pode ser arrastado e solto diretamente nos botões `JAN`–`DEZ` (ou de volta para `Despejo Geral`), arrastado para as semanas abaixo (com seletor de mês no modo Geral), ou enviado pelo seletor `Mover...` para qualquer mês ou qualquer semana de 2027.
 - **Service Worker & Testes:** atualizado para `planner-v28` com `17/17` testes passando via `npm.cmd test`.
 
+## [2027-01-02 14:05] - Planejamento Semanal Completo Dentro dos Meses (`planner-v29`)
+
+### Alterações
+- **Menu lateral (`js/storage.js`, `js/app.js`):** removida a aba **Planejamento Semanal** (`semanal`) do menu esquerdo (incluindo migração automática para perfis antigos em `localStorage` e redirecionamento seguro caso algum marca-página antigo aponte para `semanal`).
+- **Meses (`js/views-month.js`, `js/app.js`):** a página de semanas dentro de cada mês (`renderMonthWeeksSlide`) passou a exibir a estrutura completa de Planejamento Semanal — seletor `◀ Anterior` / `<select>` / `Próxima ▶` + pílulas das semanas do mês, **Tarefas da Semana N**, **Notas & Foco da Semana**, **Rastreador de Hábitos da Semana** e os **7 cards de Segunda a Domingo**.
+- **Service Worker & Testes:** atualizado para `planner-v29` com `17/17` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

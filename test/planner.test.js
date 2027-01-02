@@ -67,15 +67,16 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const state = Sto.createDefaultState();
     assert.equal(state.goals.length, 12);
     const expectedOrder = [
-      'inicio', 'metas', 'plano', 'calendario', 'anual', 'mensal', 'semanal',
+      'inicio', 'metas', 'plano', 'calendario', 'anual', 'mensal',
       'habitos', 'visionboard', 'projetos', 'leituras', 'desejos', 'metricas', 'config'
     ];
     assert.deepEqual(state.menuItems.map((m) => m.id), expectedOrder);
 
-    // Migração automática de estados antigos onde mensal/metricas ficaram após config
+    // Migração automática de estados antigos onde mensal/metricas ficaram após config e semanal ainda existia
     const legacy = Sto.sanitizeState({
       menuItems: [
         { id: 'inicio', label: 'Início', icon: '✦', visible: true, locked: true, custom: false },
+        { id: 'semanal', label: 'Planejamento Semanal', icon: '📋', visible: true, locked: false, custom: false },
         { id: 'config', label: 'Configurações', icon: '⚙️', visible: true, locked: true, custom: false },
         { id: 'tab_extra', label: 'Extra', icon: '🌷', visible: true, locked: false, custom: true },
         { id: 'metricas', label: 'Métricas & Evolução', icon: '📊', visible: true, locked: false, custom: false }
@@ -84,7 +85,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.deepEqual(
       legacy.menuItems.map((m) => m.id),
       [
-        'inicio', 'metas', 'plano', 'calendario', 'anual', 'mensal', 'semanal',
+        'inicio', 'metas', 'plano', 'calendario', 'anual', 'mensal',
         'habitos', 'visionboard', 'projetos', 'leituras', 'desejos', 'metricas', 'tab_extra', 'config'
       ]
     );
@@ -201,7 +202,12 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(!monthCoverHtml.includes('Trocar capa do mês'));
     assert.ok(monthCoverHtml.indexOf('<h1>Janeiro</h1>') >= 0 && monthCoverHtml.indexOf('<h1>Janeiro</h1>') < monthCoverHtml.indexOf('Capricórnio'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 1 }).includes('Dias de Descanso'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 2 }).includes('Planejamento Semanal de Janeiro'));
+    const monthWeeksHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 2 });
+    assert.ok(monthWeeksHtml.includes('Planejamento Semanal de Janeiro'));
+    assert.ok(monthWeeksHtml.includes('Tarefas da Semana 3'));
+    assert.ok(monthWeeksHtml.includes('Notas & Foco da Semana'));
+    assert.ok(monthWeeksHtml.includes('Rastreador de Hábitos da Semana'));
+    assert.ok(monthWeeksHtml.includes('Segunda') && monthWeeksHtml.includes('Domingo'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 3 }).includes('Planejamento Diário'));
   });
 

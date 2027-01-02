@@ -332,34 +332,85 @@
     );
   }
 
-  function renderMonthWeeksSlide(state, m) {
+  function renderMonthWeeksSlide(state, ui, m) {
     var weeks = Cal.getMonthWeeks(m.index);
-    var cards = weeks.map(function (w) {
-      var list = (state.weeklyTasks && state.weeklyTasks[w.id]) || [];
-      var note = (state.weeklyNotes && state.weeklyNotes[w.id]) || '';
+    var activeId = ui && ui.activeWeekId;
+    var weekIdx = weeks.findIndex(function (w) { return w.id === activeId; });
+    if (weekIdx < 0) {
+      var todayWkId = Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id;
+      var todayIdx = weeks.findIndex(function (w) { return w.id === todayWkId; });
+      weekIdx = todayIdx >= 0 ? todayIdx : 0;
+    }
+    var week = weeks[weekIdx];
+
+    var options = weeks.map(function (w) {
+      return '<option value="' + esc(w.id) + '" ' + (w.id === week.id ? 'selected' : '') + '>Semana ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
+    }).join('');
+
+    var weekPills = weeks.map(function (w) {
+      return '<button type="button" class="btn btn-sm ' + (w.id === week.id ? 'btn-primary' : '') + '" data-action="pick-month-week" data-week="' + esc(w.id) + '">Sem. ' + w.weekNumber + ' <small>(' + esc(w.rangeLabel) + ')</small></button>';
+    }).join('');
+
+    var tasks = (state.weeklyTasks && state.weeklyTasks[week.id]) || [];
+    var wNote = (state.weeklyNotes && state.weeklyNotes[week.id]) || '';
+
+    var dayCards = week.days.map(function (d) {
+      var list = (state.dailyTasks && state.dailyTasks[d.iso]) || [];
       return (
-        '<article class="card">' +
+        '<div class="card" style="padding:12px;">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:6px;">' +
-            '<strong style="font-family:var(--font-serif);font-size:22px;color:var(--bordo);">Semana ' + w.weekNumber + '</strong>' +
-            '<span class="pill-tag">' + esc(w.rangeLabel) + '</span>' +
+            '<strong style="color:var(--bordo);">' + esc(Cal.WEEKDAYS_FULL_MON[d.weekdayMon]) + '</strong>' +
+            '<span class="pill-tag">' + esc(Cal.formatShortBr(d.iso)) + '</span>' +
           '</div>' +
-          '<div class="task-list">' + Core.renderTaskItems(list, 'weekly', w.id) + '</div>' +
-          '<form class="add-row" data-action="add-task" data-scope="weekly" data-key="' + esc(w.id) + '">' +
-            '<input class="input" name="text" type="text" placeholder="Tarefa da semana ' + w.weekNumber + '..." maxlength="300" required>' +
+          '<div class="task-list">' + Core.renderTaskItems(list, 'daily', d.iso) + '</div>' +
+          '<form class="add-row" data-action="add-task" data-scope="daily" data-key="' + esc(d.iso) + '">' +
+            '<input class="input" name="text" type="text" placeholder="Tarefa do dia..." maxlength="300" required>' +
             '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
           '</form>' +
-          '<input class="input" style="margin-top:8px;" type="text" value="' + esc(note) + '" placeholder="Foco / notas da semana..." data-action="edit-weekly-note" data-week="' + esc(w.id) + '" maxlength="1500">' +
-        '</article>'
+        '</div>'
       );
     }).join('');
 
     return (
       '<div class="stack">' +
-        '<div class="card card-soft">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Semanal de ' + esc(m.name) + '</h2>' +
-          '<p class="page-subtitle">Todas as semanas de ' + esc(m.name) + ' reunidas na mesma página para visão rápida.</p>' +
+        '<div class="page-header">' +
+          '<div>' +
+            '<h1 class="page-title">Planejamento Semanal de ' + esc(m.name) + '</h1>' +
+            '<p class="page-subtitle"><strong>Semana ' + week.weekNumber + ' de 2027</strong> · De ' + esc(Cal.formatBr(week.startIso)) + ' até ' + esc(Cal.formatBr(week.endIso)) + '</p>' +
+          '</div>' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="btn btn-sm" data-action="shift-month-week" data-month="' + m.index + '" data-delta="-1" ' + (weekIdx === 0 ? 'disabled' : '') + '>◀ Anterior</button>' +
+            '<select class="select" style="width:auto;" data-action="pick-week" aria-label="Selecionar semana de ' + esc(m.name) + '">' + options + '</select>' +
+            '<button type="button" class="btn btn-sm" data-action="shift-month-week" data-month="' + m.index + '" data-delta="1" ' + (weekIdx === weeks.length - 1 ? 'disabled' : '') + '>Próxima ▶</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="grid-2">' + cards + '</div>' +
+
+        '<div class="row-wrap">' + weekPills + '</div>' +
+
+        '<div class="grid-2">' +
+          '<section class="card">' +
+            '<h3 style="margin-top:0;color:var(--bordo);">Tarefas da Semana ' + week.weekNumber + '</h3>' +
+            '<div class="task-list">' + Core.renderTaskItems(tasks, 'weekly', week.id) + '</div>' +
+            '<form class="add-row" data-action="add-task" data-scope="weekly" data-key="' + esc(week.id) + '">' +
+              '<input class="input" name="text" type="text" placeholder="Nova tarefa semanal..." maxlength="300" required>' +
+              '<button type="submit" class="btn btn-primary">+ Adicionar</button>' +
+            '</form>' +
+          '</section>' +
+          '<section class="card">' +
+            '<h3 style="margin-top:0;color:var(--bordo);">Notas & Foco da Semana</h3>' +
+            '<textarea class="textarea" style="min-height:130px;" placeholder="O que é prioridade máxima nesta semana?" data-action="edit-weekly-note" data-week="' + esc(week.id) + '" maxlength="1500">' + esc(wNote) + '</textarea>' +
+          '</section>' +
+        '</div>' +
+
+        '<section class="card">' +
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<h3 style="margin:0;color:var(--bordo);">Rastreador de Hábitos da Semana</h3>' +
+            '<button type="button" class="btn btn-sm" data-action="go-tab" data-tab="habitos">Gerenciar hábitos</button>' +
+          '</div>' +
+          renderWeeklyHabitMatrix(state, week) +
+        '</section>' +
+
+        '<div class="grid-2">' + dayCards + '</div>' +
       '</div>'
     );
   }
@@ -423,7 +474,7 @@
     var slideHtml = '';
     if (pageIdx === 0) slideHtml = renderMonthCoverSlide(state, m);
     else if (pageIdx === 1) slideHtml = renderMonthOverviewSlide(state, ui, m);
-    else if (pageIdx === 2) slideHtml = renderMonthWeeksSlide(state, m);
+    else if (pageIdx === 2) slideHtml = renderMonthWeeksSlide(state, ui, m);
     else slideHtml = renderMonthDailySlide(state, m, chunks[pageIdx - 3]);
 
     var turnClass = ui.turnDir === 'prev' ? ' turn-prev' : '';

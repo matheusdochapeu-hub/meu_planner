@@ -211,7 +211,6 @@
       case 'calendario': vp.innerHTML = Core.renderCalendarioAnual(state, ui); break;
       case 'anual': vp.innerHTML = Core.renderPlanejamentoAnual(state); break;
       case 'mensal': vp.innerHTML = MonthV.renderPlanejamentoMensalTab(state, ui); break;
-      case 'semanal': vp.innerHTML = MonthV.renderPlanejamentoSemanal(state, ui); break;
       case 'habitos': vp.innerHTML = MonthV.renderHabitosPage(state); break;
       case 'visionboard': vp.innerHTML = Core.renderVisionBoard(state, ui); break;
       case 'projetos': vp.innerHTML = Core.renderProjetos(state); break;
@@ -255,7 +254,11 @@
       var pIdx = Math.max(0, Math.min(total - 1, Number(ui.monthPage) || 0));
       var pageTitle = 'Capa';
       if (pIdx === 1) pageTitle = 'Visão Mensal';
-      else if (pIdx === 2) pageTitle = 'Semanas';
+      else if (pIdx === 2) {
+        var bmWks = Cal.getMonthWeeks(mIdx);
+        var bmSelWk = bmWks.find(function (w) { return w.id === ui.activeWeekId; }) || bmWks[0];
+        pageTitle = bmSelWk ? ('Semana ' + bmSelWk.weekNumber) : 'Semanas';
+      }
       else if (pIdx >= 3) {
         var slice = chunks[pIdx - 3] || [1];
         pageTitle = slice.length > 1
@@ -407,6 +410,10 @@
       ui.activeMonth = Number(target.getAttribute('data-month')) || 0;
       ui.monthPage = 0;
       ui.turnDir = 'next';
+      var mWeeks = Cal.getMonthWeeks(ui.activeMonth);
+      var todayWk = Cal.getWeekForDate(Cal.getDefaultPlannerDate()).id;
+      var hasTodayWk = mWeeks.some(function (w) { return w.id === todayWk; });
+      ui.activeWeekId = hasTodayWk ? todayWk : (mWeeks[0] ? mWeeks[0].id : ui.activeWeekId);
       closeDrawer();
       render();
       focusViewport();
@@ -489,6 +496,17 @@
       if (ui.mode === 'month') {
         ui.activeMonth = Math.max(0, Math.min(11, Number(bt.activeMonth) || 0));
         ui.monthPage = Math.max(0, Number(bt.monthPage) || 0);
+        if (bt.activeWeekId) ui.activeWeekId = bt.activeWeekId;
+        ui.turnDir = 'next';
+      } else if (bt.activeTab === 'semanal') {
+        // Migra marca-página antigo da aba Semanal para o slide Semanal do mês correspondente
+        var allWks = Cal.getYearWeeks2027();
+        var wkObj = allWks.find(function (w) { return w.id === bt.activeWeekId; }) || allWks[0];
+        var wkDate = wkObj ? (Cal.parseIso(wkObj.endIso) || { monthIndex: 0 }) : { monthIndex: 0 };
+        ui.mode = 'month';
+        ui.activeMonth = Math.max(0, Math.min(11, wkDate.monthIndex));
+        ui.monthPage = 2;
+        if (wkObj) ui.activeWeekId = wkObj.id;
         ui.turnDir = 'next';
       } else {
         ui.activeTab = bt.activeTab || 'inicio';
@@ -738,6 +756,26 @@
       var nxt = Math.max(0, Math.min(weeks.length - 1, curIdx + Number(target.getAttribute('data-delta'))));
       ui.activeWeekId = weeks[nxt].id;
       render();
+      return;
+    }
+
+    if (action === 'shift-month-week') {
+      var smIdx = Math.max(0, Math.min(11, Number(target.getAttribute('data-month')) || 0));
+      var smWeeks = Cal.getMonthWeeks(smIdx);
+      var smCur = smWeeks.findIndex(function (w) { return w.id === ui.activeWeekId; });
+      if (smCur < 0) smCur = 0;
+      var smNxt = Math.max(0, Math.min(smWeeks.length - 1, smCur + Number(target.getAttribute('data-delta'))));
+      if (smWeeks[smNxt]) ui.activeWeekId = smWeeks[smNxt].id;
+      render();
+      return;
+    }
+
+    if (action === 'pick-month-week') {
+      var pwId = target.getAttribute('data-week');
+      if (Sec.isSafeId(pwId)) {
+        ui.activeWeekId = pwId;
+        render();
+      }
       return;
     }
 
@@ -1959,7 +1997,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v28').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v29').catch(function () {});
   }
 
   render();

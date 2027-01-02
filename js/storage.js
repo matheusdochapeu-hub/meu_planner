@@ -186,7 +186,6 @@
     { id: 'calendario', label: 'Calendário Anual', icon: '🗓️', visible: true, locked: false, custom: false },
     { id: 'anual', label: 'Planejamento Anual', icon: '🌿', visible: true, locked: false, custom: false },
     { id: 'mensal', label: 'Despejo', icon: '💭', visible: true, locked: false, custom: false },
-    { id: 'semanal', label: 'Planejamento Semanal', icon: '📋', visible: true, locked: false, custom: false },
     { id: 'habitos', label: 'Rastreador de Hábitos', icon: '✨', visible: true, locked: false, custom: false },
     { id: 'visionboard', label: 'Vision Board', icon: '🖼️', visible: true, locked: false, custom: false },
     { id: 'projetos', label: 'Projetos', icon: '💼', visible: true, locked: false, custom: false },
@@ -335,7 +334,7 @@
       var customItems = [];
       var merged = [];
       clean.menuItems.slice(0, 40).forEach(function (item) {
-        if (!item || !Sec.isSafeId(item.id) || seenIds[item.id]) return;
+        if (!item || !Sec.isSafeId(item.id) || item.id === 'semanal' || seenIds[item.id]) return;
         seenIds[item.id] = true;
         var def = builtInMap[item.id];
         var rawMenuLabel = Sec.cleanText(item.label, 40);
