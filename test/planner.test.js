@@ -152,6 +152,15 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(core.renderLeituras(state).includes('Leituras'));
     assert.ok(core.renderDesejos(state).includes('Lista de Desejos'));
     assert.ok(core.renderMetricas(state, ui).includes('Métricas & Evolução'));
+    assert.ok(core.renderTaskItems([], 'daily', '2027-01-15').includes('Nenhuma tarefa para este dia'));
+    assert.ok(core.renderTaskItems([], 'weekly', 'w-3').includes('Nenhuma tarefa nesta semana'));
+    assert.ok(core.renderTaskItems([], 'annual', '0').includes('Nenhuma tarefa neste mês ainda'));
+    assert.ok(core.renderTaskItems([], 'goal-step', 'meta_1').includes('Nenhum passo ainda'));
+    assert.ok(core.renderTaskItems([], 'project-task', 'p1').includes('Nenhuma atividade neste projeto ainda'));
+    assert.ok(core.renderTaskItems([], 'custom', 'tab_1').includes('Nenhuma tarefa nesta página ainda'));
+    const appSrc = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+    assert.ok(!/window\.(confirm|alert|prompt)\s*\(/.test(appSrc), 'js/app.js não deve usar window.confirm/alert/prompt');
+    assert.ok(!/(?<![.\w])(confirm|alert|prompt)\s*\(/.test(appSrc), 'js/app.js não deve usar diálogos nativos');
     assert.ok(core.renderConfig(state).includes('Backup Completo'));
     assert.ok(monthV.renderPlanejamentoSemanal(state, ui).includes('Semana 3 de 2027'));
     assert.ok(monthV.renderPlanejamentoMensalTab(state, ui).includes('Despejo de Janeiro'));

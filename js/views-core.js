@@ -8,9 +8,19 @@
 
   function esc(v) { return Sec.escapeHtml(v); }
 
-  function renderTaskItems(tasks, scope, key) {
+  var EMPTY_TASK_MESSAGES = {
+    daily: 'Nenhuma tarefa para este dia. Escreva a primeira abaixo.',
+    weekly: 'Nenhuma tarefa nesta semana.',
+    annual: 'Nenhuma tarefa neste mês ainda.',
+    'goal-step': 'Nenhum passo ainda. Quebre esta meta em passos pequenos e marcáveis.',
+    'project-task': 'Nenhuma atividade neste projeto ainda.',
+    custom: 'Nenhuma tarefa nesta página ainda.'
+  };
+
+  function renderTaskItems(tasks, scope, key, emptyMsg) {
     if (!tasks || tasks.length === 0) {
-      return '<p class="page-subtitle">Nenhum item por enquanto — adicione abaixo.</p>';
+      var msg = emptyMsg || EMPTY_TASK_MESSAGES[scope] || 'Nenhum item por enquanto — adicione abaixo.';
+      return '<p class="page-subtitle">' + esc(msg) + '</p>';
     }
     return tasks.map(function (t) {
       return (
@@ -76,7 +86,7 @@
             '</label>'
           );
         }).join('')
-      : '<p class="page-subtitle">Nenhum hábito cadastrado ainda.</p>';
+      : '<p class="page-subtitle">Nenhum hábito ainda. Use \'Gerenciar hábitos\' para criar os seus.</p>';
 
     var weather = (ui && ui.weather) || {};
     var tempTxt = weather.temp != null ? (Math.round(weather.temp) + '°C') : '--°C';
@@ -585,7 +595,7 @@
           '<input class="input" name="title" type="text" placeholder="Nome do novo projeto..." maxlength="140" required>' +
           '<button type="submit" class="btn btn-primary">+ Novo Projeto</button>' +
         '</form>' +
-        (list || '<div class="card"><p class="page-subtitle">Nenhum projeto cadastrado ainda. Adicione quando quiser!</p></div>') +
+        (list || '<div class="card"><p class="page-subtitle">Nenhum projeto ainda. Digite o nome do primeiro projeto acima e clique em "+ Novo Projeto".</p></div>') +
       '</div>'
     );
   }
@@ -618,7 +628,7 @@
           '<input class="input" name="author" type="text" placeholder="Autor(a)..." maxlength="100">' +
           '<button type="submit" class="btn btn-primary">+ Adicionar Livro</button>' +
         '</form>' +
-        (rows || '<div class="card"><p class="page-subtitle">Lista de leituras em aberto para você preencher.</p></div>') +
+        (rows || '<div class="card"><p class="page-subtitle">Nenhuma leitura cadastrada ainda. Escreva o título do livro acima para começar sua estante.</p></div>') +
       '</div>'
     );
   }
@@ -650,7 +660,7 @@
           '<input class="input" name="category" type="text" placeholder="Categoria (Ex.: Beleza, Casa, Viagem)" maxlength="40">' +
           '<button type="submit" class="btn btn-primary">+ Adicionar Desejo</button>' +
         '</form>' +
-        (rows || '<div class="card"><p class="page-subtitle">Lista de desejos aberta para você cadastrar depois.</p></div>') +
+        (rows || '<div class="card"><p class="page-subtitle">Nenhum desejo cadastrado ainda. Anote seu primeiro mimo ou desejo no campo acima.</p></div>') +
       '</div>'
     );
   }

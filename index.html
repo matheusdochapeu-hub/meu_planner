@@ -71,6 +71,21 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <dialog class="app-dialog" id="confirmDialog" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMsg">
+    <div class="dialog-card">
+      <div class="row-wrap card-head-between">
+        <h2 id="confirmDialogTitle" class="section-title">Confirmar ação</h2>
+        <button type="button" class="btn btn-sm" id="confirmDialogCloseBtn" aria-label="Fechar diálogo">✕</button>
+      </div>
+      <p id="confirmDialogMsg" class="dialog-body"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="confirmDialogCancelBtn">Cancelar</button>
+        <button type="button" class="btn" id="confirmDialogSecondaryBtn" hidden></button>
+        <button type="button" class="btn btn-danger" id="confirmDialogConfirmBtn">Confirmar</button>
+      </div>
+    </div>
+  </dialog>
+
   <div class="modal-backdrop" id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
     <div class="modal-card">
       <div class="row-wrap" style="justify-content:space-between;">

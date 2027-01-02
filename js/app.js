@@ -30,13 +30,94 @@
   var vbDrag = null;
   var dragTaskData = null;
 
-  function showToast(msg) {
+  function hideToast() {
     var el = document.getElementById('toast');
     if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2600);
+    showToast._onAction = null;
+    el.classList.remove('show', 'has-action');
+    el.textContent = '';
+  }
+
+  function showToast(msg, opts) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    clearTimeout(showToast._t);
+    showToast._onAction = null;
+    el.textContent = '';
+    el.classList.remove('has-action');
+
+    var span = document.createElement('span');
+    span.textContent = String(msg || '');
+    el.appendChild(span);
+
+    var duration = 2600;
+    if (opts && opts.label && typeof opts.onAction === 'function') {
+      duration = 5000;
+      showToast._onAction = opts.onAction;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action-btn';
+      btn.textContent = String(opts.label);
+      btn.addEventListener('click', function () {
+        var fn = showToast._onAction;
+        hideToast();
+        if (typeof fn === 'function') fn();
+      });
+      el.appendChild(btn);
+      el.classList.add('has-action');
+    }
+
+    el.classList.add('show');
+    showToast._t = setTimeout(hideToast, duration);
+  }
+
+  var confirmDialogState = { onConfirm: null, onSecondary: null, previousFocus: null };
+
+  function closeConfirmDialog() {
+    var dlg = document.getElementById('confirmDialog');
+    if (dlg && dlg.open) dlg.close();
+    confirmDialogState.onConfirm = null;
+    confirmDialogState.onSecondary = null;
+    var prev = confirmDialogState.previousFocus;
+    confirmDialogState.previousFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      prev.focus();
+    }
+  }
+
+  function confirmDialog(opts) {
+    var dlg = document.getElementById('confirmDialog');
+    var titleEl = document.getElementById('confirmDialogTitle');
+    var msgEl = document.getElementById('confirmDialogMsg');
+    var cancelBtn = document.getElementById('confirmDialogCancelBtn');
+    var confirmBtn = document.getElementById('confirmDialogConfirmBtn');
+    var secBtn = document.getElementById('confirmDialogSecondaryBtn');
+    if (!dlg || !titleEl || !msgEl || !cancelBtn || !confirmBtn || !secBtn) return;
+
+    confirmDialogState.previousFocus = document.activeElement;
+    confirmDialogState.onConfirm = opts && opts.onConfirm ? opts.onConfirm : null;
+    confirmDialogState.onSecondary = opts && opts.onSecondary ? opts.onSecondary : null;
+
+    titleEl.textContent = (opts && opts.title) || 'Confirmar ação';
+    msgEl.textContent = (opts && opts.message) || '';
+    cancelBtn.textContent = (opts && opts.cancelLabel) || 'Cancelar';
+    confirmBtn.textContent = (opts && opts.confirmLabel) || 'Confirmar';
+
+    if (opts && opts.secondaryLabel && typeof opts.onSecondary === 'function') {
+      secBtn.textContent = opts.secondaryLabel;
+      secBtn.hidden = false;
+    } else {
+      secBtn.hidden = true;
+      secBtn.textContent = '';
+    }
+
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
+    cancelBtn.focus();
   }
 
   function persist(rerender) {
@@ -328,11 +409,26 @@
     }
 
     if (action === 'delete-task') {
-      var arr = getTaskArray(target.getAttribute('data-scope'), target.getAttribute('data-key'));
+      var dScope = target.getAttribute('data-scope');
+      var dKey = target.getAttribute('data-key');
+      var arr = getTaskArray(dScope, dKey);
       var tid = target.getAttribute('data-id');
       if (arr) {
         var idx = arr.findIndex(function (x) { return x.id === tid; });
-        if (idx >= 0) { arr.splice(idx, 1); persist(true); }
+        if (idx >= 0) {
+          var removedTask = arr.splice(idx, 1)[0];
+          persist(true);
+          showToast('Tarefa excluída.', {
+            label: 'Desfazer',
+            onAction: function () {
+              var restoreArr = getTaskArray(dScope, dKey);
+              if (restoreArr) {
+                restoreArr.splice(Math.min(idx, restoreArr.length), 0, removedTask);
+                persist(true);
+              }
+            }
+          });
+        }
       }
       return;
     }
@@ -345,10 +441,22 @@
     }
 
     if (action === 'delete-goal') {
-      if (state.goals.length <= 12) return showToast('Mantenha pelo menos 12 espaços de metas.');
+      if (state.goals.length <= 12) return showToast('Você precisa manter pelo menos 12 metas — esta não foi excluída.');
       var gid = target.getAttribute('data-id');
-      state.goals = state.goals.filter(function (g) { return g.id !== gid; });
-      persist(true);
+      var gObj = state.goals.find(function (g) { return g.id === gid; });
+      if (!gObj) return;
+      var gLabel = gObj.title && gObj.title.trim() ? '"' + gObj.title.trim() + '"' : ('Meta #' + gObj.number);
+      confirmDialog({
+        title: 'Excluir meta?',
+        message: 'A meta ' + gLabel + ', todos os passos e a comemoração dela serão apagados.',
+        confirmLabel: 'Excluir meta',
+        onConfirm: function () {
+          state.goals = state.goals.filter(function (g) { return g.id !== gid; });
+          delete state.actionPlans[gid];
+          persist(true);
+          showToast('Meta excluída.');
+        }
+      });
       return;
     }
 
@@ -375,17 +483,37 @@
 
     if (action === 'delete-habit') {
       var hid = target.getAttribute('data-id');
-      state.habits = state.habits.filter(function (h) { return h.id !== hid; });
-      delete state.habitLogs[hid];
-      persist(true);
+      var hObj = state.habits.find(function (h) { return h.id === hid; });
+      if (!hObj) return;
+      confirmDialog({
+        title: 'Excluir hábito?',
+        message: 'O hábito "' + hObj.name + '" e todas as marcações dele no rastreador mensal e semanal serão apagados.',
+        confirmLabel: 'Excluir hábito',
+        onConfirm: function () {
+          state.habits = state.habits.filter(function (h) { return h.id !== hid; });
+          delete state.habitLogs[hid];
+          persist(true);
+          showToast('Hábito excluído.');
+        }
+      });
       return;
     }
 
     if (action === 'delete-rest-type') {
       var rid = target.getAttribute('data-id');
-      state.restTypes = state.restTypes.filter(function (r) { return r.id !== rid; });
-      delete state.restLogs[rid];
-      persist(true);
+      var rObj = state.restTypes.find(function (r) { return r.id === rid; });
+      if (!rObj) return;
+      confirmDialog({
+        title: 'Excluir tipo de descanso?',
+        message: 'O descanso "' + rObj.name + '" e todas as marcações dele na tabela mensal serão apagados.',
+        confirmLabel: 'Excluir descanso',
+        onConfirm: function () {
+          state.restTypes = state.restTypes.filter(function (r) { return r.id !== rid; });
+          delete state.restLogs[rid];
+          persist(true);
+          showToast('Tipo de descanso excluído.');
+        }
+      });
       return;
     }
 
@@ -419,30 +547,71 @@
 
     if (action === 'delete-vb') {
       var vbid = target.getAttribute('data-id');
-      state.visionBoard = state.visionBoard.filter(function (v) { return v.id !== vbid; });
-      if (ui.selectedVbId === vbid) ui.selectedVbId = (state.visionBoard[0] && state.visionBoard[0].id) || '';
-      persist(true);
+      var vbObj = state.visionBoard.find(function (v) { return v.id === vbid; });
+      if (!vbObj) return;
+      var vbName = vbObj.title && vbObj.title.trim() ? '"' + vbObj.title.trim() + '"' : 'este recorte';
+      confirmDialog({
+        title: 'Excluir recorte?',
+        message: 'O recorte ' + vbName + ' (e a imagem dele) será removido do seu Vision Board.',
+        confirmLabel: 'Excluir recorte',
+        onConfirm: function () {
+          state.visionBoard = state.visionBoard.filter(function (v) { return v.id !== vbid; });
+          if (ui.selectedVbId === vbid) ui.selectedVbId = (state.visionBoard[0] && state.visionBoard[0].id) || '';
+          persist(true);
+          showToast('Recorte excluído.');
+        }
+      });
       return;
     }
 
     if (action === 'delete-project') {
       var pid = target.getAttribute('data-id');
-      state.projects = state.projects.filter(function (p) { return p.id !== pid; });
-      persist(true);
+      var prObj = state.projects.find(function (p) { return p.id === pid; });
+      if (!prObj) return;
+      confirmDialog({
+        title: 'Excluir projeto?',
+        message: 'O projeto "' + (prObj.title || 'sem título') + '", suas notas e todas as atividades dele serão apagados.',
+        confirmLabel: 'Excluir projeto',
+        onConfirm: function () {
+          state.projects = state.projects.filter(function (p) { return p.id !== pid; });
+          persist(true);
+          showToast('Projeto excluído.');
+        }
+      });
       return;
     }
 
     if (action === 'delete-reading') {
       var rdid = target.getAttribute('data-id');
-      state.readings = state.readings.filter(function (r) { return r.id !== rdid; });
-      persist(true);
+      var rdIdx = state.readings.findIndex(function (r) { return r.id === rdid; });
+      if (rdIdx >= 0) {
+        var removedRd = state.readings.splice(rdIdx, 1)[0];
+        persist(true);
+        showToast('Leitura excluída.', {
+          label: 'Desfazer',
+          onAction: function () {
+            state.readings.splice(Math.min(rdIdx, state.readings.length), 0, removedRd);
+            persist(true);
+          }
+        });
+      }
       return;
     }
 
     if (action === 'delete-wish') {
       var wid = target.getAttribute('data-id');
-      state.wishlist = state.wishlist.filter(function (w) { return w.id !== wid; });
-      persist(true);
+      var wIdx = state.wishlist.findIndex(function (w) { return w.id === wid; });
+      if (wIdx >= 0) {
+        var removedWish = state.wishlist.splice(wIdx, 1)[0];
+        persist(true);
+        showToast('Desejo excluído.', {
+          label: 'Desfazer',
+          onAction: function () {
+            state.wishlist.splice(Math.min(wIdx, state.wishlist.length), 0, removedWish);
+            persist(true);
+          }
+        });
+      }
       return;
     }
 
@@ -469,10 +638,20 @@
 
     if (action === 'delete-custom-menu') {
       var cmId = target.getAttribute('data-id');
-      state.menuItems = state.menuItems.filter(function (x) { return !(x.id === cmId && x.custom); });
-      delete state.customPages[cmId];
-      if (ui.activeTab === cmId) ui.activeTab = 'inicio';
-      persist(true);
+      var cmObj = state.menuItems.find(function (x) { return x.id === cmId && x.custom; });
+      if (!cmObj) return;
+      confirmDialog({
+        title: 'Excluir aba personalizada?',
+        message: 'A aba "' + cmObj.label + '", a página dela, todas as tarefas e anotações serão apagadas.',
+        confirmLabel: 'Excluir aba',
+        onConfirm: function () {
+          state.menuItems = state.menuItems.filter(function (x) { return !(x.id === cmId && x.custom); });
+          delete state.customPages[cmId];
+          if (ui.activeTab === cmId) ui.activeTab = 'inicio';
+          persist(true);
+          showToast('Aba excluída.');
+        }
+      });
       return;
     }
 
@@ -482,12 +661,19 @@
     }
 
     if (action === 'reset-all') {
-      if (window.confirm('Tem certeza que deseja zerar todo o Planner 2027? Faça um backup antes!') &&
-          window.confirm('Última confirmação: apagar todos os dados locais?')) {
-        state = Sto.createDefaultState();
-        persist(true);
-        showToast('Planner reiniciado.');
-      }
+      confirmDialog({
+        title: 'Zerar Planner 2027?',
+        message: 'Isto apaga metas, plano de ação, tarefas, hábitos, humores, vision board e capas deste aparelho. Não dá para desfazer. Exporte um backup antes se quiser guardar.',
+        cancelLabel: 'Cancelar',
+        secondaryLabel: 'Baixar backup agora',
+        onSecondary: function () { exportBackup(); },
+        confirmLabel: 'Zerar tudo',
+        onConfirm: function () {
+          state = Sto.createDefaultState();
+          persist(true);
+          showToast('Planner reiniciado.');
+        }
+      });
     }
   });
 
@@ -1179,6 +1365,27 @@
   document.getElementById('installAppSideBtn').addEventListener('click', triggerInstall);
   document.getElementById('closeInstallModalBtn').addEventListener('click', closeInstallModal);
   document.getElementById('okInstallModalBtn').addEventListener('click', closeInstallModal);
+
+  var confirmDlgEl = document.getElementById('confirmDialog');
+  if (confirmDlgEl) {
+    document.getElementById('confirmDialogCancelBtn').addEventListener('click', closeConfirmDialog);
+    document.getElementById('confirmDialogCloseBtn').addEventListener('click', closeConfirmDialog);
+    document.getElementById('confirmDialogSecondaryBtn').addEventListener('click', function () {
+      if (typeof confirmDialogState.onSecondary === 'function') confirmDialogState.onSecondary();
+    });
+    document.getElementById('confirmDialogConfirmBtn').addEventListener('click', function () {
+      var fn = confirmDialogState.onConfirm;
+      closeConfirmDialog();
+      if (typeof fn === 'function') fn();
+    });
+    confirmDlgEl.addEventListener('click', function (ev) {
+      if (ev.target === confirmDlgEl) closeConfirmDialog();
+    });
+    confirmDlgEl.addEventListener('cancel', function (ev) {
+      ev.preventDefault();
+      closeConfirmDialog();
+    });
+  }
 
   function fetchRibeiraoWeather() {
     if (typeof fetch !== 'function') return;
