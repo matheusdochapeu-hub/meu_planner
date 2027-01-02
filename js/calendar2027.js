@@ -105,17 +105,17 @@
   };
 
   var SEASONS_INFO = {
-    verao: { key: 'verao', name: 'Verão', icon: '☀️', color: '#E8A838', desc: 'Verão no Hemisfério Sul (01/01 a 19/03 e a partir de 21/12/2027 às 23:42 BRT).' },
-    outono: { key: 'outono', name: 'Outono', icon: '🍂', color: '#C45A28', desc: 'Outono no Hemisfério Sul (Equinócio em 20/03/2027 às 17:28 BRT até 20/06).' },
-    inverno: { key: 'inverno', name: 'Inverno', icon: '❄️', color: '#5A7D9A', desc: 'Inverno no Hemisfério Sul (Solstício em 21/06/2027 às 11:10 BRT até 22/09).' },
-    primavera: { key: 'primavera', name: 'Primavera', icon: '🌸', color: '#C2185B', desc: 'Primavera no Hemisfério Sul (Equinócio em 23/09/2027 às 03:01 BRT até 21/12).' }
+    verao: { key: 'verao', name: 'Verão', icon: '☀️', color: '#E8A838', startDate: '21/12', desc: 'Verão no Hemisfério Sul · 01/01 a 19/03 e a partir de 21/12/2027 às 23:42 BRT' },
+    outono: { key: 'outono', name: 'Outono', icon: '🍂', color: '#C45A28', startDate: '20/03', desc: 'Outono no Hemisfério Sul · Equinócio em 20/03/2027 às 17:28 BRT até 20/06' },
+    inverno: { key: 'inverno', name: 'Inverno', icon: '❄️', color: '#5A7D9A', startDate: '21/06', desc: 'Inverno no Hemisfério Sul · Solstício em 21/06/2027 às 11:10 BRT até 22/09' },
+    primavera: { key: 'primavera', name: 'Primavera', icon: '🌸', color: '#C2185B', startDate: '23/09', desc: 'Primavera no Hemisfério Sul · Equinócio em 23/09/2027 às 03:01 BRT até 21/12' }
   };
 
   var SEASON_STARTS = {
-    '2027-03-20': { key: 'outono', title: 'Início do Outono (17:28 BRT)' },
-    '2027-06-21': { key: 'inverno', title: 'Início do Inverno (11:10 BRT)' },
-    '2027-09-23': { key: 'primavera', title: 'Início da Primavera (03:01 BRT)' },
-    '2027-12-21': { key: 'verao', title: 'Início do Verão (23:42 BRT)' }
+    '2027-03-20': { key: 'outono', title: 'Início do Outono · 17:28 BRT' },
+    '2027-06-21': { key: 'inverno', title: 'Início do Inverno · 11:10 BRT' },
+    '2027-09-23': { key: 'primavera', title: 'Início da Primavera · 03:01 BRT' },
+    '2027-12-21': { key: 'verao', title: 'Início do Verão · 23:42 BRT' }
   };
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }

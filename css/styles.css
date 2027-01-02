@@ -1024,13 +1024,20 @@ label.btn:focus-within,
   border: 1px solid var(--line);
   border-radius: 9px;
   background: #FFF;
-  padding: 4px;
+  padding: 5px;
   font-size: 12px;
   text-align: left;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.cal-day:hover:not(.empty) {
+  border-color: var(--magenta);
+  background: var(--vinho-soft);
+  transform: translateY(-1px);
 }
 
 .cal-day.empty { background: transparent; border-color: transparent; pointer-events: none; }
@@ -1039,6 +1046,11 @@ label.btn:focus-within,
 .cal-day.holiday-sp { background: #F4E7FA; border-color: #C79AE0; }
 .cal-day.holiday-ribeirao { background: #FFF0E0; border-color: #E8B174; }
 .cal-day.holiday-saocarlos { background: #E5F5EE; border-color: #82C7A7; }
+
+.cal-day.season-start {
+  background: #FFF9F2;
+  border-color: var(--gold);
+}
 
 .cal-day-top {
   display: flex;
@@ -1055,10 +1067,20 @@ label.btn:focus-within,
   font-size: 10px;
 }
 
-.season-bar {
-  height: 4px;
-  border-radius: 4px;
-  margin-top: 2px;
+.cal-season-tag {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-month-foot {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
 }
 
 /* Tabelas de Hábitos & Descanso */

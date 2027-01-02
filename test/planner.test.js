@@ -492,4 +492,35 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(janHtml.includes('Direcionar para um mês'));
     assert.ok(janHtml.includes('Direcionar para semana de Janeiro'));
   });
+
+  it('exibe estações apenas no 1º dia de cada estação sem barras e redireciona ao Início ao clicar no dia do Calendário Anual', () => {
+    const state = Sto.createDefaultState();
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const monthCode = fs.readFileSync(path.join(__dirname, '../js/views-month.js'), 'utf8');
+    const appCode = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    vm.runInContext(monthCode, sb);
+
+    const calHtml = sb.window.PlannerViewsCore.renderCalendarioAnual(state, { holidayFilter: 'all', selectedDate: '2027-01-01' });
+    assert.ok(!calHtml.includes('season-bar'), 'não deve haver barras de estação abaixo das datas');
+    assert.ok(!calHtml.includes('Dia selecionado:'), 'não deve exibir cartão intermediário de confirmação');
+    assert.equal((calHtml.match(/class="cal-season-tag"/g) || []).length, 4, 'apenas os 4 primeiros dias de estação devem ser marcados');
+
+    const monthCalHtml = sb.window.PlannerViewsMonth.renderMonthBook(state, { activeMonth: 2, monthPage: 1, selectedDate: '2027-03-20' });
+    assert.ok(!monthCalHtml.includes('season-bar'), 'calendário mensal também não deve ter barras de estação');
+    assert.equal((monthCalHtml.match(/class="cal-season-tag"/g) || []).length, 1, 'Março deve marcar apenas o início do Outono');
+
+    const pickCalIdx = appCode.indexOf("if (action === 'pick-cal-day')");
+    const pickCalBlock = appCode.slice(pickCalIdx, pickCalIdx + 360);
+    assert.ok(pickCalBlock.includes("ui.mode = 'tab'"));
+    assert.ok(pickCalBlock.includes("ui.activeTab = 'inicio'"));
+  });
 });

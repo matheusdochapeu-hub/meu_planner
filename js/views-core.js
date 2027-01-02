@@ -973,12 +973,11 @@
   function renderCalendarioAnual(state, ui) {
     var filter = ui.holidayFilter || 'all';
     var sel = ui.selectedDate || '2027-01-01';
-    var selMeta = Cal.getDayMeta(sel);
-    var selTasks = (state.dailyTasks && state.dailyTasks[sel]) || [];
 
-    var seasonBadges = Object.keys(Cal.SEASONS_INFO).map(function (k) {
+    var seasonLegendOrder = ['outono', 'inverno', 'primavera', 'verao'];
+    var seasonBadges = seasonLegendOrder.map(function (k) {
       var s = Cal.SEASONS_INFO[k];
-      return '<span class="cal-legend-item" title="' + esc(s.desc) + '"><span class="cal-dot" style="background:' + s.color + ';"></span>' + esc(s.icon) + ' ' + esc(s.name) + '</span>';
+      return '<span class="cal-legend-item" title="' + esc(s.desc) + '">' + esc(s.icon) + ' ' + esc(s.name) + ' · ' + esc(s.startDate || '') + '</span>';
     }).join('');
 
     var filterOpts = [
@@ -994,24 +993,31 @@
     var monthsGrid = Cal.MONTHS.map(function (m) {
       var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
       var cells = [];
+      var monthSeasonNote = '';
       for (var e = 0; e < firstWk; e++) cells.push('<div class="cal-day empty"></div>');
       for (var d = 1; d <= m.days; d++) {
         var iso = Cal.toIso(2027, m.index, d);
         var dm = Cal.getDayMeta(iso);
         var shownHolidays = dm.holidays.filter(function (h) { return filter === 'all' || h.scope === filter; });
         var holClass = shownHolidays.length ? (' holiday-' + shownHolidays[0].scope) : '';
+        var seasonClass = dm.seasonStart ? ' season-start' : '';
         var icons = [];
         if (dm.moon) icons.push(dm.moon.icon);
-        if (dm.seasonStart) icons.push(dm.season.icon);
+        if (dm.seasonStart) {
+          icons.push(dm.season.icon);
+          monthSeasonNote = dm.season.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + dm.seasonStart.title;
+        }
         if (shownHolidays.length) icons.push('🎉');
-        var tip = [Cal.formatBr(iso), dm.season.name];
+        var tip = [Cal.formatBr(iso)];
+        if (dm.seasonStart) tip.push(dm.seasonStart.title);
         if (dm.moon) tip.push(dm.moon.label);
-        shownHolidays.forEach(function (h) { tip.push(h.name + ' (' + h.desc + ')'); });
+        shownHolidays.forEach(function (h) { tip.push(h.name + ' · ' + h.desc); });
+        tip.push('Clique para abrir e editar o dia');
 
         cells.push(
-          '<button type="button" class="cal-day' + holClass + (sel === iso ? ' selected' : '') + '" data-action="pick-cal-day" data-date="' + iso + '" title="' + esc(tip.join(' · ')) + '">' +
+          '<button type="button" class="cal-day' + holClass + seasonClass + (sel === iso ? ' selected' : '') + '" data-action="pick-cal-day" data-date="' + iso + '" title="' + esc(tip.join(' · ')) + '">' +
             '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + icons.join('') + '</span></div>' +
-            '<div class="season-bar" style="background:' + dm.season.color + ';"></div>' +
+            (dm.seasonStart ? '<span class="cal-season-tag" style="color:' + dm.season.color + ';">' + esc(dm.season.name) + '</span>' : '') +
           '</button>'
         );
       }
@@ -1022,6 +1028,10 @@
         var hlist = (Cal.HOLIDAYS_2027[hiso] || []).filter(function (h) { return filter === 'all' || h.scope === filter; });
         hlist.forEach(function (h) { monthHolidays.push(Cal.pad2(hd) + '/' + Cal.pad2(m.index + 1) + ' ' + h.name); });
       }
+
+      var footNotes = [];
+      if (monthSeasonNote) footNotes.push(monthSeasonNote);
+      if (monthHolidays.length) footNotes.push('🎉 ' + monthHolidays.join(' · '));
 
       return (
         '<article class="card" style="padding:12px;">' +
@@ -1036,7 +1046,7 @@
             Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
             cells.join('') +
           '</div>' +
-          (monthHolidays.length ? '<div style="margin-top:8px;font-size:11.5px;color:var(--ink-soft);">🎉 ' + esc(monthHolidays.join(' · ')) + '</div>' : '') +
+          (footNotes.length ? '<div class="cal-month-foot">' + esc(footNotes.join(' · ')) + '</div>' : '') +
         '</article>'
       );
     }).join('');
@@ -1046,23 +1056,10 @@
         '<div class="page-header">' +
           '<div>' +
             '<h1 class="page-title">Calendário Anual 2027</h1>' +
-            '<p class="page-subtitle">Feriados, Fases da Lua e Estações do Ano.</p>' +
+            '<p class="page-subtitle">Feriados, fases da lua e início das estações. Clique em qualquer dia para abrir e editar.</p>' +
           '</div>' +
           '<div class="row-wrap">' + filterOpts + '</div>' +
         '</div>' +
-
-        '<section class="card" style="padding:12px 16px;">' +
-          '<div class="row-wrap" style="justify-content:space-between;">' +
-            '<div>' +
-              '<strong>Dia selecionado: ' + esc(Cal.formatBr(sel)) + '</strong>' +
-              '<div class="page-subtitle">' + esc(selMeta.season.icon) + ' ' + esc(selMeta.season.name) + ' · ' + esc(selMeta.zodiac.icon) + ' ' + esc(selMeta.zodiac.name) +
-                (selMeta.moon ? (' · ' + esc(selMeta.moon.icon) + ' ' + esc(selMeta.moon.label)) : '') +
-                (selMeta.holidays.length ? (' · 🎉 ' + selMeta.holidays.map(function (h) { return esc(h.name + ' — ' + h.desc); }).join('; ')) : '') +
-              '</div>' +
-            '</div>' +
-            '<button type="button" class="btn btn-sm btn-primary" data-action="go-tab" data-tab="inicio">Editar tarefas · ' + selTasks.length + '</button>' +
-          '</div>' +
-        '</section>' +
 
         '<div class="grid-2">' + monthsGrid + '</div>' +
 

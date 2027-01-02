@@ -212,15 +212,18 @@
       var dm = Cal.getDayMeta(iso);
       var dayTasks = (state.dailyTasks && state.dailyTasks[iso]) || [];
       var holClass = dm.holidays.length ? (' holiday-' + dm.holidays[0].scope) : '';
+      var seasonClass = dm.seasonStart ? ' season-start' : '';
       var badges = [];
       if (dm.moon) badges.push(dm.moon.icon);
+      if (dm.seasonStart) badges.push(dm.season.icon);
       if (dm.holidays.length) badges.push('🎉');
       if (dayTasks.length) badges.push('•' + dayTasks.length);
+      var mTip = Cal.formatBr(iso) + (dm.seasonStart ? (' · ' + dm.seasonStart.title) : '');
       calCells.push(
-        '<button type="button" class="cal-day' + holClass + (ui.selectedDate === iso ? ' selected' : '') + '"' +
-        ' data-action="jump-month-day" data-month="' + m.index + '" data-day="' + d + '" title="' + esc(Cal.formatBr(iso)) + '">' +
+        '<button type="button" class="cal-day' + holClass + seasonClass + (ui.selectedDate === iso ? ' selected' : '') + '"' +
+        ' data-action="jump-month-day" data-month="' + m.index + '" data-day="' + d + '" title="' + esc(mTip) + '">' +
           '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + badges.join(' ') + '</span></div>' +
-          '<div class="season-bar" style="background:' + dm.season.color + ';"></div>' +
+          (dm.seasonStart ? '<span class="cal-season-tag" style="color:' + dm.season.color + ';">' + esc(dm.season.name) + '</span>' : '') +
         '</button>'
       );
     }

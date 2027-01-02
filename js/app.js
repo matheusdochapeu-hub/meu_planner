@@ -787,8 +787,13 @@
     }
 
     if (action === 'pick-cal-day') {
-      ui.selectedDate = target.getAttribute('data-date') || '2027-01-01';
+      var pickedCalDay = target.getAttribute('data-date') || '2027-01-01';
+      if (Sec.DATE_RE.test(pickedCalDay)) ui.selectedDate = pickedCalDay;
+      ui.mode = 'tab';
+      ui.activeTab = 'inicio';
+      closeDrawer();
       render();
+      focusViewport();
       return;
     }
 
@@ -2039,7 +2044,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v37').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v38').catch(function () {});
   }
 
   render();
