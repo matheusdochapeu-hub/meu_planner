@@ -162,11 +162,57 @@
       );
     }).join('');
 
+    var habitsList = state.habits || [];
+    var monthGrids = Cal.MONTHS.map(function (mo) {
+      var moColor = Sto.getMonthColor(state, mo.index);
+      var headCells = '';
+      for (var hd = 1; hd <= mo.days; hd++) headCells += '<span class="hm-head">' + hd + '</span>';
+      var rows = habitsList.length
+        ? habitsList.map(function (h) {
+            var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
+            var doneCount = 0;
+            var cells = '';
+            for (var d = 1; d <= mo.days; d++) {
+              var iso = Cal.toIso(2027, mo.index, d);
+              var done = Boolean(logs[iso]);
+              var active = Sto.isHabitActiveForDate(h, iso);
+              if (done) doneCount++;
+              cells += '<span class="hm-cell' + (done ? ' is-done' : '') + (!active ? ' is-off' : '') + '"' +
+                (done ? ' style="background:' + esc(moColor) + ';border-color:' + esc(moColor) + ';"' : '') +
+                ' title="' + esc(h.name + ' · ' + Cal.formatShortBr(iso) + (done ? ' · feito' : (active ? ' · não feito' : ' · não programado'))) + '"></span>';
+            }
+            return (
+              '<div class="hm-row">' +
+                '<span class="hm-name" title="' + esc(h.name) + '">' + esc(h.name) + '</span>' +
+                '<div class="hm-cells" style="grid-template-columns:repeat(' + mo.days + ', minmax(0, 1fr));">' + cells + '</div>' +
+                '<span class="hm-count">' + doneCount + '</span>' +
+              '</div>'
+            );
+          }).join('')
+        : '<p class="page-subtitle" style="margin:0;">Cadastre um hábito acima para acompanhar aqui.</p>';
+      return (
+        '<article class="hm-month">' +
+          '<div class="hm-month-head">' +
+            '<strong style="color:' + esc(moColor) + ';">' + esc(mo.name) + '</strong>' +
+            '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + mo.index + '">Abrir →</button>' +
+          '</div>' +
+          (habitsList.length
+            ? '<div class="hm-row hm-row-head"><span class="hm-name">Hábito</span><div class="hm-cells" style="grid-template-columns:repeat(' + mo.days + ', minmax(0, 1fr));">' + headCells + '</div><span class="hm-count">✓</span></div>'
+            : '') +
+          rows +
+        '</article>'
+      );
+    }).join('');
+
     return (
       '<div class="stack">' +
         '<div class="page-header">' +
-          '<div><h1 class="page-title">Rastreador de Hábitos & Descansos</h1><p class="page-subtitle">Cadastre e edite seus hábitos e direcione para dias específicos da semana quando quiser.</p></div>' +
+          '<div><h1 class="page-title">Rastreador de Hábitos & Descansos</h1><p class="page-subtitle">Cadastre seus hábitos, direcione para dias específicos e acompanhe cada mês.</p></div>' +
         '</div>' +
+        '<section class="card habit-intention-card">' +
+          '<label class="habit-intention-q" for="habitsIntentionInput">O que quero construir de hábitos e cuidados em 2027?</label>' +
+          '<textarea id="habitsIntentionInput" class="textarea" style="min-height:90px;" placeholder="Escreva livremente suas intenções de hábitos e autocuidado para o ano..." data-action="edit-habits-intention" maxlength="2000">' + esc(state.habitsIntention || '') + '</textarea>' +
+        '</section>' +
         '<form class="card card-soft stack" style="gap:10px;" data-action="add-habit">' +
           '<div class="grid-4">' +
             '<input class="input" name="name" type="text" placeholder="Nome do hábito..." maxlength="100" required>' +
@@ -180,6 +226,13 @@
           '</div>' +
         '</form>' +
         habitCards +
+        '<section class="card stack" style="gap:12px;">' +
+          '<div>' +
+            '<h2 class="section-title">Rastreamento Mensal dos Hábitos</h2>' +
+            '<p class="page-subtitle">Quadrados preenchidos mostram os dias em que cada hábito foi cumprido.</p>' +
+          '</div>' +
+          '<div class="hm-months-grid">' + monthGrids + '</div>' +
+        '</section>' +
         '<section class="card">' +
           '<h3 style="margin-top:0;color:var(--bordo);">Tipos de Descanso</h3>' +
           '<div class="task-list">' + restCards + '</div>' +

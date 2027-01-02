@@ -315,6 +315,7 @@
         { id: 'rest_autocuidado', name: 'Autocuidado / Lazer' }
       ],
       restLogs: {},
+      habitsIntention: '',
       monthColors: {},
       monthCovers: monthCovers,
       monthReflections: monthReflections,
@@ -697,6 +698,8 @@
         base.restLogs[rid] = map;
       });
     }
+
+    base.habitsIntention = Sec.cleanText(clean.habitsIntention, 2000);
 
     if (clean.monthColors && typeof clean.monthColors === 'object') {
       for (var mcKey = 0; mcKey < 12; mcKey++) {

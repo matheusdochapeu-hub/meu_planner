@@ -1821,6 +1821,12 @@
       return;
     }
 
+    if (action === 'edit-habits-intention') {
+      state.habitsIntention = Sec.cleanText(target.value, 2000);
+      persist(false);
+      return;
+    }
+
     if (action === 'edit-cal-category') {
       var ccId = target.getAttribute('data-id');
       var ccField = target.getAttribute('data-field');
@@ -2545,7 +2551,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v50').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v51').catch(function () {});
   }
 
   render();

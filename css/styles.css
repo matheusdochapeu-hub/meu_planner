@@ -3430,6 +3430,112 @@ dialog.app-dialog::backdrop {
   color: var(--vinho);
 }
 
+/* Pergunta de intenção e rastreamento mensal (heatmap) dos hábitos */
+.habit-intention-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--vinho-soft) 0%, #FFFFFF 100%);
+}
+
+.habit-intention-q {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 1.15;
+  color: var(--bordo);
+}
+
+.hm-months-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hm-month {
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hm-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.hm-month-head strong {
+  font-family: var(--font-serif);
+  font-size: 19px;
+}
+
+.hm-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 6px;
+}
+
+.hm-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hm-cells {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hm-head {
+  font-size: 8px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink-soft);
+  overflow: hidden;
+}
+
+.hm-cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  background: #FFFFFF;
+}
+
+.hm-cell.is-off {
+  background: repeating-linear-gradient(45deg, transparent 0 2px, rgba(99, 56, 71, 0.12) 2px 3px);
+  border-color: var(--line);
+}
+
+.hm-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bordo);
+  text-align: right;
+}
+
+.hm-row-head .hm-name,
+.hm-row-head .hm-count {
+  font-size: 10.5px;
+  color: var(--vinho);
+}
+
+@media (max-width: 980px) {
+  .hm-months-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 780px) {
   .month-colors-grid {
     grid-template-columns: minmax(0, 1fr);

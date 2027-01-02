@@ -747,5 +747,17 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
 
     assert.ok(!jan2Block.includes('daily-mood-pills'), 'dia sem humor marcado deve ficar em branco antes dos botões');
     assert.ok(!jan2Block.includes('Treino de Sexta'), 'hábito direcionado só para Sexta não deve aparecer no Sábado');
+
+    // Rastreador de Hábitos: pergunta inicial, cadastro e grade mensal antes dos descansos
+    restored.habitsIntention = 'Dormir melhor e me movimentar';
+    restored.habitLogs.hab_sexta = { '2027-01-01': true };
+    const habPage = sb.window.PlannerViewsMonth.renderHabitosPage(Sto.parseBackupJson(JSON.stringify(Sto.exportBackupPayload(restored))));
+    const qIdx = habPage.indexOf('O que quero construir de hábitos e cuidados em 2027?');
+    assert.ok(qIdx > 0);
+    assert.ok(habPage.includes('Dormir melhor e me movimentar'));
+    assert.ok(qIdx < habPage.indexOf('data-action="add-habit"'));
+    assert.ok(habPage.indexOf('Rastreamento Mensal dos Hábitos') < habPage.indexOf('Tipos de Descanso'));
+    assert.equal((habPage.match(/class="hm-month"/g) || []).length, 12);
+    assert.ok(habPage.includes('hm-cell is-done'));
   });
 });
