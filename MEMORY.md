@@ -46,7 +46,8 @@
 - **Métricas & Evolução (`js/views-core.js`):** adicionada a seção **Check-ins Diários** com contagem mensal, percentual, barra de progresso, comparativo com o mês anterior e total anual de cada botão.
 - **Capa dos meses (`js/views-month.js`, `css/styles.css`):** removidos o selo `JAN · 2027`, a frase `"CAPA DO MÊS"` e o botão `"Trocar capa do mês"` (mantido em Configurações); nome do mês (`<h1>`) acima do signo e capa preenchendo a altura toda da tela (`100vh` desktop / `100dvh` mobile).
 - **Ordem padrão das abas (`js/storage.js`, `js/views-core.js`, `js/app.js`):** garantida a ordem canônica oficial (`Início → Metas 2027 → Plano de Ação → Calendário Anual → Planejamento Anual → Planejamento Mensal → Planejamento Semanal → Rastreador de Hábitos → Vision Board → Projetos → Leituras → Lista de Desejos → Métricas & Evolução → Configurações`) com migração automática (`menuOrderVersion: 2`) para perfis já salvos em `localStorage` onde abas novas haviam ficado após Configurações, inserção posicional para futuras abas e botão `↺ Restaurar ordem padrão` em Configurações.
-- **Service Worker & Testes:** atualizado para `planner-v25` com `15/15` testes passando via `npm.cmd test`.
+- **Botões Rápidos do Dia — correções de UX (`planner-v26`):** `toggle-daily-tracker` passou a atualizar o DOM in-place (`persist(false)`) eliminando o piscar da tela inteira ao clicar nos emojis; grid fixo em **5 botões por linha** (`repeat(5, minmax(0, 1fr))`) no Planejamento Diário, Início e Métricas; modal `#trackerEditorDialog` corrigido com `✕` alinhado no topo direito, edição de emoji clicando nas sugestões para qualquer linha focada, barra interna de **Desfazer** (visível acima do backdrop do `<dialog>`), botão **↺ Restaurar padrões** e grade 6×2 de sugestões.
+- **Service Worker & Testes:** atualizado para `planner-v26` com `15/15` testes passando via `npm.cmd test`.
 
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
@@ -55,7 +56,7 @@
 - Em Windows PowerShell 5.1, `npm test` é bloqueado por ExecutionPolicy em `npm.ps1` — usar sempre `npm.cmd test` ou `node --test test/*.test.js`.
 
 ### Regras para próximos chats
-- **Identidade e português:** manter paleta **bordô / vinho / magenta**, saudação exata `"Olá, Scarlet."`, formato de data `"Hoje é <DiaSemana>, dia <DD> de <mês> de 2027."`, e emoções do humor sempre no **feminino**.
+- **Identidade e português:** manter paleta **bordô / vinho / magenta**, saudação exata `"Olá, Scarlet ✨"`, formato de data `"Hoje é <DiaSemana>, dia <DD> de <mês> de 2027."`, e emoções do humor sempre no **feminino**.
 - **Layout fixo/mobile:** nunca recolocar botão de recolher sidebar no desktop (sempre fixa); no celular manter o drawer atual. Não reintroduzir stickers na capa nem barra de acesso rápido no rodapé dos meses.
 - **Meses e Planejamento Mensal:** clicar num mês na lateral direita deve abrir sempre pela **1. Capa** primeiro; semanas divididas entre dois meses na aba **Planejamento Mensal** devem continuar aparecendo completas nos dois meses com numeração anual.
 - **Segurança & UX:** manter `/blindar` (CSP estrita sem `unsafe-inline` em scripts, zero handlers inline, `escapeHtml()`, validação de imagens por magic bytes, `stripProto_`), `<dialog>` nativo sem `window.confirm`/`alert`, e `/ponytail` (mudanças mínimas e diretas).

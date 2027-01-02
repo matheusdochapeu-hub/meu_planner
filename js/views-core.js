@@ -38,7 +38,7 @@
   function renderDailyTrackerButtons(state, dateIso) {
     var trackers = (state && state.dailyTrackers) || [];
     if (!trackers.length) {
-      return '<button type="button" class="btn btn-sm" data-action="open-tracker-editor">+ Criar botão</button>';
+      return '<button type="button" class="btn btn-sm daily-tracker-empty-btn" data-action="open-tracker-editor">+ Criar botão</button>';
     }
     var logs = (state && state.dailyTrackerLogs) || {};
     var shortBr = Cal.formatShortBr(dateIso);
@@ -54,21 +54,30 @@
     }).join('');
   }
 
-  function renderTrackerEditorBody(state) {
+  function renderTrackerEditorBody(state, undoState) {
     var trackers = (state && state.dailyTrackers) || [];
+    var undoBanner = undoState && undoState.tracker
+      ? (
+        '<div class="tracker-undo-bar" role="status">' +
+          '<span>Botão "' + esc(undoState.tracker.label) + '" removido.</span>' +
+          '<button type="button" class="btn btn-sm btn-primary" data-action="undo-delete-tracker">Desfazer</button>' +
+        '</div>'
+      )
+      : '';
+
     var rows = trackers.length
       ? trackers.map(function (tr) {
           return (
             '<div class="tracker-edit-row">' +
               '<input class="input tracker-emoji-input" type="text" value="' + esc(tr.emoji) + '"' +
-                ' data-action="edit-daily-tracker" data-id="' + esc(tr.id) + '" data-field="emoji" maxlength="16" aria-label="Emoji de ' + esc(tr.label) + '">' +
+                ' data-action="edit-daily-tracker" data-id="' + esc(tr.id) + '" data-field="emoji" data-emoji-target="' + esc(tr.id) + '" maxlength="16" aria-label="Emoji de ' + esc(tr.label) + '">' +
               '<input class="input tracker-label-input" type="text" value="' + esc(tr.label) + '" placeholder="Nome da categoria"' +
                 ' data-action="edit-daily-tracker" data-id="' + esc(tr.id) + '" data-field="label" maxlength="60" aria-label="Nome da categoria">' +
-              '<button type="button" class="btn btn-sm btn-danger" data-action="delete-daily-tracker" data-id="' + esc(tr.id) + '" aria-label="Remover ' + esc(tr.label) + '">✕</button>' +
+              '<button type="button" class="btn btn-sm btn-danger tracker-del-btn" data-action="delete-daily-tracker" data-id="' + esc(tr.id) + '" aria-label="Remover ' + esc(tr.label) + '">✕</button>' +
             '</div>'
           );
         }).join('')
-      : '<p class="page-subtitle">Nenhum botão cadastrado ainda. Adicione o primeiro abaixo.</p>';
+      : '<p class="page-subtitle">Nenhum botão cadastrado ainda. Adicione o primeiro abaixo ou clique em "Restaurar padrões".</p>';
 
     var quickEmojis = ['🥤', '🥗', '💊', '🏃🏻‍♀️', '🔥', '🧘‍♀️', '📚', '☕', '💧', '😴', '🧴', '🎵'];
     var emojiQuickBtns = quickEmojis.map(function (em) {
@@ -77,14 +86,15 @@
 
     return (
       '<div class="stack" style="gap:10px;">' +
+        undoBanner +
         '<div class="tracker-edit-list">' + rows + '</div>' +
         '<form class="tracker-add-form" data-action="add-daily-tracker">' +
           '<div class="tracker-edit-row">' +
-            '<input id="newTrackerEmojiInput" class="input tracker-emoji-input" name="emoji" type="text" value="✨" maxlength="16" aria-label="Emoji do novo botão" required>' +
-            '<input class="input tracker-label-input" name="label" type="text" placeholder="Nova categoria (ex.: Meditação, Estudo)..." maxlength="60" aria-label="Nome do novo botão" required>' +
+            '<input id="newTrackerEmojiInput" class="input tracker-emoji-input" name="emoji" type="text" value="✨" data-emoji-target="new" maxlength="16" aria-label="Emoji do novo botão" required>' +
+            '<input class="input tracker-label-input" name="label" type="text" placeholder="Nova categoria (ex.: Meditação)..." maxlength="60" aria-label="Nome do novo botão" required>' +
             '<button type="submit" class="btn btn-sm btn-primary">+ Adicionar</button>' +
           '</div>' +
-          '<div class="row-wrap tracker-emoji-suggestions" aria-label="Sugestões de emoji">' + emojiQuickBtns + '</div>' +
+          '<div class="tracker-emoji-suggestions" aria-label="Sugestões de emoji">' + emojiQuickBtns + '</div>' +
         '</form>' +
       '</div>'
     );
@@ -175,7 +185,7 @@
           coverImg +
           '<div class="cover-hero-content">' +
             '<div class="cover-hero-top">' +
-              '<h1 class="cover-hello">Olá, ' + esc(state.ownerName) + '.</h1>' +
+              '<h1 class="cover-hello">Olá, ' + esc(state.ownerName) + ' ✨</h1>' +
               '<div class="cover-hero-badges">' + dayMetaBadges.join('') + '</div>' +
             '</div>' +
             '<p class="cover-date-line">Hoje é ' + esc(weekdayStr) + ', dia ' + Cal.pad2(p.day) + ' de ' + esc(monthStr) + ' de 2027.</p>' +
@@ -201,7 +211,7 @@
         '</section>' +
 
         '<section class="card daily-tracker-bar" aria-label="Botões rápidos do dia">' +
-          '<div class="row-wrap daily-tracker-row">' + renderDailyTrackerButtons(state, dateIso) + '</div>' +
+          '<div class="daily-tracker-row">' + renderDailyTrackerButtons(state, dateIso) + '</div>' +
           '<button type="button" class="btn btn-sm daily-tracker-edit-btn" data-action="open-tracker-editor" title="Editar, acrescentar ou remover botões" aria-label="Editar botões do dia">✏️</button>' +
         '</section>' +
 

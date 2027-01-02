@@ -1792,13 +1792,23 @@ dialog.app-dialog::backdrop {
 }
 
 .daily-tracker-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.daily-tracker-bar .daily-tracker-row {
+  flex: 1;
+  max-width: 340px;
 }
 
 .daily-tracker-btn {
-  min-width: 38px;
+  width: 100%;
+  min-width: 0;
   min-height: 38px;
-  padding: 5px 8px;
+  padding: 5px 2px;
   font-size: 18px;
   line-height: 1;
   display: inline-flex;
@@ -1822,16 +1832,21 @@ dialog.app-dialog::backdrop {
   box-shadow: 0 6px 14px rgba(194, 24, 91, 0.28);
 }
 
+.daily-tracker-empty-btn {
+  grid-column: 1 / -1;
+}
+
 .daily-tracker-edit-btn {
   min-width: 38px;
   min-height: 38px;
   padding: 6px 9px;
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 .tracker-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1839,27 +1854,29 @@ dialog.app-dialog::backdrop {
   background: var(--paper-warm);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 11px 13px;
+  padding: 11px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .tracker-metric-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  min-width: 0;
 }
 
 .tracker-metric-emoji {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--surface);
   border: 1px solid var(--line);
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: 18px;
   flex-shrink: 0;
 }
 
@@ -1869,7 +1886,7 @@ dialog.app-dialog::backdrop {
 
 .tracker-metric-meta strong {
   display: block;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--bordo);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1878,7 +1895,7 @@ dialog.app-dialog::backdrop {
 
 .tracker-metric-meta small {
   display: block;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-soft);
   font-weight: 600;
 }
@@ -1887,12 +1904,15 @@ dialog.app-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 11.5px;
+  gap: 6px;
+  font-size: 11px;
 }
 
 .tracker-metric-foot .metric-delta {
   margin-top: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tracker-metric-year {
@@ -1902,7 +1922,40 @@ dialog.app-dialog::backdrop {
 }
 
 .dialog-card-wide {
-  max-width: 540px;
+  max-width: 520px;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.dialog-close-x {
+  flex-shrink: 0;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.dialog-actions-between {
+  justify-content: space-between;
+}
+
+.tracker-undo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: var(--vinho-soft);
+  border: 1px solid var(--line-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bordo);
 }
 
 .tracker-edit-list {
@@ -1921,16 +1974,26 @@ dialog.app-dialog::backdrop {
 }
 
 .tracker-emoji-input {
-  width: 62px;
+  width: 56px;
   text-align: center;
   font-size: 18px;
-  padding: 6px 6px;
+  padding: 6px 4px;
   flex-shrink: 0;
+}
+
+.tracker-emoji-input.is-target {
+  border-color: var(--magenta);
+  box-shadow: 0 0 0 2px rgba(194, 24, 91, 0.22);
 }
 
 .tracker-label-input {
   flex: 1;
   min-width: 0;
+}
+
+.tracker-del-btn {
+  min-width: 34px;
+  padding: 5px 8px;
 }
 
 .tracker-add-form {
@@ -1942,24 +2005,47 @@ dialog.app-dialog::backdrop {
 }
 
 .tracker-emoji-suggestions {
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .tracker-emoji-pick {
-  min-width: 34px;
-  padding: 4px 7px;
-  font-size: 15px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 4px;
+  font-size: 16px;
+}
+
+@media (max-width: 1080px) {
+  .tracker-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
+  .daily-tracker-bar .daily-tracker-row {
+    max-width: none;
+  }
+
   .daily-tracker-btn {
-    min-width: 46px;
+    min-width: 0;
     min-height: 44px;
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .tracker-metrics-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 440px) {
+  .tracker-add-form .tracker-edit-row {
+    flex-wrap: wrap;
+  }
+
+  .tracker-add-form .btn-primary {
+    width: 100%;
   }
 }
 

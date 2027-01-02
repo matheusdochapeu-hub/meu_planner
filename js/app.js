@@ -403,9 +403,14 @@
       if (Sec.isSafeId(dtId) && Sec.DATE_RE.test(dtDate)) {
         if (!state.dailyTrackerLogs) state.dailyTrackerLogs = {};
         if (!state.dailyTrackerLogs[dtId]) state.dailyTrackerLogs[dtId] = {};
-        if (state.dailyTrackerLogs[dtId][dtDate]) delete state.dailyTrackerLogs[dtId][dtDate];
-        else state.dailyTrackerLogs[dtId][dtDate] = true;
-        persist(true);
+        var isNowActive = !state.dailyTrackerLogs[dtId][dtDate];
+        if (isNowActive) state.dailyTrackerLogs[dtId][dtDate] = true;
+        else delete state.dailyTrackerLogs[dtId][dtDate];
+        document.querySelectorAll('[data-action="toggle-daily-tracker"][data-tracker="' + dtId + '"][data-date="' + dtDate + '"]').forEach(function (btn) {
+          btn.classList.toggle('active', isNowActive);
+          btn.setAttribute('aria-pressed', isNowActive ? 'true' : 'false');
+        });
+        persist(false);
       }
       return;
     }
@@ -417,12 +422,25 @@
 
     if (action === 'pick-tracker-emoji') {
       var pickedEmoji = target.getAttribute('data-emoji') || '✨';
-      var emInput = document.getElementById('newTrackerEmojiInput');
-      if (emInput) {
-        emInput.value = pickedEmoji;
-        var formEl = emInput.closest('form');
-        var lblInput = formEl && formEl.elements && formEl.elements.label;
-        if (lblInput && !lblInput.value) lblInput.focus();
+      var activeTarget = trackerEditorTargetId && trackerEditorTargetId !== 'new'
+        ? document.querySelector('#trackerEditorBody [data-emoji-target="' + trackerEditorTargetId + '"]')
+        : null;
+      if (activeTarget) {
+        activeTarget.value = pickedEmoji;
+        var edObj = (state.dailyTrackers || []).find(function (t) { return t.id === trackerEditorTargetId; });
+        if (edObj) {
+          edObj.emoji = pickedEmoji;
+          persist(false);
+        }
+        activeTarget.focus();
+      } else {
+        var emInput = document.getElementById('newTrackerEmojiInput');
+        if (emInput) {
+          emInput.value = pickedEmoji;
+          var formEl = emInput.closest('form');
+          var lblInput = formEl && formEl.elements && formEl.elements.label;
+          if (lblInput && !lblInput.value) lblInput.focus();
+        }
       }
       return;
     }
@@ -436,22 +454,45 @@
           ? Object.assign({}, state.dailyTrackerLogs[delId])
           : null;
         if (state.dailyTrackerLogs) delete state.dailyTrackerLogs[delId];
-        persist(true);
+        if (trackerEditorTargetId === delId) trackerEditorTargetId = 'new';
+        trackerEditorUndo = { index: trIdx, tracker: removedTr, logs: removedLogs };
+        persist(false);
         renderTrackerEditor();
-        showToast('Botão "' + removedTr.label + '" removido.', {
-          label: 'Desfazer',
-          onAction: function () {
-            if (!state.dailyTrackers) state.dailyTrackers = [];
-            state.dailyTrackers.splice(Math.min(trIdx, state.dailyTrackers.length), 0, removedTr);
-            if (removedLogs) {
-              if (!state.dailyTrackerLogs) state.dailyTrackerLogs = {};
-              state.dailyTrackerLogs[removedTr.id] = removedLogs;
-            }
-            persist(true);
-            renderTrackerEditor();
-          }
-        });
       }
+      return;
+    }
+
+    if (action === 'undo-delete-tracker') {
+      if (trackerEditorUndo && trackerEditorUndo.tracker) {
+        if (!state.dailyTrackers) state.dailyTrackers = [];
+        var uIdx = Math.min(trackerEditorUndo.index, state.dailyTrackers.length);
+        state.dailyTrackers.splice(uIdx, 0, trackerEditorUndo.tracker);
+        if (trackerEditorUndo.logs) {
+          if (!state.dailyTrackerLogs) state.dailyTrackerLogs = {};
+          state.dailyTrackerLogs[trackerEditorUndo.tracker.id] = trackerEditorUndo.logs;
+        }
+        trackerEditorUndo = null;
+        persist(false);
+        renderTrackerEditor();
+      }
+      return;
+    }
+
+    if (action === 'restore-default-trackers') {
+      if (!state.dailyTrackers) state.dailyTrackers = [];
+      var existingIds = {};
+      state.dailyTrackers.forEach(function (t) { existingIds[t.id] = true; });
+      var added = 0;
+      Sto.DEFAULT_DAILY_TRACKERS.forEach(function (def, idx) {
+        if (!existingIds[def.id]) {
+          state.dailyTrackers.splice(Math.min(idx, state.dailyTrackers.length), 0, Object.assign({}, def));
+          added++;
+        }
+      });
+      trackerEditorUndo = null;
+      persist(false);
+      renderTrackerEditor();
+      if (!added) showToast('Todos os botões padrão já estão na lista.');
       return;
     }
 
@@ -1175,9 +1216,10 @@
       var etObj = (state.dailyTrackers || []).find(function (t) { return t.id === etId; });
       if (etObj && (etField === 'emoji' || etField === 'label')) {
         var cleaned = Sec.cleanText(target.value, etField === 'emoji' ? 16 : 60);
-        etObj[etField] = cleaned || (etField === 'emoji' ? '✨' : 'Categoria');
-        persist(false);
-        renderViewport();
+        if (cleaned) {
+          etObj[etField] = cleaned;
+          persist(false);
+        }
       }
       return;
     }
@@ -1327,9 +1369,12 @@
         emoji: newEmoji,
         label: newLabel
       });
-      persist(true);
+      trackerEditorUndo = null;
+      trackerEditorTargetId = 'new';
+      persist(false);
       renderTrackerEditor();
-      showToast('Botão "' + newLabel + '" adicionado!');
+      var newLblAfter = document.querySelector('#trackerEditorBody form [name="label"]');
+      if (newLblAfter) newLblAfter.focus();
       return;
     }
 
@@ -1559,16 +1604,20 @@
   }
 
   var trackerEditorPrevFocus = null;
+  var trackerEditorUndo = null;
+  var trackerEditorTargetId = 'new';
 
   function renderTrackerEditor() {
     var body = document.getElementById('trackerEditorBody');
-    if (body) body.innerHTML = Core.renderTrackerEditorBody(state);
+    if (body) body.innerHTML = Core.renderTrackerEditorBody(state, trackerEditorUndo);
   }
 
   function openTrackerEditor() {
     var dlg = document.getElementById('trackerEditorDialog');
     if (!dlg) return;
     trackerEditorPrevFocus = document.activeElement;
+    trackerEditorUndo = null;
+    trackerEditorTargetId = 'new';
     renderTrackerEditor();
     if (typeof dlg.showModal === 'function') {
       if (!dlg.open) dlg.showModal();
@@ -1582,6 +1631,15 @@
   function closeTrackerEditor() {
     var dlg = document.getElementById('trackerEditorDialog');
     if (dlg && dlg.open) dlg.close();
+    trackerEditorUndo = null;
+    trackerEditorTargetId = 'new';
+    // Normaliza eventuais campos vazios deixados durante digitação
+    (state.dailyTrackers || []).forEach(function (t) {
+      t.emoji = Sec.cleanText(t.emoji, 16) || '✨';
+      t.label = Sec.cleanText(t.label, 60) || 'Categoria';
+    });
+    persist(false);
+    renderViewport();
     var prev = trackerEditorPrevFocus;
     trackerEditorPrevFocus = null;
     if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
@@ -1593,6 +1651,16 @@
   if (trackerEditorDlgEl) {
     document.getElementById('closeTrackerEditorBtn').addEventListener('click', closeTrackerEditor);
     document.getElementById('doneTrackerEditorBtn').addEventListener('click', closeTrackerEditor);
+    trackerEditorDlgEl.addEventListener('focusin', function (ev) {
+      var t = ev.target && ev.target.getAttribute ? ev.target.getAttribute('data-emoji-target') : null;
+      if (t) {
+        trackerEditorTargetId = t;
+        trackerEditorDlgEl.querySelectorAll('.tracker-emoji-input.is-target').forEach(function (el) {
+          el.classList.remove('is-target');
+        });
+        ev.target.classList.add('is-target');
+      }
+    });
     trackerEditorDlgEl.addEventListener('click', function (ev) {
       if (ev.target === trackerEditorDlgEl) closeTrackerEditor();
     });
@@ -1663,7 +1731,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v25').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v26').catch(function () {});
   }
 
   render();

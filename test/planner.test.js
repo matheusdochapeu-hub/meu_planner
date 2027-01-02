@@ -142,7 +142,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const core = sb.window.PlannerViewsCore;
     const monthV = sb.window.PlannerViewsMonth;
     const inicioHtml = core.renderInicio(state, ui);
-    assert.ok(inicioHtml.includes('Olá, Scarlet.'));
+    assert.ok(inicioHtml.includes('Olá, Scarlet ✨'));
     assert.ok(inicioHtml.includes('Ribeirão Preto - SP'));
     assert.ok(inicioHtml.includes('Entusiasmada'));
     assert.ok(inicioHtml.includes('Exausta'));
@@ -342,5 +342,11 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(metricsHtml.includes('Meditação'));
     assert.ok(editorHtml.includes('data-action="add-daily-tracker"'));
     assert.ok(editorHtml.includes('data-action="delete-daily-tracker"'));
+    assert.ok(htmlSrc.includes('data-action="restore-default-trackers"'));
+    const undoHtml = sb.window.PlannerViewsCore.renderTrackerEditorBody(restored, { tracker: { id: 'dt_agua', label: 'Água' } });
+    assert.ok(undoHtml.includes('data-action="undo-delete-tracker"'));
+    const appSrc = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+    const toggleBlock = appSrc.slice(appSrc.indexOf("action === 'toggle-daily-tracker'"), appSrc.indexOf("action === 'open-tracker-editor'"));
+    assert.ok(toggleBlock.includes('persist(false)') && !toggleBlock.includes('persist(true)'), 'toggle-daily-tracker não deve re-renderizar a tela inteira');
   });
 });

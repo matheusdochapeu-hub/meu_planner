@@ -102,15 +102,16 @@
 
   <dialog class="app-dialog" id="trackerEditorDialog" aria-labelledby="trackerEditorTitle">
     <div class="dialog-card dialog-card-wide">
-      <div class="row-wrap card-head-between">
+      <div class="dialog-head">
         <div>
           <h2 id="trackerEditorTitle" class="section-title">Botões Rápidos do Dia</h2>
-          <p class="page-subtitle">Edite emojis e nomes, adicione novas categorias ou remova botões. Tudo sincroniza com o Início, Planejamento Diário e Métricas.</p>
+          <p class="page-subtitle">Edite emojis e nomes, adicione novas categorias ou remova botões.</p>
         </div>
-        <button type="button" class="btn btn-sm" id="closeTrackerEditorBtn" aria-label="Fechar editor">✕</button>
+        <button type="button" class="btn btn-sm dialog-close-x" id="closeTrackerEditorBtn" aria-label="Fechar editor">✕</button>
       </div>
       <div id="trackerEditorBody"></div>
-      <div class="dialog-actions">
+      <div class="dialog-actions dialog-actions-between">
+        <button type="button" class="btn btn-sm" data-action="restore-default-trackers">↺ Restaurar padrões</button>
         <button type="button" class="btn btn-primary" id="doneTrackerEditorBtn">Concluir</button>
       </div>
     </div>

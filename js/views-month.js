@@ -385,7 +385,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="row-wrap daily-tracker-row">' + trackerBtns + '</div>' +
+          '<div class="daily-tracker-row">' + trackerBtns + '</div>' +
           '<div class="task-list" style="margin-top:0;">' + Core.renderTaskItems(list, 'daily', iso) + '</div>' +
           '<form class="add-row" style="margin-top:0;" data-action="add-task" data-scope="daily" data-key="' + iso + '">' +
             '<input class="input" name="text" type="text" placeholder="Nova tarefa..." maxlength="300" required>' +
