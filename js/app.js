@@ -1126,7 +1126,7 @@
           dstTargetArr.push({ id: Sec.makeSafeId('t'), text: mvItem.text, done: false });
           persist(true);
           var destLabel = dstScope === 'dump'
-            ? (dstKey === 'geral' ? 'Despejo Geral' : ('Despejo de ' + Cal.MONTHS[Number(dstKey)].name))
+            ? (dstKey === 'geral' ? 'Despejo' : Cal.MONTHS[Number(dstKey)].name)
             : ('Semana ' + dstKey.replace(/^w-/, ''));
           showToast('Enviado para ' + destLabel + '!');
         }
@@ -1692,7 +1692,7 @@
         dstArr.push({ id: Sec.makeSafeId('t'), text: moved.text, done: dstScope === 'weekly' ? Boolean(moved.done) : false });
         persist(true);
         if (dstScope === 'dump') {
-          var dName = dstKey === 'geral' ? 'Despejo Geral' : ('Despejo de ' + Cal.MONTHS[Number(dstKey)].name);
+          var dName = dstKey === 'geral' ? 'Despejo' : Cal.MONTHS[Number(dstKey)].name;
           showToast('Enviado para ' + dName + '!');
         }
       }
@@ -2034,7 +2034,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v34').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v35').catch(function () {});
   }
 
   render();

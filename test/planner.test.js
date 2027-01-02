@@ -190,7 +190,7 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(core.renderMetricas(state, ui).includes('aria-label="Mês das métricas"'));
     assert.ok(core.renderConfig(state).includes('Backup Completo'));
     assert.ok(monthV.renderPlanejamentoSemanal(state, ui).includes('Semana 3 de 2027'));
-    assert.ok(monthV.renderPlanejamentoMensalTab(state, ui).includes('Despejo de Janeiro'));
+    assert.ok(monthV.renderPlanejamentoMensalTab(state, ui).includes('💭 Despejo'));
     // Semana 5 (25/01 a 31/01) ou Semana 13 (29/03 a 04/04) picada entre Março e Abril aparece completa nos dois meses
     const marWeeks = Cal.getMonthWeeks(2).map((w) => w.weekNumber);
     const abrWeeks = Cal.getMonthWeeks(3).map((w) => w.weekNumber);
@@ -482,16 +482,14 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const monthV = sb.window.PlannerViewsMonth;
 
     const janHtml = monthV.renderPlanejamentoMensalTab(migrated, { mensalTabMonth: 0 });
-    assert.ok(janHtml.includes('Despejo · Janeiro'));
-    assert.ok(!janHtml.includes('Planejamento Mensal ·'));
-    assert.ok(janHtml.indexOf('data-month="geral"') < janHtml.indexOf('data-month="0"'), 'Despejo Geral deve ficar acima dos botões dos meses');
+    assert.ok(janHtml.includes('<h1 class="page-title">Despejo</h1>'));
+    assert.ok(!janHtml.includes('Despejo Geral'), 'não deve haver botão ou título Despejo Geral separado');
+    assert.ok(!janHtml.includes('Despejo de Janeiro'), 'não deve haver Despejo do mês separado');
+    assert.ok(janHtml.indexOf('data-drop-key="geral"') < janHtml.indexOf('data-month="0"'), 'área fixa Despejo deve ficar acima dos botões dos meses');
+    assert.ok(janHtml.includes('Organizar armário'), 'itens não direcionados permanecem visíveis na área fixa Despejo');
+    assert.ok(janHtml.includes('Marcar dentista'), 'itens direcionados ao mês aparecem na área do mês');
     assert.ok(janHtml.includes('data-month="2" data-drop-zone="dump" data-drop-key="2"'));
-
-    const geralHtml = monthV.renderPlanejamentoMensalTab(migrated, { mensalTabMonth: 'geral', geralWeeksMonth: 2 });
-    assert.ok(geralHtml.includes('Despejo · Geral'));
-    assert.ok(geralHtml.includes('Organizar armário'));
-    assert.ok(geralHtml.includes('Enviar para um mês'));
-    assert.ok(geralHtml.includes('Enviar para qualquer semana'));
-    assert.ok(geralHtml.includes('Semanas de Março'));
+    assert.ok(janHtml.includes('Direcionar para um mês'));
+    assert.ok(janHtml.includes('Direcionar para semana de Janeiro'));
   });
 });

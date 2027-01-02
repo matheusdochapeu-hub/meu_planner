@@ -512,23 +512,19 @@
 
   function renderPlanejamentoMensalTab(state, ui) {
     var defaultMonth = (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex;
-    var isGeral = Boolean(ui && ui.mensalTabMonth === 'geral');
-    var mIdx = !isGeral && ui && ui.mensalTabMonth != null ? Math.max(0, Math.min(11, Number(ui.mensalTabMonth) || 0)) : defaultMonth;
-    var weeksMonthIdx = isGeral
-      ? (ui && ui.geralWeeksMonth != null ? Math.max(0, Math.min(11, Number(ui.geralWeeksMonth) || 0)) : defaultMonth)
-      : mIdx;
+    var rawM = ui && ui.mensalTabMonth;
+    var mIdx = (rawM !== null && rawM !== undefined && rawM !== 'geral' && Number.isFinite(Number(rawM)))
+      ? Math.max(0, Math.min(11, Number(rawM)))
+      : defaultMonth;
 
     var m = Cal.MONTHS[mIdx];
-    var weeksMonth = Cal.MONTHS[weeksMonthIdx];
-    var dumpKey = isGeral ? 'geral' : String(mIdx);
-    var dumpList = (state.brainDump && state.brainDump[dumpKey]) || [];
-    var geralCount = (state.brainDump && state.brainDump.geral && state.brainDump.geral.length) || 0;
-    var weeks = Cal.getMonthWeeks(weeksMonthIdx);
-    var allWeeks = Cal.getYearWeeks2027();
+    var inboxList = (state.brainDump && state.brainDump.geral) || [];
+    var monthItems = (state.brainDump && state.brainDump[String(mIdx)]) || [];
+    var weeks = Cal.getMonthWeeks(mIdx);
 
     var monthButtons = Cal.MONTHS.map(function (mo) {
       var cnt = (state.brainDump && state.brainDump[String(mo.index)] && state.brainDump[String(mo.index)].length) || 0;
-      var activeCls = (!isGeral && mo.index === mIdx) ? ' btn-primary' : '';
+      var activeCls = mo.index === mIdx ? ' btn-primary' : '';
       return (
         '<button type="button" class="btn btn-sm dump-month-btn' + activeCls + '"' +
           ' data-action="pick-mensal-month" data-month="' + mo.index + '"' +
@@ -540,49 +536,56 @@
       );
     }).join('');
 
-    var moveOptionsHtml = '';
-    if (isGeral) {
-      var monthOpts = Cal.MONTHS.map(function (mo) {
-        return '<option value="dump:' + mo.index + '">→ ' + esc(mo.name) + '</option>';
-      }).join('');
-      var allWeekOpts = allWeeks.map(function (w) {
-        return '<option value="weekly:' + esc(w.id) + '">→ Sem. ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
-      }).join('');
-      moveOptionsHtml =
-        '<optgroup label="Enviar para um mês">' + monthOpts + '</optgroup>' +
-        '<optgroup label="Enviar para qualquer semana">' + allWeekOpts + '</optgroup>';
-    } else {
-      var curMonthWeekOpts = weeks.map(function (w) {
-        return '<option value="weekly:' + esc(w.id) + '">→ Sem. ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
-      }).join('');
-      var otherDumpOpts = '<option value="dump:geral">→ Despejo Geral</option>' + Cal.MONTHS.filter(function (mo) {
-        return mo.index !== mIdx;
-      }).map(function (mo) {
-        return '<option value="dump:' + mo.index + '">→ ' + esc(mo.name) + '</option>';
-      }).join('');
-      moveOptionsHtml =
-        '<optgroup label="Semanas de ' + esc(m.name) + '">' + curMonthWeekOpts + '</optgroup>' +
-        '<optgroup label="Outro despejo">' + otherDumpOpts + '</optgroup>';
-    }
+    var inboxMonthOpts = Cal.MONTHS.map(function (mo) {
+      return '<option value="dump:' + mo.index + '">→ ' + esc(mo.name) + '</option>';
+    }).join('');
+    var curMonthWeekOpts = weeks.map(function (w) {
+      return '<option value="weekly:' + esc(w.id) + '">→ Sem. ' + w.weekNumber + ' (' + esc(w.rangeLabel) + ')</option>';
+    }).join('');
+    var inboxMoveOpts =
+      '<optgroup label="Direcionar para um mês">' + inboxMonthOpts + '</optgroup>' +
+      '<optgroup label="Direcionar para semana de ' + esc(m.name) + '">' + curMonthWeekOpts + '</optgroup>';
 
-    var dumpChips = dumpList.length
-      ? dumpList.map(function (item) {
+    var otherMonthOpts = '<option value="dump:geral">↩ Voltar para Despejo</option>' + Cal.MONTHS.filter(function (mo) {
+      return mo.index !== mIdx;
+    }).map(function (mo) {
+      return '<option value="dump:' + mo.index + '">→ ' + esc(mo.name) + '</option>';
+    }).join('');
+    var monthItemMoveOpts =
+      '<optgroup label="Colocar em uma semana de ' + esc(m.name) + '">' + curMonthWeekOpts + '</optgroup>' +
+      '<optgroup label="Mover para outro destino">' + otherMonthOpts + '</optgroup>';
+
+    var inboxChips = inboxList.length
+      ? inboxList.map(function (item) {
           return (
-            '<div class="dump-chip" draggable="true" data-drag-scope="dump" data-drag-key="' + esc(dumpKey) + '" data-drag-id="' + esc(item.id) + '">' +
+            '<div class="dump-chip" draggable="true" data-drag-scope="dump" data-drag-key="geral" data-drag-id="' + esc(item.id) + '">' +
               '<span class="dump-grip" aria-hidden="true" title="Arraste para um mês ou semana">⠿</span>' +
-              '<input class="dump-chip-input" type="text" value="' + esc(item.text) + '" data-action="edit-task" data-scope="dump" data-key="' + esc(dumpKey) + '" data-id="' + esc(item.id) + '" maxlength="300" aria-label="Editar item do despejo">' +
-              '<select class="dump-move-select" data-action="move-dump-item" data-from-key="' + esc(dumpKey) + '" data-id="' + esc(item.id) + '" aria-label="Mover item">' +
-                '<option value="">Mover...</option>' + moveOptionsHtml +
+              '<input class="dump-chip-input" type="text" value="' + esc(item.text) + '" data-action="edit-task" data-scope="dump" data-key="geral" data-id="' + esc(item.id) + '" maxlength="300" aria-label="Editar item do despejo">' +
+              '<select class="dump-move-select" data-action="move-dump-item" data-from-key="geral" data-id="' + esc(item.id) + '" aria-label="Direcionar item">' +
+                '<option value="">Mover...</option>' + inboxMoveOpts +
               '</select>' +
-              '<button type="button" class="dump-del-btn" data-action="delete-task" data-scope="dump" data-key="' + esc(dumpKey) + '" data-id="' + esc(item.id) + '" aria-label="Remover item">✕</button>' +
+              '<button type="button" class="dump-del-btn" data-action="delete-task" data-scope="dump" data-key="geral" data-id="' + esc(item.id) + '" aria-label="Remover item">✕</button>' +
             '</div>'
           );
         }).join('')
-      : '<p class="page-subtitle" style="margin:0;">' +
-          (isGeral
-            ? 'Nenhum item no Despejo Geral ainda. Escreva acima e arraste para qualquer mês (JAN–DEZ) ou semana!'
-            : ('Nenhum pensamento despejado ainda para ' + esc(m.name) + '. Escreva acima para virar botão!')) +
-        '</p>';
+      : '<p class="page-subtitle" style="margin:0;">Nada aguardando no Despejo. Escreva acima e arraste para um mês (JAN–DEZ) ou para uma semana abaixo.</p>';
+
+    var monthChips = monthItems.length
+      ? monthItems.map(function (item) {
+          return (
+            '<div class="dump-chip' + (item.done ? ' is-done' : '') + '" draggable="true" data-drag-scope="dump" data-drag-key="' + mIdx + '" data-drag-id="' + esc(item.id) + '">' +
+              '<span class="dump-grip" aria-hidden="true" title="Arraste para uma semana ou outro mês">⠿</span>' +
+              '<input class="task-checkbox" type="checkbox" ' + (item.done ? 'checked' : '') +
+                ' data-action="toggle-task" data-scope="dump" data-key="' + mIdx + '" data-id="' + esc(item.id) + '" aria-label="Marcar concluído">' +
+              '<input class="dump-chip-input" type="text" value="' + esc(item.text) + '" data-action="edit-task" data-scope="dump" data-key="' + mIdx + '" data-id="' + esc(item.id) + '" maxlength="300" aria-label="Editar item de ' + esc(m.name) + '">' +
+              '<select class="dump-move-select" data-action="move-dump-item" data-from-key="' + mIdx + '" data-id="' + esc(item.id) + '" aria-label="Mover item de ' + esc(m.name) + '">' +
+                '<option value="">Mover...</option>' + monthItemMoveOpts +
+              '</select>' +
+              '<button type="button" class="dump-del-btn" data-action="delete-task" data-scope="dump" data-key="' + mIdx + '" data-id="' + esc(item.id) + '" aria-label="Remover item">✕</button>' +
+            '</div>'
+          );
+        }).join('')
+      : '<p class="page-subtitle" style="margin:0;">Nenhum item direcionado para ' + esc(m.name) + ' ainda. Arraste do Despejo acima para o botão ' + esc(m.code) + ' ou para esta área.</p>';
 
     var weekCards = weeks.map(function (w) {
       var tasks = (state.weeklyTasks && state.weeklyTasks[w.id]) || [];
@@ -590,7 +593,7 @@
         ? tasks.map(function (t) {
             return (
               '<div class="task-item ' + (t.done ? 'done' : '') + '" draggable="true" data-drag-scope="weekly" data-drag-key="' + esc(w.id) + '" data-drag-id="' + esc(t.id) + '">' +
-                '<span class="dump-grip" aria-hidden="true" title="Arraste para outra semana ou de volta ao despejo">⠿</span>' +
+                '<span class="dump-grip" aria-hidden="true" title="Arraste para outra semana, para o mês ou de volta ao Despejo">⠿</span>' +
                 '<input class="task-checkbox" type="checkbox" ' + (t.done ? 'checked' : '') +
                   ' data-action="toggle-task" data-scope="weekly" data-key="' + esc(w.id) + '" data-id="' + esc(t.id) + '" aria-label="Marcar tarefa">' +
                 '<input class="task-text-input" type="text" value="' + esc(t.text) + '"' +
@@ -599,7 +602,7 @@
               '</div>'
             );
           }).join('')
-        : '<p class="page-subtitle">Arraste botões do Despejo para cá ou adicione abaixo.</p>';
+        : '<p class="page-subtitle">Arraste itens do Despejo ou de ' + esc(m.name) + ' para cá, ou adicione abaixo.</p>';
 
       return (
         '<article class="card week-drop-card" data-drop-zone="weekly" data-drop-key="' + esc(w.id) + '">' +
@@ -616,61 +619,40 @@
       );
     }).join('');
 
-    var geralWeeksHeader = '';
-    if (isGeral) {
-      var gwOpts = Cal.MONTHS.map(function (mo) {
-        return '<option value="' + mo.index + '" ' + (mo.index === weeksMonthIdx ? 'selected' : '') + '>' + esc(mo.name) + '</option>';
-      }).join('');
-      geralWeeksHeader = (
-        '<div class="row-wrap card-head-between dump-weeks-toolbar">' +
-          '<div>' +
-            '<strong class="dump-weeks-title">Semanas de ' + esc(weeksMonth.name) + '</strong>' +
-            '<span class="page-subtitle"> · Arraste do Despejo Geral direto para uma semana</span>' +
-          '</div>' +
-          '<select class="select" style="width:auto;" data-action="pick-geral-weeks-month" aria-label="Escolher mês das semanas">' + gwOpts + '</select>' +
-        '</div>'
-      );
-    }
-
     return (
       '<div class="stack">' +
         '<div class="page-header">' +
           '<div>' +
-            '<h1 class="page-title">' + (isGeral ? 'Despejo · Geral' : ('Despejo · ' + esc(m.name))) + '</h1>' +
-            '<p class="page-subtitle">' +
-              (isGeral
-                ? 'Solte todas as ideias aqui e distribua arrastando para qualquer mês acima (JAN–DEZ) ou qualquer semana.'
-                : (esc(Cal.getZodiacForMonth(mIdx)) + ' · Despeje suas ideias e arraste para as semanas do mês ou para outro mês.')) +
-            '</p>' +
+            '<h1 class="page-title">Despejo</h1>' +
+            '<p class="page-subtitle">Escreva o que está pensando e direcione para o mês ou semana que desejar. O que não for direcionado fica aguardando aqui.</p>' +
           '</div>' +
         '</div>' +
 
-        '<div class="dump-nav-stack">' +
-          '<div class="row-wrap">' +
-            '<button type="button" class="btn dump-geral-btn' + (isGeral ? ' btn-primary' : '') + '"' +
-              ' data-action="pick-mensal-month" data-month="geral"' +
-              ' data-drop-zone="dump" data-drop-key="geral"' +
-              ' title="Abrir ou soltar itens no Despejo Geral">' +
-              '<span>💭 Despejo Geral</span>' +
-              (geralCount > 0 ? '<span class="dump-badge">' + geralCount + '</span>' : '') +
-            '</button>' +
-          '</div>' +
-          '<div class="row-wrap dump-months-row">' + monthButtons + '</div>' +
-        '</div>' +
-
-        '<section class="card card-soft dump-zone" data-drop-zone="dump" data-drop-key="' + esc(dumpKey) + '">' +
+        '<section class="card card-soft dump-zone" data-drop-zone="dump" data-drop-key="geral">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
-            '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">' + (isGeral ? '💭 Despejo Geral' : ('💭 Despejo de ' + esc(m.name))) + '</h2>' +
-            '<span class="page-subtitle">' + (isGeral ? 'Arraste os botões para os meses (JAN–DEZ) ou semanas' : 'Escreva o que pensou → vira botão editável e arrastável') + '</span>' +
+            '<h2 style="margin:0;font-family:var(--font-serif);font-size:24px;color:var(--bordo);">💭 Despejo</h2>' +
+            '<span class="page-subtitle">Arraste para um mês (JAN–DEZ) ou direto para uma semana</span>' +
           '</div>' +
-          '<form class="add-row" style="margin-top:0;margin-bottom:12px;" data-action="add-task" data-scope="dump" data-key="' + esc(dumpKey) + '">' +
+          '<form class="add-row" style="margin-top:0;margin-bottom:12px;" data-action="add-task" data-scope="dump" data-key="geral">' +
             '<input class="input" name="text" type="text" placeholder="Ex.: fazer pão, marcar dentista, comprar presente..." maxlength="300" required>' +
             '<button type="submit" class="btn btn-primary">+ Criar botão</button>' +
           '</form>' +
-          '<div class="dump-tray">' + dumpChips + '</div>' +
+          '<div class="dump-tray">' + inboxChips + '</div>' +
         '</section>' +
 
-        geralWeeksHeader +
+        '<div class="row-wrap dump-months-row" aria-label="Meses de 2027">' + monthButtons + '</div>' +
+
+        '<section class="card dump-month-tray" data-drop-zone="dump" data-drop-key="' + mIdx + '">' +
+          '<div class="row-wrap card-head-between" style="margin-bottom:8px;">' +
+            '<div>' +
+              '<strong class="dump-weeks-title">' + esc(m.name) + '</strong>' +
+              '<span class="page-subtitle"> · ' + esc(Cal.getZodiacForMonth(mIdx)) + ' · Itens do mês (pode deixar aqui ou arrastar para uma semana)</span>' +
+            '</div>' +
+            '<span class="pill-tag">' + monthItems.length + (monthItems.length === 1 ? ' item' : ' itens') + '</span>' +
+          '</div>' +
+          '<div class="dump-tray">' + monthChips + '</div>' +
+        '</section>' +
+
         '<div class="grid-2">' + weekCards + '</div>' +
       '</div>'
     );

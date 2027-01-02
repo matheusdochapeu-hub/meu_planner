@@ -1838,6 +1838,16 @@ dialog.app-dialog::backdrop {
   padding: 4px 2px 0;
 }
 
+.dump-month-tray.drag-over {
+  border-color: var(--magenta);
+  background: var(--magenta-soft);
+}
+
+.dump-chip.is-done .dump-chip-input {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
 .dump-weeks-title {
   font-family: var(--font-serif);
   font-size: 21px;
