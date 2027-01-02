@@ -2510,7 +2510,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v46').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v47').catch(function () {});
   }
 
   render();
