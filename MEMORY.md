@@ -29,6 +29,25 @@
   - **004 (`4c41276`):** `#installModal` migrado para `<dialog>` nativo; `:focus-visible`, foco movido ao `#pageViewport` nas trocas de tela, associações `for`/`id` e `aria-label`, contraste reforçado (`--ink-soft: #633847`, `.cover-info-chip` fundo `0.44`), `@media (prefers-reduced-motion: reduce)`, alvos `>= 44×44px` e remoção de estilos inline em Métricas/Configurações.
 - **Validação:** `13/13` testes passando via `npm.cmd test` (`node --test test/*.test.js`), publicado em `https://matheusdochapeu-hub.github.io/meu_planner/` (commit `4c41276`).
 
+## [2027-01-02 13:20] - Roda da Fortuna das Emoções na Aba Métricas (`planner-v24`)
+
+### Alterações
+- **Paleta psicológica completa (`js/storage.js`):** 5 famílias cromáticas (`Alegria e Energia #E6A82E`, `Calma e Equilíbrio #3D8B85`, `Tristeza e Desânimo #5B739E`, `Medo e Ansiedade #8B5F9E`, `Raiva e Frustração #C94A38`) e as **30 emoções** com HEX individuais (incluindo `Segura: #2F6F73` na família verde-água e bordas mais escuras nos tons claros como `Leve #C5E3D8` com borda `#3D8B85`).
+- **Motor de métricas de humor (`computeMoodAnalytics` + correção em `computeMonthMetrics`):** corrigida a contagem sobre arrays de múltiplas emoções por dia (com mapeamento de IDs legados) e criada agregação mensal e anual com proporção ponderada por grupo por dia/mês (sem mistura RGB turva).
+- **Roda da Fortuna SVG (`js/views-core.js`, `js/app.js`, `css/styles.css`):** gráfico radial interativo na aba **Métricas & Evolução** com anel interno dos 5 grupos, anel externo das 30 pétalas crescendo conforme frequência, moldura com pinos dourados, medalhão central, alternância **Mês / Ano 2027**, clique/teclado em qualquer fatia com inspetor lateral e salto direto para os dias marcados, legenda agrupada recolhível (`<details>`) e **Mapa cromático** ponderado por grupo. Adicionados também marcadores de cor sutis nas 5 colunas de humor do **Início**.
+- **Service Worker & Testes:** `sw.js` e registro em `js/app.js` atualizados para `planner-v24`; `14/14` testes passando em `npm.cmd test` e layout validado em desktop e mobile `390px`.
+
+## [2027-01-02 13:25] - Botões Rápidos do Dia Editáveis (`planner-v25`)
+
+### Alterações
+- **Categorias padrão (`js/storage.js`):** substituídos os antigos ícones de humor no **Planejamento Diário** por `dailyTrackers` + `dailyTrackerLogs` com as 5 categorias padrão (`🥤 Água`, `🥗 Alimentação`, `💊 Remédios`, `🏃🏻‍♀️ Exercício Físico`, `🔥 Sexo`), preservando emojis compostos (`maxLength: 16`), backup/restauração JSON e cálculo mensal/anual (`computeDailyTrackerMetrics`).
+- **Botões só com emoji no Planejamento Diário e no Início (`js/views-month.js`, `js/views-core.js`, `css/styles.css`):** exibem apenas o emoji clicável (com `title`, `aria-label` e `aria-pressed`), sincronizados em tempo real entre as páginas.
+- **Edição, adição e remoção (`index.html`, `js/app.js`):** adicionado `<dialog id="trackerEditorDialog">` acessível (acessível pelo botão `✏️ Editar botões` no Início, Planejamento Diário e Métricas) permitindo editar emoji/nome ao vivo, acrescentar novas categorias (com sugestões rápidas de emojis) e remover com toast **Desfazer** por 5 s.
+- **Métricas & Evolução (`js/views-core.js`):** adicionada a seção **Check-ins Diários** com contagem mensal, percentual, barra de progresso, comparativo com o mês anterior e total anual de cada botão.
+- **Capa dos meses (`js/views-month.js`, `css/styles.css`):** removidos o selo `JAN · 2027`, a frase `"CAPA DO MÊS"` e o botão `"Trocar capa do mês"` (mantido em Configurações); nome do mês (`<h1>`) acima do signo e capa preenchendo a altura toda da tela (`100vh` desktop / `100dvh` mobile).
+- **Ordem padrão das abas (`js/storage.js`, `js/views-core.js`, `js/app.js`):** garantida a ordem canônica oficial (`Início → Metas 2027 → Plano de Ação → Calendário Anual → Planejamento Anual → Planejamento Mensal → Planejamento Semanal → Rastreador de Hábitos → Vision Board → Projetos → Leituras → Lista de Desejos → Métricas & Evolução → Configurações`) com migração automática (`menuOrderVersion: 2`) para perfis já salvos em `localStorage` onde abas novas haviam ficado após Configurações, inserção posicional para futuras abas e botão `↺ Restaurar ordem padrão` em Configurações.
+- **Service Worker & Testes:** atualizado para `planner-v25` com `15/15` testes passando via `npm.cmd test`.
+
 ### Pendências
 - Pasta local `plans/` (`001`–`004` + `README.md`) está não rastreada no Git propositalmente (manter local salvo pedido contrário).
 - Quando houver nova publicação após `004`, avaliar bump de `CACHE_VERSION` em `sw.js` (atualmente `planner-v23`, intocado durante `002`–`004` por regra dos planos e fixado em `test/security.test.js`).

@@ -100,6 +100,22 @@
     </div>
   </dialog>
 
+  <dialog class="app-dialog" id="trackerEditorDialog" aria-labelledby="trackerEditorTitle">
+    <div class="dialog-card dialog-card-wide">
+      <div class="row-wrap card-head-between">
+        <div>
+          <h2 id="trackerEditorTitle" class="section-title">Botões Rápidos do Dia</h2>
+          <p class="page-subtitle">Edite emojis e nomes, adicione novas categorias ou remova botões. Tudo sincroniza com o Início, Planejamento Diário e Métricas.</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeTrackerEditorBtn" aria-label="Fechar editor">✕</button>
+      </div>
+      <div id="trackerEditorBody"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" id="doneTrackerEditorBtn">Concluir</button>
+      </div>
+    </div>
+  </dialog>
+
   <script defer src="js/security.js"></script>
   <script defer src="js/calendar2027.js"></script>
   <script defer src="js/storage.js"></script>

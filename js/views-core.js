@@ -35,6 +35,61 @@
     }).join('');
   }
 
+  function renderDailyTrackerButtons(state, dateIso) {
+    var trackers = (state && state.dailyTrackers) || [];
+    if (!trackers.length) {
+      return '<button type="button" class="btn btn-sm" data-action="open-tracker-editor">+ Criar botão</button>';
+    }
+    var logs = (state && state.dailyTrackerLogs) || {};
+    var shortBr = Cal.formatShortBr(dateIso);
+    return trackers.map(function (tr) {
+      var active = Boolean(logs[tr.id] && logs[tr.id][dateIso]);
+      return (
+        '<button type="button" class="btn btn-sm daily-tracker-btn' + (active ? ' active' : '') + '"' +
+          ' data-action="toggle-daily-tracker" data-tracker="' + esc(tr.id) + '" data-date="' + esc(dateIso) + '"' +
+          ' title="' + esc(tr.label) + '" aria-label="' + esc(tr.label + ' em ' + shortBr) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+          esc(tr.emoji) +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderTrackerEditorBody(state) {
+    var trackers = (state && state.dailyTrackers) || [];
+    var rows = trackers.length
+      ? trackers.map(function (tr) {
+          return (
+            '<div class="tracker-edit-row">' +
+              '<input class="input tracker-emoji-input" type="text" value="' + esc(tr.emoji) + '"' +
+                ' data-action="edit-daily-tracker" data-id="' + esc(tr.id) + '" data-field="emoji" maxlength="16" aria-label="Emoji de ' + esc(tr.label) + '">' +
+              '<input class="input tracker-label-input" type="text" value="' + esc(tr.label) + '" placeholder="Nome da categoria"' +
+                ' data-action="edit-daily-tracker" data-id="' + esc(tr.id) + '" data-field="label" maxlength="60" aria-label="Nome da categoria">' +
+              '<button type="button" class="btn btn-sm btn-danger" data-action="delete-daily-tracker" data-id="' + esc(tr.id) + '" aria-label="Remover ' + esc(tr.label) + '">✕</button>' +
+            '</div>'
+          );
+        }).join('')
+      : '<p class="page-subtitle">Nenhum botão cadastrado ainda. Adicione o primeiro abaixo.</p>';
+
+    var quickEmojis = ['🥤', '🥗', '💊', '🏃🏻‍♀️', '🔥', '🧘‍♀️', '📚', '☕', '💧', '😴', '🧴', '🎵'];
+    var emojiQuickBtns = quickEmojis.map(function (em) {
+      return '<button type="button" class="btn btn-sm tracker-emoji-pick" data-action="pick-tracker-emoji" data-emoji="' + esc(em) + '" aria-label="Escolher emoji ' + esc(em) + '">' + esc(em) + '</button>';
+    }).join('');
+
+    return (
+      '<div class="stack" style="gap:10px;">' +
+        '<div class="tracker-edit-list">' + rows + '</div>' +
+        '<form class="tracker-add-form" data-action="add-daily-tracker">' +
+          '<div class="tracker-edit-row">' +
+            '<input id="newTrackerEmojiInput" class="input tracker-emoji-input" name="emoji" type="text" value="✨" maxlength="16" aria-label="Emoji do novo botão" required>' +
+            '<input class="input tracker-label-input" name="label" type="text" placeholder="Nova categoria (ex.: Meditação, Estudo)..." maxlength="60" aria-label="Nome do novo botão" required>' +
+            '<button type="submit" class="btn btn-sm btn-primary">+ Adicionar</button>' +
+          '</div>' +
+          '<div class="row-wrap tracker-emoji-suggestions" aria-label="Sugestões de emoji">' + emojiQuickBtns + '</div>' +
+        '</form>' +
+      '</div>'
+    );
+  }
+
   function renderInicio(state, ui) {
     var dateIso = ui.selectedDate || Cal.getDefaultPlannerDate();
     var p = Cal.parseIso(dateIso) || { year: 2027, monthIndex: 0, day: 1 };
@@ -50,17 +105,24 @@
         : ('faltam ' + moonCycle.daysUntilNext + (moonCycle.daysUntilNext === 1 ? ' dia' : ' dias') + ' para ' + moonCycle.nextIcon + ' ' + moonCycle.nextName + ' (' + moonCycle.nextDateBr + ')'));
 
     var moodColumnsHtml = Sto.MOOD_CATEGORIES.map(function (cat) {
-      var checks = cat.items.map(function (label) {
+      var checks = (cat.emotions || cat.items.map(function (l) { return { label: l, color: cat.color, borderColor: cat.borderColor }; })).map(function (em) {
+        var label = em.label;
         var isChecked = selectedMoods.indexOf(label) >= 0;
         return (
           '<label class="mood-check-item">' +
             '<input class="task-checkbox" type="checkbox" ' + (isChecked ? 'checked' : '') +
               ' data-action="toggle-mood" data-date="' + esc(dateIso) + '" data-mood="' + esc(label) + '">' +
+            '<span class="mood-dot" style="background:' + esc(em.color) + ';border-color:' + esc(em.borderColor) + ';" aria-hidden="true"></span>' +
             '<span>' + esc(label) + '</span>' +
           '</label>'
         );
       }).join('');
-      return '<div class="mood-col"><h3>' + esc(cat.title) + '</h3>' + checks + '</div>';
+      return (
+        '<div class="mood-col" style="border-top:3px solid ' + esc(cat.color) + ';">' +
+          '<h3><span class="mood-dot mood-dot-group" style="background:' + esc(cat.color) + ';border-color:' + esc(cat.borderColor) + ';" aria-hidden="true"></span>' + esc(cat.title) + '</h3>' +
+          checks +
+        '</div>'
+      );
     }).join('');
 
     var coverImg = Sec.isSafeImageDataUrl(state.coverImageDataUrl)
@@ -138,6 +200,11 @@
           notTodayNotice +
         '</section>' +
 
+        '<section class="card daily-tracker-bar" aria-label="Botões rápidos do dia">' +
+          '<div class="row-wrap daily-tracker-row">' + renderDailyTrackerButtons(state, dateIso) + '</div>' +
+          '<button type="button" class="btn btn-sm daily-tracker-edit-btn" data-action="open-tracker-editor" title="Editar, acrescentar ou remover botões" aria-label="Editar botões do dia">✏️</button>' +
+        '</section>' +
+
         '<section class="card">' +
           '<div class="row-wrap card-head-between">' +
             '<div>' +
@@ -185,6 +252,411 @@
     );
   }
 
+  function polarToCartesian(cx, cy, r, angleDeg) {
+    var rad = (angleDeg * Math.PI) / 180;
+    return {
+      x: cx + r * Math.cos(rad),
+      y: cy + r * Math.sin(rad)
+    };
+  }
+
+  function donutSlicePath(cx, cy, rInner, rOuter, startDeg, endDeg) {
+    var p1 = polarToCartesian(cx, cy, rOuter, startDeg);
+    var p2 = polarToCartesian(cx, cy, rOuter, endDeg);
+    var p3 = polarToCartesian(cx, cy, rInner, endDeg);
+    var p4 = polarToCartesian(cx, cy, rInner, startDeg);
+    var largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+    return (
+      'M ' + p1.x.toFixed(2) + ' ' + p1.y.toFixed(2) +
+      ' A ' + rOuter.toFixed(2) + ' ' + rOuter.toFixed(2) + ' 0 ' + largeArc + ' 1 ' + p2.x.toFixed(2) + ' ' + p2.y.toFixed(2) +
+      ' L ' + p3.x.toFixed(2) + ' ' + p3.y.toFixed(2) +
+      ' A ' + rInner.toFixed(2) + ' ' + rInner.toFixed(2) + ' 0 ' + largeArc + ' 0 ' + p4.x.toFixed(2) + ' ' + p4.y.toFixed(2) +
+      ' Z'
+    );
+  }
+
+  function getContrastTextColor(hex) {
+    var clean = String(hex || '').replace('#', '');
+    if (clean.length !== 6) return '#2E0D18';
+    var r = parseInt(clean.slice(0, 2), 16) / 255;
+    var g = parseInt(clean.slice(2, 4), 16) / 255;
+    var b = parseInt(clean.slice(4, 6), 16) / 255;
+    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return lum > 0.52 ? '#2E0D18' : '#FFFFFF';
+  }
+
+  function buildWeightedGroupBackground(groups) {
+    if (!groups || !groups.length) return '';
+    if (groups.length === 1) return groups[0].color;
+    var stops = [];
+    var acc = 0;
+    for (var i = 0; i < groups.length; i++) {
+      var start = acc;
+      acc += (groups[i].share || 0) * 100;
+      var end = i === groups.length - 1 ? 100 : acc;
+      stops.push(groups[i].color + ' ' + start.toFixed(1) + '% ' + end.toFixed(1) + '%');
+    }
+    return 'linear-gradient(135deg, ' + stops.join(', ') + ')';
+  }
+
+  function renderMoodFortuneWheel(state, ui, mIdx) {
+    var scope = (ui && ui.moodWheelScope === 'year') ? 'year' : 'month';
+    var moodData = Sto.computeMoodAnalytics(state, scope === 'year' ? 'year' : mIdx);
+    var selected = (ui && ui.wheelSelected) || null;
+    var totalMarks = moodData.totalMarks;
+    var maxEm = moodData.maxEmotionCount;
+    var periodLabel = scope === 'year' ? 'Ano de 2027' : Cal.MONTHS[mIdx].name;
+
+    var selectedGroup = null;
+    var selectedEmotion = null;
+    if (selected && selected.kind === 'group') {
+      selectedGroup = moodData.groups.find(function (g) { return g.id === selected.key; }) || null;
+    } else if (selected && selected.kind === 'emotion') {
+      for (var gi = 0; gi < moodData.groups.length; gi++) {
+        var found = moodData.groups[gi].emotions.find(function (e) { return e.label === selected.key; });
+        if (found) {
+          selectedGroup = moodData.groups[gi];
+          selectedEmotion = found;
+          break;
+        }
+      }
+    }
+
+    var cx = 230;
+    var cy = 230;
+    var rInner = 64;
+    var rGroup = 104;
+    var rBase = 108;
+    var rEmpty = 152;
+    var rZero = 123;
+    var rActiveMin = 140;
+    var rMax = 194;
+    var rRim = 204;
+
+    // Anéis guia e moldura da Roda da Fortuna
+    var guidesSvg = [138, 166, 194].map(function (rg) {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + rg + '" fill="none" stroke="#E8CED6" stroke-width="1" stroke-dasharray="3 4"></circle>';
+    }).join('');
+
+    var spokesSvg = '';
+    var rimPinsSvg = '<circle cx="' + cx + '" cy="' + cy + '" r="' + rRim + '" fill="none" stroke="#C89B54" stroke-width="1.6" opacity="0.75"></circle>';
+    for (var pin = 0; pin < 30; pin++) {
+      var pinAngle = -90 + pin * 12;
+      var isGroupBoundary = pin % 6 === 0;
+      var pinPt = polarToCartesian(cx, cy, rRim, pinAngle);
+      if (isGroupBoundary) {
+        var spokeStart = polarToCartesian(cx, cy, rInner, pinAngle);
+        var spokeEnd = polarToCartesian(cx, cy, rRim, pinAngle);
+        spokesSvg += '<line x1="' + spokeStart.x.toFixed(1) + '" y1="' + spokeStart.y.toFixed(1) + '" x2="' + spokeEnd.x.toFixed(1) + '" y2="' + spokeEnd.y.toFixed(1) + '" stroke="#FFFBF8" stroke-width="2"></line>';
+        rimPinsSvg += '<circle cx="' + pinPt.x.toFixed(1) + '" cy="' + pinPt.y.toFixed(1) + '" r="4.2" fill="#C89B54" stroke="#5A0E24" stroke-width="1.1"></circle>';
+      } else {
+        rimPinsSvg += '<circle cx="' + pinPt.x.toFixed(1) + '" cy="' + pinPt.y.toFixed(1) + '" r="2.2" fill="#D9B77A" stroke="#7E1635" stroke-width="0.6"></circle>';
+      }
+    }
+
+    var groupSlicesSvg = '';
+    var emotionPetalsSvg = '';
+
+    moodData.groups.forEach(function (g, gIdx) {
+      var gStart = -90 + gIdx * 72;
+      var gEnd = gStart + 72;
+      var gPad = 0.9;
+      var isGrpSelected = Boolean(selectedGroup && !selectedEmotion && selectedGroup.id === g.id);
+      var isGrpActive = totalMarks === 0 || g.count > 0 || isGrpSelected || (selectedGroup && selectedGroup.id === g.id);
+      var gOpacity = isGrpActive ? 1 : 0.42;
+      var gPath = donutSlicePath(cx, cy, rInner, rGroup, gStart + gPad, gEnd - gPad);
+      var gMid = polarToCartesian(cx, cy, (rInner + rGroup) / 2, gStart + 36);
+      var gAria = g.title + ': ' + g.count + (g.count === 1 ? ' marcação' : ' marcações') + ' (' + g.pct + '%)';
+
+      groupSlicesSvg += (
+        '<g class="wheel-slice' + (isGrpSelected ? ' is-selected' : '') + '" role="button" tabindex="0"' +
+          ' data-action="select-wheel-item" data-kind="group" data-key="' + esc(g.id) + '" aria-label="' + esc(gAria) + '">' +
+          '<path d="' + gPath + '" fill="' + esc(g.color) + '" fill-opacity="' + gOpacity + '"' +
+            ' stroke="' + (isGrpSelected ? '#2E0D18' : esc(g.borderColor)) + '" stroke-width="' + (isGrpSelected ? '2.6' : '1.1') + '"></path>' +
+          '<text x="' + gMid.x.toFixed(1) + '" y="' + (totalMarks > 0 ? (gMid.y - 3).toFixed(1) : (gMid.y + 4).toFixed(1)) + '" text-anchor="middle" fill="' + esc(g.textColor) + '" class="wheel-group-label">' + esc(g.shortTitle) + '</text>' +
+          (totalMarks > 0
+            ? '<text x="' + gMid.x.toFixed(1) + '" y="' + (gMid.y + 11).toFixed(1) + '" text-anchor="middle" fill="' + esc(g.textColor) + '" class="wheel-group-pct">' + g.pct + '%</text>'
+            : '') +
+          '<title>' + esc(gAria + ' · ' + g.role) + '</title>' +
+        '</g>'
+      );
+
+      g.emotions.forEach(function (em, eIdx) {
+        var eStart = gStart + eIdx * 12;
+        var eEnd = eStart + 12;
+        var ePad = 0.65;
+        var isEmSelected = Boolean(selectedEmotion && selectedEmotion.label === em.label);
+        var rOut;
+        var eOpacity;
+        var strokeW;
+
+        if (totalMarks === 0) {
+          rOut = rEmpty;
+          eOpacity = isEmSelected ? 1 : 0.86;
+          strokeW = isEmSelected ? 2.4 : 1;
+        } else if (em.count > 0) {
+          var ratio = maxEm > 0 ? (em.count / maxEm) : 0;
+          rOut = rActiveMin + ratio * (rMax - rActiveMin);
+          eOpacity = 1;
+          strokeW = isEmSelected ? 2.5 : 1.25;
+        } else {
+          rOut = rZero;
+          eOpacity = isEmSelected ? 0.9 : 0.28;
+          strokeW = isEmSelected ? 2.2 : 0.8;
+        }
+
+        var ePath = donutSlicePath(cx, cy, rBase, rOut, eStart + ePad, eEnd - ePad);
+        var eAria = em.label + ' (' + g.title + '): ' + em.count + (em.count === 1 ? ' vez' : ' vezes') + (totalMarks > 0 ? (' · ' + em.pct + '%') : '');
+        var countTextSvg = '';
+        if (em.count > 0 && rOut >= 136) {
+          var numPt = polarToCartesian(cx, cy, rOut - 12, eStart + 6);
+          countTextSvg = '<text x="' + numPt.x.toFixed(1) + '" y="' + (numPt.y + 3.5).toFixed(1) + '" text-anchor="middle" fill="' + getContrastTextColor(em.color) + '" class="wheel-petal-count">' + em.count + '</text>';
+        }
+
+        emotionPetalsSvg += (
+          '<g class="wheel-slice wheel-petal' + (isEmSelected ? ' is-selected' : '') + '" role="button" tabindex="0"' +
+            ' data-action="select-wheel-item" data-kind="emotion" data-key="' + esc(em.label) + '" aria-label="' + esc(eAria) + '">' +
+            '<path d="' + ePath + '" fill="' + esc(em.color) + '" fill-opacity="' + eOpacity + '"' +
+              ' stroke="' + (isEmSelected ? '#2E0D18' : esc(em.borderColor)) + '" stroke-width="' + strokeW + '"></path>' +
+            countTextSvg +
+            '<title>' + esc(eAria + ' — ' + em.desc) + '</title>' +
+          '</g>'
+        );
+      });
+    });
+
+    // Medalhão central
+    var hubRingColor = selectedEmotion
+      ? selectedEmotion.color
+      : (selectedGroup ? selectedGroup.color : (moodData.dominantGroup ? moodData.dominantGroup.color : '#C89B54'));
+    var hubRingBorder = selectedEmotion
+      ? selectedEmotion.borderColor
+      : (selectedGroup ? selectedGroup.borderColor : (moodData.dominantGroup ? moodData.dominantGroup.borderColor : '#7E1635'));
+
+    var hubTop = 'Roda 2027';
+    var hubBig = '30';
+    var hubSub = 'emoções';
+    if (selectedEmotion) {
+      hubTop = selectedEmotion.label;
+      hubBig = totalMarks > 0 ? (selectedEmotion.pct + '%') : '0×';
+      hubSub = selectedEmotion.count + (selectedEmotion.count === 1 ? ' dia' : ' dias');
+    } else if (selectedGroup) {
+      hubTop = selectedGroup.shortTitle;
+      hubBig = totalMarks > 0 ? (selectedGroup.pct + '%') : '0%';
+      hubSub = selectedGroup.count + (selectedGroup.count === 1 ? ' marca' : ' marcas');
+    } else if (totalMarks > 0 && moodData.dominantGroup) {
+      hubTop = moodData.dominantGroup.shortTitle;
+      hubBig = moodData.dominantGroup.pct + '%';
+      hubSub = moodData.totalDays + (moodData.totalDays === 1 ? ' dia' : ' dias');
+    }
+
+    var hubSvg = (
+      '<g class="wheel-hub">' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="58" fill="#FFFBF8" stroke="' + esc(hubRingColor) + '" stroke-width="5"></circle>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="53" fill="none" stroke="' + esc(hubRingBorder) + '" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"></circle>' +
+        '<text x="' + cx + '" y="' + (cy - 16) + '" text-anchor="middle" class="wheel-hub-top">' + esc(hubTop) + '</text>' +
+        '<text x="' + cx + '" y="' + (cy + 10) + '" text-anchor="middle" class="wheel-hub-big">' + esc(hubBig) + '</text>' +
+        '<text x="' + cx + '" y="' + (cy + 28) + '" text-anchor="middle" class="wheel-hub-sub">' + esc(hubSub) + '</text>' +
+      '</g>'
+    );
+
+    // Painel inspetor lateral (detalhe da seleção ou estado vazio/resumo)
+    var inspectorHtml = '';
+    if (selectedEmotion && selectedGroup) {
+      var dateChips = selectedEmotion.dates.length
+        ? selectedEmotion.dates.slice(-10).map(function (dIso) {
+            return '<button type="button" class="btn btn-sm wheel-date-chip" data-action="jump-to-mood-date" data-date="' + esc(dIso) + '">' + esc(Cal.formatShortBr(dIso)) + '</button>';
+          }).join('')
+        : '<span class="page-subtitle">Ainda sem registros em ' + esc(periodLabel) + '.</span>';
+      inspectorHtml = (
+        '<div class="wheel-inspector">' +
+          '<div class="row-wrap card-head-between">' +
+            '<div class="row-wrap">' +
+              '<span class="mood-dot mood-dot-lg" style="background:' + esc(selectedEmotion.color) + ';border-color:' + esc(selectedEmotion.borderColor) + ';"></span>' +
+              '<div>' +
+                '<strong class="wheel-inspector-title">' + esc(selectedEmotion.label) + '</strong>' +
+                '<div class="page-subtitle">' + esc(selectedGroup.title) + ' · ' + esc(selectedEmotion.color) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="clear-wheel-selection">Visão geral</button>' +
+          '</div>' +
+          '<p class="wheel-inspector-desc">' + esc(selectedEmotion.desc) + ' — <strong>' + selectedEmotion.count + (selectedEmotion.count === 1 ? ' registro' : ' registros') + '</strong>' + (totalMarks > 0 ? (' (' + selectedEmotion.pct + '% do período)') : '') + '.</p>' +
+          '<div class="wheel-date-chips">' + dateChips + '</div>' +
+        '</div>'
+      );
+    } else if (selectedGroup) {
+      var gEmChips = selectedGroup.emotions.map(function (em) {
+        return (
+          '<button type="button" class="wheel-em-pill" data-action="select-wheel-item" data-kind="emotion" data-key="' + esc(em.label) + '">' +
+            '<span class="mood-dot" style="background:' + esc(em.color) + ';border-color:' + esc(em.borderColor) + ';"></span>' +
+            '<span>' + esc(em.label) + '</span>' +
+            '<strong>' + em.count + '</strong>' +
+          '</button>'
+        );
+      }).join('');
+      inspectorHtml = (
+        '<div class="wheel-inspector">' +
+          '<div class="row-wrap card-head-between">' +
+            '<div class="row-wrap">' +
+              '<span class="mood-dot mood-dot-lg" style="background:' + esc(selectedGroup.color) + ';border-color:' + esc(selectedGroup.borderColor) + ';"></span>' +
+              '<div>' +
+                '<strong class="wheel-inspector-title">' + esc(selectedGroup.title) + '</strong>' +
+                '<div class="page-subtitle">' + esc(selectedGroup.role) + ' · ' + esc(selectedGroup.color) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="clear-wheel-selection">Visão geral</button>' +
+          '</div>' +
+          '<p class="wheel-inspector-desc">' + esc(selectedGroup.logic) + '. Total: <strong>' + selectedGroup.count + (selectedGroup.count === 1 ? ' marcação' : ' marcações') + '</strong> em ' + selectedGroup.daysCount + (selectedGroup.daysCount === 1 ? ' dia' : ' dias') + ' (' + selectedGroup.pct + '%).</p>' +
+          '<div class="wheel-em-grid">' + gEmChips + '</div>' +
+        '</div>'
+      );
+    } else if (totalMarks === 0) {
+      inspectorHtml = (
+        '<div class="wheel-inspector wheel-inspector-empty">' +
+          '<strong class="wheel-inspector-title">Nenhum humor marcado em ' + esc(periodLabel) + '</strong>' +
+          '<p class="wheel-inspector-desc">A roda já exibe a paleta das 5 famílias e 30 emoções. Marque seus sentimentos no dia a dia para ver cada pétala crescer conforme a frequência.</p>' +
+          '<div class="row-wrap">' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="go-today">Ir para Início e marcar humor</button>' +
+          '</div>' +
+        '</div>'
+      );
+    } else {
+      var dom = moodData.dominantGroup;
+      inspectorHtml = (
+        '<div class="wheel-inspector">' +
+          '<div class="row-wrap">' +
+            '<span class="mood-dot mood-dot-lg" style="background:' + esc(dom.color) + ';border-color:' + esc(dom.borderColor) + ';"></span>' +
+            '<div>' +
+              '<strong class="wheel-inspector-title">Predominante: ' + esc(dom.title) + ' (' + dom.pct + '%)</strong>' +
+              '<div class="page-subtitle">' + moodData.totalDays + (moodData.totalDays === 1 ? ' dia registrado' : ' dias registrados') + ' · ' + totalMarks + (totalMarks === 1 ? ' emoção marcada' : ' emoções marcadas') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<p class="wheel-inspector-desc">' + esc(dom.logic) + '. Clique em qualquer grupo ou pétala da roda para ver os detalhes e datas.</p>' +
+        '</div>'
+      );
+    }
+
+    // Legenda agrupada e recolhível (Regra 1 e 2)
+    var legendGroupsHtml = moodData.groups.map(function (g) {
+      var isOpen = Boolean(selectedGroup && selectedGroup.id === g.id);
+      var emotionsRows = g.emotions.map(function (em) {
+        var activeCls = selectedEmotion && selectedEmotion.label === em.label ? ' is-selected' : '';
+        return (
+          '<button type="button" class="wheel-legend-em' + activeCls + '" data-action="select-wheel-item" data-kind="emotion" data-key="' + esc(em.label) + '">' +
+            '<span class="mood-dot" style="background:' + esc(em.color) + ';border-color:' + esc(em.borderColor) + ';" aria-hidden="true"></span>' +
+            '<span class="wheel-legend-em-name">' + esc(em.label) + '</span>' +
+            '<span class="wheel-legend-em-val">' + em.count + (totalMarks > 0 ? (' · ' + em.pct + '%') : '') + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      return (
+        '<details class="wheel-group-details"' + (isOpen ? ' open' : '') + '>' +
+          '<summary class="wheel-group-summary">' +
+            '<span class="mood-dot mood-dot-group" style="background:' + esc(g.color) + ';border-color:' + esc(g.borderColor) + ';" aria-hidden="true"></span>' +
+            '<span class="wheel-group-summary-main">' +
+              '<span class="wheel-group-summary-head">' +
+                '<strong>' + esc(g.title) + '</strong>' +
+                '<span class="wheel-group-summary-val">' + g.count + ' (' + g.pct + '%)</span>' +
+              '</span>' +
+              '<span class="wheel-group-bar" aria-hidden="true"><span style="width:' + g.pct + '%;background:' + esc(g.color) + ';"></span></span>' +
+            '</span>' +
+          '</summary>' +
+          '<div class="wheel-legend-em-list">' + emotionsRows + '</div>' +
+        '</details>'
+      );
+    }).join('');
+
+    // Faixa cromática ponderada por grupo (Regra 3 — sem mistura marrom-lama)
+    var chromaticStripHtml = '';
+    if (scope === 'month') {
+      var daysInMonth = Cal.MONTHS[mIdx].days;
+      var dayCells = [];
+      for (var day = 1; day <= daysInMonth; day++) {
+        var dIso = Cal.toIso(2027, mIdx, day);
+        var entry = moodData.byDate[dIso];
+        if (entry && entry.groups.length) {
+          var bg = buildWeightedGroupBackground(entry.groups);
+          var txtColor = getContrastTextColor(entry.dominantColor);
+          var tip = Cal.formatBr(dIso) + ': ' + entry.labels.join(', ');
+          dayCells.push(
+            '<button type="button" class="mood-strip-day has-mood" style="background:' + bg + ';color:' + txtColor + ';border-color:' + esc(entry.groups[0].borderColor) + ';"' +
+              ' data-action="jump-to-mood-date" data-date="' + esc(dIso) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + day + '</button>'
+          );
+        } else {
+          var emptyTip = Cal.formatBr(dIso) + ': sem humor registrado';
+          dayCells.push(
+            '<button type="button" class="mood-strip-day" data-action="jump-to-mood-date" data-date="' + esc(dIso) + '" title="' + esc(emptyTip) + '" aria-label="' + esc(emptyTip) + '">' + day + '</button>'
+          );
+        }
+      }
+      chromaticStripHtml = (
+        '<div class="mood-strip-block">' +
+          '<div class="row-wrap card-head-between">' +
+            '<strong class="mood-strip-title">Mapa cromático de ' + esc(Cal.MONTHS[mIdx].name) + '</strong>' +
+            '<span class="page-subtitle">Proporção ponderada por grupo em cada dia (clique no dia para abrir)</span>' +
+          '</div>' +
+          '<div class="mood-strip-days">' + dayCells.join('') + '</div>' +
+        '</div>'
+      );
+    } else {
+      var monthCells = moodData.byMonth.map(function (mb) {
+        var bg = mb.groups.length ? buildWeightedGroupBackground(mb.groups) : '';
+        var tip = mb.name + ': ' + (mb.days ? (mb.days + ' dias · ' + mb.groups.map(function (g) { return g.shortTitle + ' ' + Math.round(g.share * 100) + '%'; }).join(', ')) : 'sem registros');
+        return (
+          '<div class="mood-strip-month" title="' + esc(tip) + '">' +
+            '<span class="mood-strip-month-code">' + esc(mb.code) + '</span>' +
+            '<div class="mood-strip-month-bar" style="' + (bg ? ('background:' + bg + ';') : '') + '"></div>' +
+            '<span class="mood-strip-month-days">' + mb.days + 'd</span>' +
+          '</div>'
+        );
+      }).join('');
+      chromaticStripHtml = (
+        '<div class="mood-strip-block">' +
+          '<div class="row-wrap card-head-between">' +
+            '<strong class="mood-strip-title">Mapa cromático de 2027</strong>' +
+            '<span class="page-subtitle">Distribuição ponderada por grupo mês a mês</span>' +
+          '</div>' +
+          '<div class="mood-strip-months">' + monthCells + '</div>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<section class="card fortune-wheel-card" aria-label="Roda da Fortuna das Emoções">' +
+        '<div class="row-wrap card-head-between fortune-wheel-head">' +
+          '<div>' +
+            '<h2 class="section-title">Roda da Fortuna das Emoções</h2>' +
+            '<p class="page-subtitle">5 famílias cromáticas no anel interno e 30 emoções no anel externo · ' + esc(periodLabel) + '</p>' +
+          '</div>' +
+          '<div class="row-wrap" role="group" aria-label="Período da Roda das Emoções">' +
+            '<button type="button" class="btn btn-sm ' + (scope === 'month' ? 'btn-primary' : '') + '" data-action="set-wheel-scope" data-scope="month">' + esc(Cal.MONTHS[mIdx].name) + '</button>' +
+            '<button type="button" class="btn btn-sm ' + (scope === 'year' ? 'btn-primary' : '') + '" data-action="set-wheel-scope" data-scope="year">Ano 2027</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="fortune-wheel-layout">' +
+          '<div class="fortune-wheel-stage">' +
+            '<svg class="fortune-wheel-svg" viewBox="0 0 460 460" role="img" aria-label="Roda da Fortuna das Emoções de ' + esc(periodLabel) + '">' +
+              guidesSvg +
+              spokesSvg +
+              emotionPetalsSvg +
+              groupSlicesSvg +
+              rimPinsSvg +
+              hubSvg +
+            '</svg>' +
+          '</div>' +
+          '<div class="fortune-wheel-side">' +
+            inspectorHtml +
+            '<div class="wheel-legend-groups">' + legendGroupsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+
+        chromaticStripHtml +
+      '</section>'
+    );
+  }
+
   function renderMetricas(state, ui) {
     var dateIso = (ui && ui.selectedDate) || Cal.getDefaultPlannerDate();
     var p = Cal.parseIso(dateIso) || { year: 2027, monthIndex: 0, day: 1 };
@@ -214,6 +686,32 @@
       );
     }).join('');
 
+    var trackerMetrics = Sto.computeDailyTrackerMetrics(state, mIdx);
+    var trackerCardsHtml = trackerMetrics.items.length
+      ? trackerMetrics.items.map(function (it) {
+          var deltaTxt = it.prevMonthCount !== null
+            ? ((it.deltaCount >= 0 ? '+' : '') + it.deltaCount + ' vs ' + esc(trackerMetrics.prevMonthName))
+            : 'Início de 2027';
+          var deltaCls = it.prevMonthCount !== null ? (it.deltaCount >= 0 ? 'up' : 'down') : '';
+          return (
+            '<div class="tracker-metric-card">' +
+              '<div class="tracker-metric-head">' +
+                '<span class="tracker-metric-emoji" aria-hidden="true">' + esc(it.emoji) + '</span>' +
+                '<div class="tracker-metric-meta">' +
+                  '<strong>' + esc(it.label) + '</strong>' +
+                  '<small>' + it.monthCount + ' / ' + trackerMetrics.daysInMonth + ' dias (' + it.monthPct + '%)</small>' +
+                '</div>' +
+              '</div>' +
+              '<div class="progress-bar"><span style="width:' + it.monthPct + '%"></span></div>' +
+              '<div class="tracker-metric-foot">' +
+                '<span class="metric-delta ' + deltaCls + '">' + deltaTxt + '</span>' +
+                '<span class="tracker-metric-year">' + it.yearCount + ' no ano</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('')
+      : '<p class="page-subtitle">Nenhum botão diário cadastrado. Clique em "Editar botões" para criar.</p>';
+
     return (
       '<div class="stack">' +
         '<div class="page-header">' +
@@ -229,6 +727,17 @@
           '<div class="metric-tile"><small>Descansos em ' + esc(curM.monthName) + '</small><strong>' + curM.restDays + ' dias</strong><div class="metric-delta up">Equilíbrio e pausa</div></div>' +
           '<div class="metric-tile"><small>Total Anual 2027</small><strong>' + metrics.year.done + ' feitas</strong><div class="metric-delta">' + metrics.year.pending + ' pendentes · ' + metrics.year.doneGoals + '/' + metrics.year.activeGoals + ' metas</div></div>' +
         '</div>' +
+        '<section class="card" aria-label="Check-ins Diários">' +
+          '<div class="row-wrap card-head-between" style="margin-bottom:12px;">' +
+            '<div>' +
+              '<h2 class="section-title">Check-ins Diários · ' + esc(curM.monthName) + '</h2>' +
+              '<p class="page-subtitle">' + trackerMetrics.totalMonthMarks + (trackerMetrics.totalMonthMarks === 1 ? ' registro no mês' : ' registros no mês') + ' · ' + trackerMetrics.totalYearMarks + ' em 2027 (sincronizado com Início e Planejamento Diário)</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="open-tracker-editor">✏️ Editar botões</button>' +
+          '</div>' +
+          '<div class="tracker-metrics-grid">' + trackerCardsHtml + '</div>' +
+        '</section>' +
+        renderMoodFortuneWheel(state, ui, mIdx) +
         '<section class="card card-soft">' +
           '<strong style="font-size:13px;color:var(--bordo);display:block;margin-bottom:8px;">Evolução Mês a Mês (2027)</strong>' +
           '<div class="stack" style="gap:6px;">' + monthBars + '</div>' +
@@ -734,8 +1243,13 @@
         '</section>' +
 
         '<section class="card stack">' +
-          '<h2 class="section-title">Abas do Menu Lateral</h2>' +
-          '<p class="page-subtitle">Oculte, reordene ou crie novas abas personalizadas.</p>' +
+          '<div class="row-wrap card-head-between">' +
+            '<div>' +
+              '<h2 class="section-title">Abas do Menu Lateral</h2>' +
+              '<p class="page-subtitle">Oculte, reordene ou crie novas abas personalizadas.</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="reset-menu-order">↺ Restaurar ordem padrão</button>' +
+          '</div>' +
           '<div class="task-list">' + menuRows + '</div>' +
           '<form class="add-row" data-action="add-custom-menu">' +
             '<input class="input" name="icon" type="text" value="🌷" style="width:68px;text-align:center;" maxlength="8" aria-label="Ícone da nova aba">' +
@@ -764,6 +1278,8 @@
 
   root.PlannerViewsCore = {
     renderTaskItems: renderTaskItems,
+    renderDailyTrackerButtons: renderDailyTrackerButtons,
+    renderTrackerEditorBody: renderTrackerEditorBody,
     renderInicio: renderInicio,
     renderMetas: renderMetas,
     renderPlanoAcao: renderPlanoAcao,

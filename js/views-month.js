@@ -185,16 +185,9 @@
       '<section class="month-cover-card month-cover-full" style="background:linear-gradient(145deg, ' + m.color + ' 0%, #7E1635 52%, #C2185B 100%);">' +
         coverImg +
         '<div class="month-cover-inner month-cover-full-inner">' +
-          '<div class="row-wrap" style="justify-content:space-between;width:100%;">' +
-            '<span class="cover-greeting">' + esc(m.code) + ' · 2027</span>' +
-            '<div class="row-wrap">' +
-              '<label class="btn btn-sm" style="background:rgba(255,255,255,0.94);">📷 Trocar capa do mês<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-action="upload-month-cover" data-month="' + m.index + '"></label>' +
-              (mc.imageDataUrl ? '<button type="button" class="btn btn-sm" data-action="clear-month-cover" data-month="' + m.index + '">Remover imagem</button>' : '') +
-            '</div>' +
-          '</div>' +
           '<div class="month-cover-center">' +
-            '<small class="month-cover-kicker">CAPA DO MÊS · ' + esc(Cal.getZodiacForMonth(m.index)) + '</small>' +
             '<h1>' + esc(m.name) + '</h1>' +
+            '<small class="month-cover-kicker">' + esc(Cal.getZodiacForMonth(m.index)) + '</small>' +
             '<textarea class="month-cover-quote-input" rows="2" placeholder="Frase inspiradora do mês..." data-action="edit-month-cover" data-month="' + m.index + '" data-field="quote" maxlength="220">' + esc(mc.quote || m.quote) + '</textarea>' +
           '</div>' +
           '<div class="month-cover-bottom">' +
@@ -379,11 +372,7 @@
       var dm = Cal.getDayMeta(iso);
       var list = (state.dailyTasks && state.dailyTasks[iso]) || [];
       var dn = (state.dailyNotes && state.dailyNotes[iso]) || { goodThing: '', notes: '' };
-      var mood = Sto.getMoodList(state, iso);
-      var moodBtns = Sto.MOOD_OPTIONS.map(function (mo) {
-        var active = mood.indexOf(mo.id) >= 0 || mood.indexOf(mo.label) >= 0;
-        return '<button type="button" class="btn btn-sm ' + (active ? 'btn-primary' : '') + '" data-action="toggle-mood-btn" data-date="' + iso + '" data-mood="' + esc(mo.label) + '" title="' + esc(mo.label) + '">' + esc(mo.emoji) + '</button>';
-      }).join('');
+      var trackerBtns = Core.renderDailyTrackerButtons(state, iso);
 
       return (
         '<article class="card stack" style="gap:10px;">' +
@@ -396,7 +385,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="row-wrap">' + moodBtns + '</div>' +
+          '<div class="row-wrap daily-tracker-row">' + trackerBtns + '</div>' +
           '<div class="task-list" style="margin-top:0;">' + Core.renderTaskItems(list, 'daily', iso) + '</div>' +
           '<form class="add-row" style="margin-top:0;" data-action="add-task" data-scope="daily" data-key="' + iso + '">' +
             '<input class="input" name="text" type="text" placeholder="Nova tarefa..." maxlength="300" required>' +
@@ -411,8 +400,13 @@
     return (
       '<div class="stack">' +
         '<div class="card card-soft">' +
-          '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Diário · ' + esc(m.name) + ' (' + daysSlice[0] + ' a ' + daysSlice[daysSlice.length - 1] + ')</h2>' +
-          '<p class="page-subtitle">Sincronizado automaticamente com a aba Início e Planejamento Semanal.</p>' +
+          '<div class="row-wrap card-head-between">' +
+            '<div>' +
+              '<h2 style="margin:0;font-family:var(--font-serif);color:var(--bordo);">Planejamento Diário · ' + esc(m.name) + ' (' + daysSlice[0] + ' a ' + daysSlice[daysSlice.length - 1] + ')</h2>' +
+              '<p class="page-subtitle">Sincronizado automaticamente com a aba Início, Planejamento Semanal e Métricas.</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm" data-action="open-tracker-editor">✏️ Editar botões</button>' +
+          '</div>' +
         '</div>' +
         '<div class="' + colsClass + '">' + cards + '</div>' +
       '</div>'

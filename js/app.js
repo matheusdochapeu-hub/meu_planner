@@ -22,6 +22,8 @@
     mensalTabMonth: (Cal.parseIso(Cal.getDefaultPlannerDate()) || { monthIndex: 0 }).monthIndex,
     holidayFilter: 'all',
     selectedVbId: '',
+    moodWheelScope: 'month',
+    wheelSelected: null,
     weather: { temp: null, humidity: null, rainChance: null, fetchedAt: 0 }
   };
 
@@ -395,6 +397,64 @@
       return;
     }
 
+    if (action === 'toggle-daily-tracker') {
+      var dtId = target.getAttribute('data-tracker');
+      var dtDate = target.getAttribute('data-date');
+      if (Sec.isSafeId(dtId) && Sec.DATE_RE.test(dtDate)) {
+        if (!state.dailyTrackerLogs) state.dailyTrackerLogs = {};
+        if (!state.dailyTrackerLogs[dtId]) state.dailyTrackerLogs[dtId] = {};
+        if (state.dailyTrackerLogs[dtId][dtDate]) delete state.dailyTrackerLogs[dtId][dtDate];
+        else state.dailyTrackerLogs[dtId][dtDate] = true;
+        persist(true);
+      }
+      return;
+    }
+
+    if (action === 'open-tracker-editor') {
+      openTrackerEditor();
+      return;
+    }
+
+    if (action === 'pick-tracker-emoji') {
+      var pickedEmoji = target.getAttribute('data-emoji') || '✨';
+      var emInput = document.getElementById('newTrackerEmojiInput');
+      if (emInput) {
+        emInput.value = pickedEmoji;
+        var formEl = emInput.closest('form');
+        var lblInput = formEl && formEl.elements && formEl.elements.label;
+        if (lblInput && !lblInput.value) lblInput.focus();
+      }
+      return;
+    }
+
+    if (action === 'delete-daily-tracker') {
+      var delId = target.getAttribute('data-id');
+      var trIdx = (state.dailyTrackers || []).findIndex(function (t) { return t.id === delId; });
+      if (trIdx >= 0) {
+        var removedTr = state.dailyTrackers.splice(trIdx, 1)[0];
+        var removedLogs = state.dailyTrackerLogs && state.dailyTrackerLogs[delId]
+          ? Object.assign({}, state.dailyTrackerLogs[delId])
+          : null;
+        if (state.dailyTrackerLogs) delete state.dailyTrackerLogs[delId];
+        persist(true);
+        renderTrackerEditor();
+        showToast('Botão "' + removedTr.label + '" removido.', {
+          label: 'Desfazer',
+          onAction: function () {
+            if (!state.dailyTrackers) state.dailyTrackers = [];
+            state.dailyTrackers.splice(Math.min(trIdx, state.dailyTrackers.length), 0, removedTr);
+            if (removedLogs) {
+              if (!state.dailyTrackerLogs) state.dailyTrackerLogs = {};
+              state.dailyTrackerLogs[removedTr.id] = removedLogs;
+            }
+            persist(true);
+            renderTrackerEditor();
+          }
+        });
+      }
+      return;
+    }
+
     if (action === 'toggle-mood-btn') {
       var mDate = target.getAttribute('data-date');
       var mVal = target.getAttribute('data-mood');
@@ -644,8 +704,31 @@
         var tmp = state.menuItems[pos];
         state.menuItems[pos] = state.menuItems[to];
         state.menuItems[to] = tmp;
+        state.menuCustomized = true;
         persist(true);
       }
+      return;
+    }
+
+    if (action === 'reset-menu-order') {
+      var visById = {};
+      var customs = [];
+      (state.menuItems || []).forEach(function (item) {
+        visById[item.id] = item.visible !== false;
+        if (item.custom) customs.push(item);
+      });
+      var restoredMenu = Sto.DEFAULT_MENU_ITEMS.map(function (def) {
+        return Object.assign({}, def, { visible: def.locked ? true : (visById[def.id] !== undefined ? visById[def.id] : true) });
+      });
+      var cfgIdx = restoredMenu.findIndex(function (x) { return x.id === 'config'; });
+      if (customs.length) {
+        restoredMenu.splice.apply(restoredMenu, [cfgIdx >= 0 ? cfgIdx : restoredMenu.length, 0].concat(customs));
+      }
+      state.menuItems = restoredMenu;
+      state.menuOrderVersion = 2;
+      state.menuCustomized = false;
+      persist(true);
+      showToast('Ordem padrão do menu restaurada!');
       return;
     }
 
@@ -665,6 +748,46 @@
           showToast('Aba excluída.');
         }
       });
+      return;
+    }
+
+    if (action === 'set-wheel-scope') {
+      ui.moodWheelScope = target.getAttribute('data-scope') === 'year' ? 'year' : 'month';
+      ui.wheelSelected = null;
+      render();
+      return;
+    }
+
+    if (action === 'select-wheel-item') {
+      var wKind = target.getAttribute('data-kind');
+      var wKey = target.getAttribute('data-key');
+      if ((wKind === 'group' || wKind === 'emotion') && wKey) {
+        if (ui.wheelSelected && ui.wheelSelected.kind === wKind && ui.wheelSelected.key === wKey) {
+          ui.wheelSelected = null;
+        } else {
+          ui.wheelSelected = { kind: wKind, key: wKey };
+        }
+        render();
+      }
+      return;
+    }
+
+    if (action === 'clear-wheel-selection') {
+      ui.wheelSelected = null;
+      render();
+      return;
+    }
+
+    if (action === 'jump-to-mood-date') {
+      var jDate = target.getAttribute('data-date');
+      if (Sec.DATE_RE.test(jDate)) {
+        ui.selectedDate = jDate;
+        ui.mode = 'tab';
+        ui.activeTab = 'inicio';
+        closeDrawer();
+        render();
+        focusViewport();
+      }
       return;
     }
 
@@ -712,6 +835,7 @@
 
     if (action === 'pick-metrics-month') {
       ui.metricsMonth = Number(target.value) || 0;
+      ui.wheelSelected = null;
       render();
       return;
     }
@@ -1045,6 +1169,19 @@
       return;
     }
 
+    if (action === 'edit-daily-tracker') {
+      var etId = target.getAttribute('data-id');
+      var etField = target.getAttribute('data-field');
+      var etObj = (state.dailyTrackers || []).find(function (t) { return t.id === etId; });
+      if (etObj && (etField === 'emoji' || etField === 'label')) {
+        var cleaned = Sec.cleanText(target.value, etField === 'emoji' ? 16 : 60);
+        etObj[etField] = cleaned || (etField === 'emoji' ? '✨' : 'Categoria');
+        persist(false);
+        renderViewport();
+      }
+      return;
+    }
+
     if (action === 'edit-profile') {
       var pf = target.getAttribute('data-field');
       if (pf === 'ownerName' || pf === 'coverTitle' || pf === 'coverSubtitle') {
@@ -1176,6 +1313,23 @@
         done: false
       });
       persist(true);
+      return;
+    }
+
+    if (action === 'add-daily-tracker') {
+      var newEmoji = Sec.cleanText(form.elements.emoji && form.elements.emoji.value, 16) || '✨';
+      var newLabel = Sec.cleanText(form.elements.label && form.elements.label.value, 60);
+      if (!newLabel) return;
+      if (!state.dailyTrackers) state.dailyTrackers = [];
+      if (state.dailyTrackers.length >= 30) return showToast('Limite de 30 botões atingido.');
+      state.dailyTrackers.push({
+        id: Sec.makeSafeId('dt'),
+        emoji: newEmoji,
+        label: newLabel
+      });
+      persist(true);
+      renderTrackerEditor();
+      showToast('Botão "' + newLabel + '" adicionado!');
       return;
     }
 
@@ -1404,6 +1558,50 @@
     });
   }
 
+  var trackerEditorPrevFocus = null;
+
+  function renderTrackerEditor() {
+    var body = document.getElementById('trackerEditorBody');
+    if (body) body.innerHTML = Core.renderTrackerEditorBody(state);
+  }
+
+  function openTrackerEditor() {
+    var dlg = document.getElementById('trackerEditorDialog');
+    if (!dlg) return;
+    trackerEditorPrevFocus = document.activeElement;
+    renderTrackerEditor();
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
+    var closeBtn = document.getElementById('closeTrackerEditorBtn');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeTrackerEditor() {
+    var dlg = document.getElementById('trackerEditorDialog');
+    if (dlg && dlg.open) dlg.close();
+    var prev = trackerEditorPrevFocus;
+    trackerEditorPrevFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      prev.focus();
+    }
+  }
+
+  var trackerEditorDlgEl = document.getElementById('trackerEditorDialog');
+  if (trackerEditorDlgEl) {
+    document.getElementById('closeTrackerEditorBtn').addEventListener('click', closeTrackerEditor);
+    document.getElementById('doneTrackerEditorBtn').addEventListener('click', closeTrackerEditor);
+    trackerEditorDlgEl.addEventListener('click', function (ev) {
+      if (ev.target === trackerEditorDlgEl) closeTrackerEditor();
+    });
+    trackerEditorDlgEl.addEventListener('cancel', function (ev) {
+      ev.preventDefault();
+      closeTrackerEditor();
+    });
+  }
+
   var confirmDlgEl = document.getElementById('confirmDialog');
   if (confirmDlgEl) {
     document.getElementById('confirmDialogCancelBtn').addEventListener('click', closeConfirmDialog);
@@ -1447,8 +1645,25 @@
     }).catch(function () {});
   }
 
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    var slice = ev.target && ev.target.closest ? ev.target.closest('[data-action="select-wheel-item"]') : null;
+    if (!slice || slice.tagName === 'BUTTON') return;
+    ev.preventDefault();
+    var wKind = slice.getAttribute('data-kind');
+    var wKey = slice.getAttribute('data-key');
+    if ((wKind === 'group' || wKind === 'emotion') && wKey) {
+      if (ui.wheelSelected && ui.wheelSelected.kind === wKind && ui.wheelSelected.key === wKey) {
+        ui.wheelSelected = null;
+      } else {
+        ui.wheelSelected = { kind: wKind, key: wKey };
+      }
+      render();
+    }
+  });
+
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v23').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v25').catch(function () {});
   }
 
   render();

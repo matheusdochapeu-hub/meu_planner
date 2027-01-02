@@ -15,24 +15,99 @@
 
   var MOOD_CATEGORIES = [
     {
+      id: 'alegria',
       title: 'Alegria e Energia',
-      items: ['Entusiasmada', 'Grata', 'Orgulhosa', 'Inspirada', 'Confiante', 'Empolgada']
+      shortTitle: 'Alegria',
+      color: '#E6A82E',
+      borderColor: '#A66A08',
+      textColor: '#2E0D18',
+      logic: 'Amarelo-âmbar: calor, vitalidade, otimismo e estímulo',
+      role: 'Destaque luminoso / picos',
+      items: ['Entusiasmada', 'Grata', 'Orgulhosa', 'Inspirada', 'Confiante', 'Empolgada'],
+      emotions: [
+        { label: 'Entusiasmada', color: '#F2B705', borderColor: '#B57B00', desc: 'Brilho máximo, impulso' },
+        { label: 'Grata', color: '#E8C547', borderColor: '#A8840F', desc: 'Calor acolhedor, abertura' },
+        { label: 'Orgulhosa', color: '#D48806', borderColor: '#8F5A00', desc: 'Densidade nobre, firmeza' },
+        { label: 'Inspirada', color: '#F6D06F', borderColor: '#B07D12', desc: 'Leveza criativa, clareza' },
+        { label: 'Confiante', color: '#C97A16', borderColor: '#8A4F08', desc: 'Estabilidade luminosa' },
+        { label: 'Empolgada', color: '#FF8F1C', borderColor: '#B85A00', desc: 'Vibração alta, quase coral-âmbar' }
+      ]
     },
     {
+      id: 'calma',
       title: 'Calma e Equilíbrio',
-      items: ['Serena', 'Aliviada', 'Satisfeita', 'Segura', 'Acolhida', 'Leve']
+      shortTitle: 'Calma',
+      color: '#3D8B85',
+      borderColor: '#24595C',
+      textColor: '#FFFFFF',
+      logic: 'Verde-azulado/sálvia: serenidade, segurança, frescor',
+      role: 'Base estável / recuperação',
+      items: ['Serena', 'Aliviada', 'Satisfeita', 'Segura', 'Acolhida', 'Leve'],
+      emotions: [
+        { label: 'Serena', color: '#5FA89D', borderColor: '#2F6F73', desc: 'Suavidade contínua' },
+        { label: 'Aliviada', color: '#88C4B4', borderColor: '#3D8B85', desc: 'Respiro, redução de tensão' },
+        { label: 'Satisfeita', color: '#3D8B85', borderColor: '#24595C', desc: 'Plenitude equilibrada' },
+        { label: 'Segura', color: '#2F6F73', borderColor: '#1E4A4D', desc: 'Firmeza tranquila na família verde-água' },
+        { label: 'Acolhida', color: '#A8D5BA', borderColor: '#3D8B85', desc: 'Conforto orgânico' },
+        { label: 'Leve', color: '#C5E3D8', borderColor: '#3D8B85', desc: 'Baixa densidade visual' }
+      ]
     },
     {
+      id: 'tristeza',
       title: 'Tristeza e Desânimo',
-      items: ['Melancólica', 'Solitária', 'Decepcionada', 'Nostálgica', 'Apática', 'Vulnerável']
+      shortTitle: 'Tristeza',
+      color: '#5B739E',
+      borderColor: '#394B63',
+      textColor: '#FFFFFF',
+      logic: 'Azul-ardósia: introspecção, recolhimento, peso moderado',
+      role: 'Quedas suaves / baixa energia',
+      items: ['Melancólica', 'Solitária', 'Decepcionada', 'Nostálgica', 'Apática', 'Vulnerável'],
+      emotions: [
+        { label: 'Melancólica', color: '#4A658A', borderColor: '#2E4059', desc: 'Profundidade clássica' },
+        { label: 'Solitária', color: '#6B7F99', borderColor: '#394B63', desc: 'Distância fria, contida' },
+        { label: 'Decepcionada', color: '#394B63', borderColor: '#233042', desc: 'Queda mais escura' },
+        { label: 'Nostálgica', color: '#8A9BB0', borderColor: '#4A658A', desc: 'Memória difusa, envelhecida' },
+        { label: 'Apática', color: '#9BA3AE', borderColor: '#4A658A', desc: 'Dessaturação próxima ao neutro' },
+        { label: 'Vulnerável', color: '#7C98B3', borderColor: '#394B63', desc: 'Sensibilidade exposta' }
+      ]
     },
     {
+      id: 'medo',
       title: 'Medo e Ansiedade',
-      items: ['Apreensiva', 'Insegura', 'Sobrecarregada', 'Preocupada', 'Confusa', 'Pressionada']
+      shortTitle: 'Medo',
+      color: '#8B5F9E',
+      borderColor: '#5E3A73',
+      textColor: '#FFFFFF',
+      logic: 'Roxo-lavanda/ameixa: tensão mental, incerteza, alerta',
+      role: 'Dispersão / vigilância',
+      items: ['Apreensiva', 'Insegura', 'Sobrecarregada', 'Preocupada', 'Confusa', 'Pressionada'],
+      emotions: [
+        { label: 'Apreensiva', color: '#9E7BB5', borderColor: '#5E3A73', desc: 'Expectativa tensa' },
+        { label: 'Insegura', color: '#B59EC9', borderColor: '#5E3A73', desc: 'Indefinição, borda suave' },
+        { label: 'Sobrecarregada', color: '#5E3A73', borderColor: '#3B214A', desc: 'Saturação e peso cognitivo' },
+        { label: 'Preocupada', color: '#7D5694', borderColor: '#4A2B5C', desc: 'Foco persistente' },
+        { label: 'Confusa', color: '#A688B8', borderColor: '#5E3A73', desc: 'Tom intermediário de ruído' },
+        { label: 'Pressionada', color: '#4A2B5C', borderColor: '#2E183B', desc: 'Compressão visual' }
+      ]
     },
     {
+      id: 'raiva',
       title: 'Raiva e Frustração',
-      items: ['Impaciente', 'Indignada', 'Incomodada', 'Magoada', 'Estressada', 'Exausta']
+      shortTitle: 'Raiva',
+      color: '#C94A38',
+      borderColor: '#8F261F',
+      textColor: '#FFFFFF',
+      logic: 'Vermelho-terracota: ativação, atrito, urgência',
+      role: 'Alertas / sobrecarga',
+      items: ['Impaciente', 'Indignada', 'Incomodada', 'Magoada', 'Estressada', 'Exausta'],
+      emotions: [
+        { label: 'Impaciente', color: '#E06D53', borderColor: '#A13A24', desc: 'Atrito imediato' },
+        { label: 'Indignada', color: '#B8332A', borderColor: '#7A1E18', desc: 'Reação forte, frontal' },
+        { label: 'Incomodada', color: '#E59889', borderColor: '#B8332A', desc: 'Irritação branda' },
+        { label: 'Magoada', color: '#9E475A', borderColor: '#692938', desc: 'Interseção com dor e mágoa' },
+        { label: 'Estressada', color: '#D1493F', borderColor: '#8C2720', desc: 'Tensão contínua' },
+        { label: 'Exausta', color: '#6E3B3B', borderColor: '#472222', desc: 'Esgotamento térmico e emocional' }
+      ]
     }
   ];
 
@@ -44,6 +119,41 @@
     { id: 'cansada', emoji: '🌙', label: 'Exausta' },
     { id: 'ansiosa', emoji: '🫧', label: 'Apreensiva' }
   ];
+
+  var DEFAULT_DAILY_TRACKERS = [
+    { id: 'dt_agua', emoji: '🥤', label: 'Água' },
+    { id: 'dt_alimentacao', emoji: '🥗', label: 'Alimentação' },
+    { id: 'dt_remedios', emoji: '💊', label: 'Remédios' },
+    { id: 'dt_exercicio', emoji: '🏃🏻‍♀️', label: 'Exercício Físico' },
+    { id: 'dt_sexo', emoji: '🔥', label: 'Sexo' }
+  ];
+
+  var LEGACY_MOOD_MAP = {};
+  MOOD_OPTIONS.forEach(function (m) { LEGACY_MOOD_MAP[m.id] = m.label; });
+
+  var MOOD_BY_LABEL = {};
+  MOOD_CATEGORIES.forEach(function (cat) {
+    cat.emotions.forEach(function (em) {
+      MOOD_BY_LABEL[em.label] = {
+        label: em.label,
+        color: em.color,
+        borderColor: em.borderColor,
+        desc: em.desc,
+        groupId: cat.id,
+        groupTitle: cat.title,
+        groupShortTitle: cat.shortTitle,
+        groupColor: cat.color,
+        groupBorderColor: cat.borderColor
+      };
+    });
+  });
+
+  function normalizeMoodLabel(rawLabel) {
+    if (typeof rawLabel !== 'string') return '';
+    if (MOOD_BY_LABEL[rawLabel]) return rawLabel;
+    if (LEGACY_MOOD_MAP[rawLabel]) return LEGACY_MOOD_MAP[rawLabel];
+    return '';
+  }
 
   function getValidMoodSet() {
     var set = {};
@@ -133,8 +243,12 @@
       daysPerPage: 3,
       stickers: DEFAULT_STICKERS.map(function (s) { return Object.assign({}, s); }),
       menuItems: DEFAULT_MENU_ITEMS.map(function (m) { return Object.assign({}, m); }),
+      menuOrderVersion: 2,
+      menuCustomized: false,
       customPages: {},
       moods: {},
+      dailyTrackers: DEFAULT_DAILY_TRACKERS.map(function (t) { return Object.assign({}, t); }),
+      dailyTrackerLogs: {},
       dailyTasks: {},
       dailyNotes: {},
       goals: createDefaultGoals(),
@@ -208,24 +322,60 @@
       var seenIds = {};
       var builtInMap = {};
       DEFAULT_MENU_ITEMS.forEach(function (d) { builtInMap[d.id] = d; });
+      var savedById = {};
+      var customItems = [];
       var merged = [];
       clean.menuItems.slice(0, 40).forEach(function (item) {
         if (!item || !Sec.isSafeId(item.id) || seenIds[item.id]) return;
         seenIds[item.id] = true;
         var def = builtInMap[item.id];
-        merged.push({
+        var normalized = {
           id: item.id,
           label: Sec.cleanText(item.label, 40) || (def ? def.label : 'Nova Aba'),
           icon: Sec.cleanText(item.icon, 8) || (def ? def.icon : '📌'),
           visible: def && def.locked ? true : item.visible !== false,
           locked: Boolean(def && def.locked),
           custom: def ? false : true
+        };
+        savedById[item.id] = normalized;
+        if (normalized.custom) customItems.push(normalized);
+        merged.push(normalized);
+      });
+
+      var savedOrderVer = Number(clean.menuOrderVersion) || 1;
+      var wasCustomized = Boolean(clean.menuCustomized);
+
+      if (savedOrderVer < 2 && !wasCustomized) {
+        // Migra perfis antigos (onde abas novas ficaram após Configurações) para a ordem padrão oficial
+        var canonical = DEFAULT_MENU_ITEMS.map(function (def) {
+          var prev = savedById[def.id];
+          return prev ? Object.assign({}, def, { visible: def.locked ? true : prev.visible }) : Object.assign({}, def);
         });
-      });
-      DEFAULT_MENU_ITEMS.forEach(function (def) {
-        if (!seenIds[def.id]) merged.push(Object.assign({}, def));
-      });
-      base.menuItems = merged;
+        var cfgPos = canonical.findIndex(function (x) { return x.id === 'config'; });
+        if (customItems.length) {
+          var insertAt = cfgPos >= 0 ? cfgPos : canonical.length;
+          canonical.splice.apply(canonical, [insertAt, 0].concat(customItems));
+        }
+        base.menuItems = canonical;
+      } else {
+        // Insere novas abas padrão na posição canônica (nunca depois de Configurações)
+        DEFAULT_MENU_ITEMS.forEach(function (def, defIdx) {
+          if (seenIds[def.id]) return;
+          var copy = Object.assign({}, def);
+          var prevId = defIdx > 0 ? DEFAULT_MENU_ITEMS[defIdx - 1].id : null;
+          var prevPos = prevId ? merged.findIndex(function (x) { return x.id === prevId; }) : -1;
+          if (prevPos >= 0) {
+            merged.splice(prevPos + 1, 0, copy);
+          } else {
+            var cIdx = merged.findIndex(function (x) { return x.id === 'config'; });
+            if (cIdx >= 0) merged.splice(cIdx, 0, copy);
+            else merged.push(copy);
+          }
+        });
+        base.menuItems = merged;
+      }
+      base.menuOrderVersion = 2;
+      base.menuCustomized = wasCustomized;
     }
 
     if (clean.customPages && typeof clean.customPages === 'object') {
@@ -250,6 +400,30 @@
         } else if (typeof val === 'string' && validMoods[val]) {
           base.moods[dateIso] = [val];
         }
+      });
+    }
+
+    if (Array.isArray(clean.dailyTrackers)) {
+      var seenDtIds = {};
+      base.dailyTrackers = clean.dailyTrackers.slice(0, 30).reduce(function (acc, t) {
+        if (!t || typeof t !== 'object') return acc;
+        var tid = Sec.isSafeId(t.id) && !seenDtIds[t.id] ? t.id : Sec.makeSafeId('dt');
+        seenDtIds[tid] = true;
+        var emoji = Sec.cleanText(t.emoji, 16) || '✨';
+        var label = Sec.cleanText(t.label, 60) || 'Categoria';
+        acc.push({ id: tid, emoji: emoji, label: label });
+        return acc;
+      }, []);
+    }
+
+    if (clean.dailyTrackerLogs && typeof clean.dailyTrackerLogs === 'object') {
+      Object.keys(clean.dailyTrackerLogs).slice(0, 40).forEach(function (tid) {
+        if (!Sec.isSafeId(tid) || typeof clean.dailyTrackerLogs[tid] !== 'object') return;
+        var map = {};
+        Object.keys(clean.dailyTrackerLogs[tid]).forEach(function (d) {
+          if (Sec.DATE_RE.test(d) && clean.dailyTrackerLogs[tid][d]) map[d] = true;
+        });
+        base.dailyTrackerLogs[tid] = map;
       });
     }
 
@@ -561,9 +735,15 @@
     var moodTotal = 0;
     Object.keys(state.moods || {}).forEach(function (d) {
       if (d.indexOf(prefix) !== 0) return;
-      var mId = state.moods[d];
-      moodCounts[mId] = (moodCounts[mId] || 0) + 1;
-      moodTotal++;
+      var list = getMoodList(state, d);
+      var hasValid = false;
+      for (var mi = 0; mi < list.length; mi++) {
+        var norm = normalizeMoodLabel(list[mi]);
+        if (!norm) continue;
+        moodCounts[norm] = (moodCounts[norm] || 0) + 1;
+        hasValid = true;
+      }
+      if (hasValid) moodTotal++;
     });
 
     var totalTasks = done + pending;
@@ -625,11 +805,239 @@
     };
   }
 
+  function computeMoodAnalytics(state, monthIndexOrNull) {
+    var isYear = monthIndexOrNull === null || monthIndexOrNull === undefined || monthIndexOrNull === 'year';
+    var mIdx = isYear ? null : Math.max(0, Math.min(11, Number(monthIndexOrNull) || 0));
+    var prefix = isYear ? '2027-' : ('2027-' + Cal.pad2(mIdx + 1) + '-');
+
+    var emotionCounts = {};
+    var emotionDates = {};
+    var groupDatesSet = {};
+    MOOD_CATEGORIES.forEach(function (cat) {
+      groupDatesSet[cat.id] = {};
+      cat.emotions.forEach(function (em) {
+        emotionCounts[em.label] = 0;
+        emotionDates[em.label] = [];
+      });
+    });
+
+    var byDate = {};
+    var byMonthGroupCounts = [];
+    for (var bm = 0; bm < 12; bm++) {
+      var gMap = {};
+      MOOD_CATEGORIES.forEach(function (cat) { gMap[cat.id] = 0; });
+      byMonthGroupCounts.push({ monthIndex: bm, total: 0, days: 0, counts: gMap });
+    }
+
+    var dates = Object.keys(state && state.moods ? state.moods : {}).filter(function (d) {
+      return Sec.DATE_RE.test(d) && d.indexOf(prefix) === 0;
+    }).sort();
+
+    var totalDays = 0;
+    var totalMarks = 0;
+
+    dates.forEach(function (dateIso) {
+      var rawList = getMoodList(state, dateIso);
+      var seenDay = {};
+      var dayLabels = [];
+      var dayGroupCounts = {};
+      for (var i = 0; i < rawList.length; i++) {
+        var norm = normalizeMoodLabel(rawList[i]);
+        if (!norm || seenDay[norm]) continue;
+        seenDay[norm] = true;
+        var info = MOOD_BY_LABEL[norm];
+        if (!info) continue;
+        dayLabels.push(norm);
+        emotionCounts[norm]++;
+        emotionDates[norm].push(dateIso);
+        groupDatesSet[info.groupId][dateIso] = true;
+        dayGroupCounts[info.groupId] = (dayGroupCounts[info.groupId] || 0) + 1;
+        totalMarks++;
+      }
+      if (!dayLabels.length) return;
+      totalDays++;
+
+      var dayGroups = [];
+      var dominantGroup = null;
+      MOOD_CATEGORIES.forEach(function (cat) {
+        var c = dayGroupCounts[cat.id] || 0;
+        if (!c) return;
+        var entry = {
+          id: cat.id,
+          title: cat.title,
+          shortTitle: cat.shortTitle,
+          color: cat.color,
+          borderColor: cat.borderColor,
+          count: c,
+          share: c / dayLabels.length
+        };
+        dayGroups.push(entry);
+        if (!dominantGroup || c > dominantGroup.count) dominantGroup = entry;
+      });
+
+      byDate[dateIso] = {
+        dateIso: dateIso,
+        labels: dayLabels,
+        groups: dayGroups,
+        dominantGroupId: dominantGroup ? dominantGroup.id : '',
+        dominantColor: dominantGroup ? dominantGroup.color : ''
+      };
+
+      var parsed = Cal.parseIso(dateIso);
+      if (parsed && parsed.monthIndex >= 0 && parsed.monthIndex < 12) {
+        var mSlot = byMonthGroupCounts[parsed.monthIndex];
+        mSlot.days++;
+        dayGroups.forEach(function (dg) {
+          mSlot.counts[dg.id] += dg.count;
+          mSlot.total += dg.count;
+        });
+      }
+    });
+
+    var maxEmotionCount = 0;
+    Object.keys(emotionCounts).forEach(function (lbl) {
+      if (emotionCounts[lbl] > maxEmotionCount) maxEmotionCount = emotionCounts[lbl];
+    });
+
+    var dominantGroupSummary = null;
+    var groups = MOOD_CATEGORIES.map(function (cat) {
+      var gCount = 0;
+      var emotions = cat.emotions.map(function (em) {
+        var c = emotionCounts[em.label] || 0;
+        gCount += c;
+        return {
+          label: em.label,
+          color: em.color,
+          borderColor: em.borderColor,
+          desc: em.desc,
+          count: c,
+          pct: totalMarks > 0 ? Math.round((c / totalMarks) * 100) : 0,
+          dates: emotionDates[em.label] || []
+        };
+      });
+      var gDates = Object.keys(groupDatesSet[cat.id]).sort();
+      var gSummary = {
+        id: cat.id,
+        title: cat.title,
+        shortTitle: cat.shortTitle,
+        color: cat.color,
+        borderColor: cat.borderColor,
+        textColor: cat.textColor,
+        logic: cat.logic,
+        role: cat.role,
+        count: gCount,
+        pct: totalMarks > 0 ? Math.round((gCount / totalMarks) * 100) : 0,
+        daysCount: gDates.length,
+        dates: gDates,
+        emotions: emotions
+      };
+      if (gCount > 0 && (!dominantGroupSummary || gCount > dominantGroupSummary.count)) {
+        dominantGroupSummary = gSummary;
+      }
+      return gSummary;
+    });
+
+    var byMonth = byMonthGroupCounts.map(function (slot) {
+      var mGroups = [];
+      MOOD_CATEGORIES.forEach(function (cat) {
+        var c = slot.counts[cat.id] || 0;
+        if (c > 0) {
+          mGroups.push({
+            id: cat.id,
+            title: cat.title,
+            shortTitle: cat.shortTitle,
+            color: cat.color,
+            borderColor: cat.borderColor,
+            count: c,
+            share: slot.total > 0 ? (c / slot.total) : 0
+          });
+        }
+      });
+      return {
+        monthIndex: slot.monthIndex,
+        code: Cal.MONTHS[slot.monthIndex].code,
+        name: Cal.MONTHS[slot.monthIndex].name,
+        days: slot.days,
+        total: slot.total,
+        groups: mGroups
+      };
+    });
+
+    return {
+      scope: isYear ? 'year' : 'month',
+      monthIndex: mIdx,
+      totalDays: totalDays,
+      totalMarks: totalMarks,
+      maxEmotionCount: maxEmotionCount,
+      dominantGroup: dominantGroupSummary,
+      groups: groups,
+      byDate: byDate,
+      byMonth: byMonth
+    };
+  }
+
+  function computeDailyTrackerMetrics(state, monthIndex) {
+    var mIdx = Math.max(0, Math.min(11, Number(monthIndex) || 0));
+    var prefix = '2027-' + Cal.pad2(mIdx + 1) + '-';
+    var prevPrefix = mIdx > 0 ? ('2027-' + Cal.pad2(mIdx) + '-') : null;
+    var daysInMonth = Cal.MONTHS[mIdx].days;
+    var trackers = Array.isArray(state && state.dailyTrackers) ? state.dailyTrackers : [];
+    var allLogs = (state && state.dailyTrackerLogs) || {};
+
+    var totalMonthMarks = 0;
+    var totalYearMarks = 0;
+
+    var items = trackers.map(function (tr) {
+      var logs = allLogs[tr.id] || {};
+      var monthCount = 0;
+      var prevMonthCount = prevPrefix ? 0 : null;
+      var yearCount = 0;
+      var byMonth = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+      Object.keys(logs).forEach(function (d) {
+        if (!logs[d] || !Sec.DATE_RE.test(d)) return;
+        yearCount++;
+        var p = Cal.parseIso(d);
+        if (p && p.monthIndex >= 0 && p.monthIndex < 12) byMonth[p.monthIndex]++;
+        if (d.indexOf(prefix) === 0) monthCount++;
+        if (prevPrefix && d.indexOf(prevPrefix) === 0) prevMonthCount++;
+      });
+
+      totalMonthMarks += monthCount;
+      totalYearMarks += yearCount;
+
+      return {
+        id: tr.id,
+        emoji: tr.emoji,
+        label: tr.label,
+        monthCount: monthCount,
+        monthPct: daysInMonth > 0 ? Math.round((monthCount / daysInMonth) * 100) : 0,
+        prevMonthCount: prevMonthCount,
+        deltaCount: prevMonthCount !== null ? (monthCount - prevMonthCount) : 0,
+        yearCount: yearCount,
+        byMonth: byMonth
+      };
+    });
+
+    return {
+      monthIndex: mIdx,
+      monthName: Cal.MONTHS[mIdx].name,
+      prevMonthName: mIdx > 0 ? Cal.MONTHS[mIdx - 1].name : null,
+      daysInMonth: daysInMonth,
+      totalMonthMarks: totalMonthMarks,
+      totalYearMarks: totalYearMarks,
+      items: items
+    };
+  }
+
   var api = {
     STORAGE_KEY: STORAGE_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
     MOOD_CATEGORIES: MOOD_CATEGORIES,
     MOOD_OPTIONS: MOOD_OPTIONS,
+    DEFAULT_DAILY_TRACKERS: DEFAULT_DAILY_TRACKERS,
+    MOOD_BY_LABEL: MOOD_BY_LABEL,
+    normalizeMoodLabel: normalizeMoodLabel,
     getMoodList: getMoodList,
     DEFAULT_MENU_ITEMS: DEFAULT_MENU_ITEMS,
     DEFAULT_STICKERS: DEFAULT_STICKERS,
@@ -640,7 +1048,9 @@
     exportBackupPayload: exportBackupPayload,
     parseBackupJson: parseBackupJson,
     computeMonthMetrics: computeMonthMetrics,
-    computePeriodComparison: computePeriodComparison
+    computePeriodComparison: computePeriodComparison,
+    computeMoodAnalytics: computeMoodAnalytics,
+    computeDailyTrackerMetrics: computeDailyTrackerMetrics
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

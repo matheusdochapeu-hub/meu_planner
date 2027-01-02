@@ -63,13 +63,31 @@ describe('Calendário 2027, Feriados, Fases da Lua e Estações', () => {
 });
 
 describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
-  it('inicia com pelo menos 12 espaços de metas e menu completo', () => {
+  it('inicia com pelo menos 12 espaços de metas e menu completo na ordem padrão oficial', () => {
     const state = Sto.createDefaultState();
     assert.equal(state.goals.length, 12);
-    const ids = state.menuItems.map((m) => m.id);
-    ['inicio', 'metas', 'plano', 'calendario', 'anual', 'semanal', 'habitos', 'visionboard', 'projetos', 'leituras', 'desejos', 'config'].forEach((reqId) => {
-      assert.ok(ids.includes(reqId), `menu deve incluir ${reqId}`);
+    const expectedOrder = [
+      'inicio', 'metas', 'plano', 'calendario', 'anual', 'mensal', 'semanal',
+      'habitos', 'visionboard', 'projetos', 'leituras', 'desejos', 'metricas', 'config'
+    ];
+    assert.deepEqual(state.menuItems.map((m) => m.id), expectedOrder);
+
+    // Migração automática de estados antigos onde mensal/metricas ficaram após config
+    const legacy = Sto.sanitizeState({
+      menuItems: [
+        { id: 'inicio', label: 'Início', icon: '✦', visible: true, locked: true, custom: false },
+        { id: 'config', label: 'Configurações', icon: '⚙️', visible: true, locked: true, custom: false },
+        { id: 'tab_extra', label: 'Extra', icon: '🌷', visible: true, locked: false, custom: true },
+        { id: 'metricas', label: 'Métricas & Evolução', icon: '📊', visible: true, locked: false, custom: false }
+      ]
     });
+    assert.deepEqual(
+      legacy.menuItems.map((m) => m.id),
+      [
+        'inicio', 'metas', 'plano', 'calendario', 'anual', 'mensal', 'semanal',
+        'habitos', 'visionboard', 'projetos', 'leituras', 'desejos', 'metricas', 'tab_extra', 'config'
+      ]
+    );
   });
 
   it('calcula métricas mensais, anuais e evolução comparada entre períodos', () => {
@@ -177,9 +195,152 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     const abrWeeks = Cal.getMonthWeeks(3).map((w) => w.weekNumber);
     assert.ok(marWeeks.includes(14) && abrWeeks.includes(14), 'semana picada deve aparecer nos dois meses com mesma numeração');
     assert.ok(monthV.renderHabitosPage(state).includes('Beber 2L de água'));
-    assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 0 }).includes('CAPA DO MÊS'));
+    const monthCoverHtml = monthV.renderMonthBook(state, { ...ui, monthPage: 0 });
+    assert.ok(!monthCoverHtml.includes('CAPA DO MÊS'));
+    assert.ok(!monthCoverHtml.includes('JAN · 2027'));
+    assert.ok(!monthCoverHtml.includes('Trocar capa do mês'));
+    assert.ok(monthCoverHtml.indexOf('<h1>Janeiro</h1>') >= 0 && monthCoverHtml.indexOf('<h1>Janeiro</h1>') < monthCoverHtml.indexOf('Capricórnio'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 1 }).includes('Dias de Descanso'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 2 }).includes('Planejamento Semanal de Janeiro'));
     assert.ok(monthV.renderMonthBook(state, { ...ui, monthPage: 3 }).includes('Planejamento Diário'));
+  });
+
+  it('gera a Roda da Fortuna das Emoções com as 5 famílias, 30 cores exatas e agregação ponderada por grupo', () => {
+    assert.equal(Sto.MOOD_CATEGORIES.length, 5);
+    const expectedGroupColors = {
+      alegria: '#E6A82E',
+      calma: '#3D8B85',
+      tristeza: '#5B739E',
+      medo: '#8B5F9E',
+      raiva: '#C94A38'
+    };
+    Sto.MOOD_CATEGORIES.forEach((cat) => {
+      assert.equal(cat.color, expectedGroupColors[cat.id]);
+      assert.equal(cat.emotions.length, 6);
+    });
+    assert.equal(Object.keys(Sto.MOOD_BY_LABEL).length, 30);
+    assert.equal(Sto.MOOD_BY_LABEL.Entusiasmada.color, '#F2B705');
+    assert.equal(Sto.MOOD_BY_LABEL.Segura.color, '#2F6F73');
+    assert.equal(Sto.MOOD_BY_LABEL.Leve.color, '#C5E3D8');
+    assert.equal(Sto.MOOD_BY_LABEL.Leve.borderColor, '#3D8B85');
+    assert.equal(Sto.MOOD_BY_LABEL.Decepcionada.color, '#394B63');
+    assert.equal(Sto.MOOD_BY_LABEL.Pressionada.color, '#4A2B5C');
+    assert.equal(Sto.MOOD_BY_LABEL.Exausta.color, '#6E3B3B');
+
+    const state = Sto.createDefaultState();
+    state.moods['2027-01-02'] = ['Entusiasmada', 'Grata', 'Serena'];
+    state.moods['2027-01-03'] = ['Preocupada', 'radiante']; // inclui legado radiante -> Entusiasmada
+    state.moods['2027-02-10'] = ['Exausta'];
+
+    const janMood = Sto.computeMoodAnalytics(state, 0);
+    assert.equal(janMood.totalDays, 2);
+    assert.equal(janMood.totalMarks, 5);
+    assert.equal(janMood.dominantGroup.id, 'alegria');
+    assert.equal(janMood.dominantGroup.count, 3);
+    assert.equal(janMood.dominantGroup.pct, 60);
+    assert.equal(janMood.byDate['2027-01-02'].groups.length, 2);
+    assert.equal(janMood.byDate['2027-01-02'].dominantGroupId, 'alegria');
+
+    const yearMood = Sto.computeMoodAnalytics(state, 'year');
+    assert.equal(yearMood.totalDays, 3);
+    assert.equal(yearMood.totalMarks, 6);
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    const core = sb.window.PlannerViewsCore;
+
+    const metricsHtml = core.renderMetricas(state, { selectedDate: '2027-01-02', metricsMonth: 0, moodWheelScope: 'month' });
+    assert.ok(metricsHtml.includes('Roda da Fortuna das Emoções'));
+    assert.ok(metricsHtml.includes('fortune-wheel-svg'));
+    assert.ok(metricsHtml.includes('#E6A82E'));
+    assert.ok(metricsHtml.includes('#3D8B85'));
+    assert.ok(metricsHtml.includes('#5B739E'));
+    assert.ok(metricsHtml.includes('#8B5F9E'));
+    assert.ok(metricsHtml.includes('#C94A38'));
+    assert.ok(metricsHtml.includes('#2F6F73'));
+    assert.ok(metricsHtml.includes('Mapa cromático de Janeiro'));
+
+    const selectedHtml = core.renderMetricas(state, {
+      selectedDate: '2027-01-02',
+      metricsMonth: 0,
+      moodWheelScope: 'month',
+      wheelSelected: { kind: 'emotion', key: 'Entusiasmada' }
+    });
+    assert.ok(selectedHtml.includes('Brilho máximo, impulso'));
+    assert.ok(selectedHtml.includes('2 registros'));
+
+    const yearHtml = core.renderMetricas(state, { selectedDate: '2027-01-02', metricsMonth: 0, moodWheelScope: 'year' });
+    assert.ok(yearHtml.includes('Mapa cromático de 2027'));
+  });
+
+  it('suporta botões rápidos diários (Água, Alimentação, Remédios, Exercício Físico, Sexo) editáveis no Início, Planejamento Diário e Métricas', () => {
+    const state = Sto.createDefaultState();
+    assert.equal(state.dailyTrackers.length, 5);
+    assert.deepEqual(
+      state.dailyTrackers.map((t) => `${t.emoji} ${t.label}`),
+      ['🥤 Água', '🥗 Alimentação', '💊 Remédios', '🏃🏻‍♀️ Exercício Físico', '🔥 Sexo']
+    );
+
+    // Customização: editar, acrescentar e sanitizar (preservando emoji composto 🏃🏻‍♀️)
+    state.dailyTrackers.push({ id: 'dt_meditacao', emoji: '🧘‍♀️', label: 'Meditação' });
+    state.dailyTrackerLogs.dt_agua = { '2027-01-01': true, '2027-01-02': true, '2027-02-01': true };
+    state.dailyTrackerLogs.dt_exercicio = { '2027-01-02': true };
+    state.dailyTrackerLogs.dt_meditacao = { '2027-01-02': true };
+
+    const restored = Sto.parseBackupJson(JSON.stringify(Sto.exportBackupPayload(state)));
+    assert.equal(restored.dailyTrackers.length, 6);
+    assert.equal(restored.dailyTrackers[3].emoji, '🏃🏻‍♀️');
+    assert.equal(restored.dailyTrackerLogs.dt_agua['2027-01-02'], true);
+
+    const janM = Sto.computeDailyTrackerMetrics(restored, 0);
+    assert.equal(janM.totalMonthMarks, 4);
+    assert.equal(janM.totalYearMarks, 5);
+    const aguaJan = janM.items.find((x) => x.id === 'dt_agua');
+    assert.equal(aguaJan.monthCount, 2);
+    assert.equal(aguaJan.yearCount, 3);
+
+    const febM = Sto.computeDailyTrackerMetrics(restored, 1);
+    const aguaFeb = febM.items.find((x) => x.id === 'dt_agua');
+    assert.equal(aguaFeb.monthCount, 1);
+    assert.equal(aguaFeb.deltaCount, -1);
+
+    const coreCode = fs.readFileSync(path.join(__dirname, '../js/views-core.js'), 'utf8');
+    const monthCode = fs.readFileSync(path.join(__dirname, '../js/views-month.js'), 'utf8');
+    const sb = {
+      window: {
+        PlannerSecurity: require('../js/security.js'),
+        PlannerCalendar2027: Cal,
+        PlannerStorage: Sto
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(coreCode, sb);
+    vm.runInContext(monthCode, sb);
+
+    const ui = { selectedDate: '2027-01-02', activeMonth: 0, monthPage: 3, metricsMonth: 0 };
+    const inicioHtml = sb.window.PlannerViewsCore.renderInicio(restored, ui);
+    const dailyHtml = sb.window.PlannerViewsMonth.renderMonthBook(restored, ui);
+    const metricsHtml = sb.window.PlannerViewsCore.renderMetricas(restored, ui);
+    const editorHtml = sb.window.PlannerViewsCore.renderTrackerEditorBody(restored);
+    const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+
+    assert.ok(htmlSrc.includes('<dialog class="app-dialog" id="trackerEditorDialog"'));
+    // Botões exibem apenas o emoji dentro do <button>, com title/aria-label da categoria
+    assert.ok(inicioHtml.includes('data-action="toggle-daily-tracker" data-tracker="dt_agua" data-date="2027-01-02" title="Água" aria-label="Água em 02/01" aria-pressed="true">🥤</button>'));
+    assert.ok(dailyHtml.includes('data-action="toggle-daily-tracker" data-tracker="dt_exercicio" data-date="2027-01-02" title="Exercício Físico" aria-label="Exercício Físico em 02/01" aria-pressed="true">🏃🏻‍♀️</button>'));
+    assert.ok(dailyHtml.includes('data-action="toggle-daily-tracker" data-tracker="dt_sexo" data-date="2027-01-02" title="Sexo" aria-label="Sexo em 02/01" aria-pressed="false">🔥</button>'));
+    assert.ok(metricsHtml.includes('Check-ins Diários · Janeiro'));
+    assert.ok(metricsHtml.includes('Exercício Físico'));
+    assert.ok(metricsHtml.includes('Meditação'));
+    assert.ok(editorHtml.includes('data-action="add-daily-tracker"'));
+    assert.ok(editorHtml.includes('data-action="delete-daily-tracker"'));
   });
 });
