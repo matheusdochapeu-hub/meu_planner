@@ -40,10 +40,18 @@
       (Sto.BOOKMARK_STYLES && Sto.BOOKMARK_STYLES[0]) ||
       { id: 'corvo', name: 'Corvo & Lua', image: 'icons/bm-corvo.jpg' };
     var imgSrc = st.image || ('icons/bm-' + st.id + '.jpg');
-    var cls = variant === 'gallery' ? 'ds-bm-gallery-card' : 'ds-bm-flag';
+    if (variant === 'gallery') {
+      return (
+        '<span class="ds-bm-gallery-card">' +
+          '<img class="ds-bm-img" src="' + esc(imgSrc) + '" alt="" draggable="false">' +
+        '</span>'
+      );
+    }
     return (
-      '<span class="' + cls + '">' +
-        '<img class="ds-bm-img" src="' + esc(imgSrc) + '" alt="" draggable="false">' +
+      '<span class="ds-bm-flag">' +
+        '<span class="ds-bm-flag-inner">' +
+          '<img class="ds-bm-img" src="' + esc(imgSrc) + '" alt="" draggable="false">' +
+        '</span>' +
       '</span>'
     );
   }
@@ -70,6 +78,8 @@
     var isHome = Boolean(ui && ui.mode === 'tab' && ui.activeTab === 'inicio');
     var isHere = isCurrentPageBookmarked(state, ui);
     var hasTarget = Boolean(target);
+    var isTucking = Boolean(ui && ui.bookmarkJustTucked);
+    var isReadyJump = Boolean(hasTarget && isHome && !isHere);
 
     var titleTxt = hasTarget
       ? (isHome && !isHere
@@ -90,7 +100,11 @@
     }
 
     return (
-      '<button type="button" class="month-tab-bookmark' + (hasTarget ? ' has-bookmark' : '') + (isHere ? ' is-here' : '') + '"' +
+      '<button type="button" class="month-tab-bookmark' +
+        (hasTarget ? ' has-bookmark' : '') +
+        (isHere ? ' is-here' : '') +
+        (isTucking ? ' is-tucking' : '') +
+        (isReadyJump ? ' is-ready-jump' : '') + '"' +
         ' data-action="bookmark-tab-click" aria-label="' + esc(titleTxt) + '" title="' + esc(titleTxt) + '">' +
         renderBookmarkArtSvg(styleId, 'side') +
       '</button>'

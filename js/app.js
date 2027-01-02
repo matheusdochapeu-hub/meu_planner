@@ -25,6 +25,7 @@
     selectedVbId: '',
     moodWheelScope: 'month',
     wheelSelected: null,
+    bookmarkJustTucked: false,
     weather: { temp: null, humidity: null, rainChance: null, fetchedAt: 0 }
   };
 
@@ -516,8 +517,10 @@
       }
       var nextTarget = describeCurrentBookmarkTarget();
       state.bookmark.target = nextTarget;
+      ui.bookmarkJustTucked = true;
       persist(false);
       renderMonthTabs();
+      ui.bookmarkJustTucked = false;
       renderBookmarkStyleDialog();
       closeBookmarkStyleDialog();
       showToast('Marca-página colocado em ' + nextTarget.label + '!');
@@ -591,8 +594,10 @@
           state.bookmark = { style: 'corvo', target: null };
         }
         state.bookmark.style = nextStyle;
+        ui.bookmarkJustTucked = true;
         persist(false);
         renderMonthTabs();
+        ui.bookmarkJustTucked = false;
         renderBookmarkStyleDialog();
       }
       return;
@@ -2034,7 +2039,7 @@
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=planner-v36').catch(function () {});
+    navigator.serviceWorker.register('sw.js?v=planner-v37').catch(function () {});
   }
 
   render();
