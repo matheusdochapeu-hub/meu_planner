@@ -82,7 +82,7 @@
     var tempTxt = weather.temp != null ? (Math.round(weather.temp) + '°C') : '--°C';
     var humTxt = weather.humidity != null ? (Math.round(weather.humidity) + '%') : '--%';
     var rainTxt = weather.rainChance != null ? (Math.round(weather.rainChance) + '%') : '--%';
-    var weekdayStr = Cal.WEEKDAYS_FULL_MON[wkIdx].toLowerCase();
+    var weekdayStr = Cal.WEEKDAYS_FULL_MON[wkIdx];
     var monthStr = Cal.MONTHS[p.monthIndex].name.toLowerCase();
 
     return (
@@ -94,7 +94,7 @@
               '<h1 class="cover-hello">Olá, ' + esc(state.ownerName) + '.</h1>' +
               '<div class="cover-hero-badges">' + dayMetaBadges.join('') + '</div>' +
             '</div>' +
-            '<p class="cover-date-line">Hoje é dia ' + Cal.pad2(p.day) + ', ' + esc(weekdayStr) + ' do mês de ' + esc(monthStr) + ' de 2027.</p>' +
+            '<p class="cover-date-line">Hoje é ' + esc(weekdayStr) + ', dia ' + Cal.pad2(p.day) + ' de ' + esc(monthStr) + ' de 2027.</p>' +
             '<div class="cover-info-pills">' +
               '<span class="cover-info-chip" id="coverWeatherLine">🌤️ Faz ' + esc(tempTxt) + ' em Ribeirão Preto - SP · Umidade: ' + esc(humTxt) + ' · Chuva hoje: ' + esc(rainTxt) + '</span>' +
               '<span class="cover-info-chip">' + esc(moonLineTxt) + '</span>' +
