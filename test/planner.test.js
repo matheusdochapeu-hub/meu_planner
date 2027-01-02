@@ -682,5 +682,13 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
 
     const metHtml = sb.window.PlannerViewsCore.renderMetricas(restored, { metricsMonth: 0, selectedDate: '2027-01-02' });
     assert.ok(metHtml.includes('background:#3D8B85;'), 'barras de Métricas devem refletir a cor do mês');
+
+    // Réplica sincronizada dentro do mês (mesmas tarefas anuais, botões rápidos e calendário)
+    restored.annualTasks['0'].push({ id: 't_sync1', text: 'Viagem sincronizada', done: false });
+    const monthOverviewHtml = sb.window.PlannerViewsMonth.renderMonthBook(restored, { activeMonth: 0, monthPage: 1, selectedDate: '2027-01-02' });
+    assert.ok(monthOverviewHtml.includes('class="annual-month-split"'));
+    assert.ok(monthOverviewHtml.includes('Tarefas de Janeiro'));
+    assert.ok(monthOverviewHtml.includes('Viagem sincronizada'));
+    assert.ok(monthOverviewHtml.includes('data-action="open-cal-events" data-month="0" data-category="cat_ferias"'));
   });
 });

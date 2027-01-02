@@ -205,65 +205,6 @@
   }
 
   function renderMonthOverviewSlide(state, ui, m) {
-    // Calendário do mês
-    var moonNames = { nova: 'Nova', crescente: 'Crescente', cheia: 'Cheia', minguante: 'Minguante' };
-    var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
-    var calCells = [];
-    var mSeasonNote = '';
-    var mMoons = [];
-    var mHolidays = [];
-    for (var e = 0; e < firstWk; e++) calCells.push('<div class="cal-day empty"></div>');
-    for (var d = 1; d <= m.days; d++) {
-      var iso = Cal.toIso(2027, m.index, d);
-      var dm = Cal.getDayMeta(iso);
-      var dayTasks = (state.dailyTasks && state.dailyTasks[iso]) || [];
-      var dayEvs = Sto.getCalendarEventsForDate(state, iso);
-      var holClass = dm.holidays.length ? (' holiday-' + dm.holidays[0].scope) : '';
-      var seasonClass = dm.seasonStart ? ' season-start' : '';
-      var evClass = dayEvs.length ? ' has-cal-event' : '';
-      var badges = [];
-      if (dm.moon) {
-        badges.push(dm.moon.icon);
-        mMoons.push(dm.moon.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + (moonNames[dm.moon.phase] || dm.moon.label));
-      }
-      if (dm.seasonStart) {
-        badges.push(dm.season.icon);
-        mSeasonNote = dm.season.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + dm.seasonStart.title;
-      }
-      if (dm.holidays.length) {
-        badges.push('🎉');
-        dm.holidays.forEach(function (h) { mHolidays.push(Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + h.name); });
-      }
-      var seenMEv = {};
-      dayEvs.forEach(function (ev) {
-        if (ev.emoji === '🎉' && dm.holidays.length) return;
-        if (!seenMEv[ev.emoji]) {
-          seenMEv[ev.emoji] = true;
-          badges.push(ev.emoji);
-        }
-      });
-      if (dayTasks.length) badges.push('•' + dayTasks.length);
-      var mTipParts = [Cal.formatBr(iso)];
-      if (dm.seasonStart) mTipParts.push(dm.seasonStart.title);
-      if (dm.moon) mTipParts.push(dm.moon.label);
-      dayEvs.forEach(function (ev) { mTipParts.push(ev.emoji + ' ' + ev.title); });
-      calCells.push(
-        '<button type="button" class="cal-day' + holClass + seasonClass + evClass + (ui.selectedDate === iso ? ' selected' : '') + '"' +
-        ' data-action="jump-month-day" data-month="' + m.index + '" data-day="' + d + '" title="' + esc(mTipParts.join(' · ')) + '">' +
-          '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + badges.join(' ') + '</span></div>' +
-          (dm.seasonStart ? '<span class="cal-season-tag" style="color:' + dm.season.color + ';">' + esc(dm.season.name) + '</span>' : '') +
-        '</button>'
-      );
-    }
-    var mUserEvents = Sto.getCalendarEventsForMonth(state, m.index).map(function (ev) {
-      return ev.emoji + ' ' + ev.dateLabel + ' ' + ev.title;
-    });
-    var mFootLines = [];
-    if (mSeasonNote) mFootLines.push('<div class="cal-month-foot-line">' + esc(mSeasonNote) + '</div>');
-    if (mMoons.length) mFootLines.push('<div class="cal-month-foot-line">' + esc(mMoons.join(' · ')) + '</div>');
-    if (mHolidays.length) mFootLines.push('<div class="cal-month-foot-line">🎉 ' + esc(mHolidays.join(' · ')) + '</div>');
-    if (mUserEvents.length) mFootLines.push('<div class="cal-month-foot-line cal-month-foot-events">' + esc(mUserEvents.join(' · ')) + '</div>');
-
     // Dia em foco dentro do mês para check rápido no celular
     var selP = Cal.parseIso(ui.selectedDate);
     var focusDay = (selP && selP.year === 2027 && selP.monthIndex === m.index) ? selP.day : 1;
@@ -321,23 +262,7 @@
 
     return (
       '<div class="stack">' +
-        '<section class="card">' +
-          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
-            '<div>' +
-              '<h3 style="margin:0;color:var(--bordo);">Calendário de ' + esc(m.name) + '</h3>' +
-              '<span class="page-subtitle">' + esc(Cal.getZodiacForMonth(m.index)) + '</span>' +
-            '</div>' +
-            '<div class="row-wrap">' +
-              '<button type="button" class="btn btn-sm" data-action="open-cal-events">✏️ Datas & emojis</button>' +
-              '<span class="page-subtitle">Clique em um dia para ir ao planejamento diário</span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="cal-grid">' +
-            Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
-            calCells.join('') +
-          '</div>' +
-          (mFootLines.length ? '<div class="cal-month-foot-list">' + mFootLines.join('') + '</div>' : '') +
-        '</section>' +
+        Core.renderMonthPlannerPanel(state, ui, m, { dayAction: 'jump-month-day', showOpenMonthBtn: false }) +
 
         '<section class="card">' +
           '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +

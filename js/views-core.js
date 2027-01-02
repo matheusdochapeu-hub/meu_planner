@@ -1317,116 +1317,133 @@
     );
   }
 
-  function renderPlanejamentoAnual(state, ui) {
+  function renderMonthPlannerPanel(state, ui, m, opts) {
+    var o = opts || {};
     var sel = (ui && ui.selectedDate) || Cal.getDefaultPlannerDate();
+    var dayAction = o.dayAction === 'jump-month-day' ? 'jump-month-day' : 'pick-cal-day';
+    var showOpenMonthBtn = o.showOpenMonthBtn !== false;
     var calCats = (state && state.calendarCategories && state.calendarCategories.length)
       ? state.calendarCategories
       : Sto.DEFAULT_CALENDAR_CATEGORIES;
 
-    var cards = Cal.MONTHS.map(function (m) {
-      var list = (state.annualTasks && state.annualTasks[String(m.index)]) || [];
-      var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
-      var cells = [];
-      var monthSeasonNote = '';
-      var monthMoons = [];
-      var monthHolidays = [];
-      for (var e = 0; e < firstWk; e++) cells.push('<div class="cal-day empty"></div>');
-      for (var d = 1; d <= m.days; d++) {
-        var iso = Cal.toIso(2027, m.index, d);
-        var dm = Cal.getDayMeta(iso);
-        var dayEvs = Sto.getCalendarEventsForDate(state, iso);
-        var holClass = dm.holidays.length ? (' holiday-' + dm.holidays[0].scope) : '';
-        var seasonClass = dm.seasonStart ? ' season-start' : '';
-        var evClass = dayEvs.length ? ' has-cal-event' : '';
-        var icons = [];
-        if (dm.moon) {
-          icons.push(dm.moon.icon);
-          monthMoons.push(dm.moon.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + (MOON_SHORT_NAMES[dm.moon.phase] || dm.moon.label));
-        }
-        if (dm.seasonStart) {
-          icons.push(dm.season.icon);
-          monthSeasonNote = dm.season.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + dm.seasonStart.title;
-        }
-        if (dm.holidays.length) {
-          icons.push('🎉');
-          dm.holidays.forEach(function (h) { monthHolidays.push(Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + h.name); });
-        }
-        var seenEvEm = {};
-        dayEvs.forEach(function (ev) {
-          if (ev.emoji === '🎉' && dm.holidays.length) return;
-          if (!seenEvEm[ev.emoji]) {
-            seenEvEm[ev.emoji] = true;
-            icons.push(ev.emoji);
-          }
-        });
-        var tip = [Cal.formatBr(iso)];
-        if (dm.seasonStart) tip.push(dm.seasonStart.title);
-        if (dm.moon) tip.push(dm.moon.label);
-        dm.holidays.forEach(function (h) { tip.push(h.name); });
-        dayEvs.forEach(function (ev) { tip.push(ev.emoji + ' ' + ev.title); });
-        tip.push('Clique para ir direto para este dia');
-
-        cells.push(
-          '<button type="button" class="cal-day' + holClass + seasonClass + evClass + (sel === iso ? ' selected' : '') + '" data-action="pick-cal-day" data-date="' + iso + '" title="' + esc(tip.join(' · ')) + '">' +
-            '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + icons.join('') + '</span></div>' +
-            (dm.seasonStart ? '<span class="cal-season-tag" style="color:' + dm.season.color + ';">' + esc(dm.season.name) + '</span>' : '') +
-          '</button>'
-        );
+    var list = (state.annualTasks && state.annualTasks[String(m.index)]) || [];
+    var firstWk = Cal.getWeekdayMon(2027, m.index, 1);
+    var cells = [];
+    var monthSeasonNote = '';
+    var monthMoons = [];
+    var monthHolidays = [];
+    for (var e = 0; e < firstWk; e++) cells.push('<div class="cal-day empty"></div>');
+    for (var d = 1; d <= m.days; d++) {
+      var iso = Cal.toIso(2027, m.index, d);
+      var dm = Cal.getDayMeta(iso);
+      var dayEvs = Sto.getCalendarEventsForDate(state, iso);
+      var dayTasks = (state.dailyTasks && state.dailyTasks[iso]) || [];
+      var holClass = dm.holidays.length ? (' holiday-' + dm.holidays[0].scope) : '';
+      var seasonClass = dm.seasonStart ? ' season-start' : '';
+      var evClass = dayEvs.length ? ' has-cal-event' : '';
+      var icons = [];
+      if (dm.moon) {
+        icons.push(dm.moon.icon);
+        monthMoons.push(dm.moon.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + (MOON_SHORT_NAMES[dm.moon.phase] || dm.moon.label));
       }
-
-      var monthUserEvents = Sto.getCalendarEventsForMonth(state, m.index).map(function (ev) {
-        return ev.emoji + ' ' + ev.dateLabel + ' ' + ev.title;
+      if (dm.seasonStart) {
+        icons.push(dm.season.icon);
+        monthSeasonNote = dm.season.icon + ' ' + Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + dm.seasonStart.title;
+      }
+      if (dm.holidays.length) {
+        icons.push('🎉');
+        dm.holidays.forEach(function (h) { monthHolidays.push(Cal.pad2(d) + '/' + Cal.pad2(m.index + 1) + ' ' + h.name); });
+      }
+      var seenEvEm = {};
+      dayEvs.forEach(function (ev) {
+        if (ev.emoji === '🎉' && dm.holidays.length) return;
+        if (!seenEvEm[ev.emoji]) {
+          seenEvEm[ev.emoji] = true;
+          icons.push(ev.emoji);
+        }
       });
-      var footLines = [];
-      if (monthSeasonNote) footLines.push('<div class="cal-month-foot-line">' + esc(monthSeasonNote) + '</div>');
-      if (monthMoons.length) footLines.push('<div class="cal-month-foot-line">' + esc(monthMoons.join(' · ')) + '</div>');
-      if (monthHolidays.length) footLines.push('<div class="cal-month-foot-line">🎉 ' + esc(monthHolidays.join(' · ')) + '</div>');
-      if (monthUserEvents.length) footLines.push('<div class="cal-month-foot-line cal-month-foot-events">' + esc(monthUserEvents.join(' · ')) + '</div>');
+      if (dayTasks.length) icons.push('•' + dayTasks.length);
+      var tip = [Cal.formatBr(iso)];
+      if (dm.seasonStart) tip.push(dm.seasonStart.title);
+      if (dm.moon) tip.push(dm.moon.label);
+      dm.holidays.forEach(function (h) { tip.push(h.name); });
+      dayEvs.forEach(function (ev) { tip.push(ev.emoji + ' ' + ev.title); });
+      tip.push(dayAction === 'jump-month-day' ? 'Clique para abrir este dia no diário' : 'Clique para ir direto para este dia');
 
-      var quickCatBtns = calCats.map(function (c) {
-        return (
-          '<button type="button" class="btn btn-sm annual-quick-cat-btn" data-action="open-cal-events" data-month="' + m.index + '" data-category="' + esc(c.id) + '" title="Adicionar ' + esc(c.label) + ' em ' + esc(m.name) + '">' +
-            '<span aria-hidden="true">' + esc(c.emoji) + '</span> ' + esc(c.label) +
-          '</button>'
-        );
-      }).join('');
+      var dayAttrs = dayAction === 'jump-month-day'
+        ? ('data-action="jump-month-day" data-month="' + m.index + '" data-day="' + d + '"')
+        : ('data-action="pick-cal-day" data-date="' + iso + '"');
 
-      return (
-        '<article class="card annual-month-card">' +
-          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
-            '<div>' +
-              '<strong style="font-family:var(--font-serif);font-size:22px;color:' + esc(Sto.getMonthColor(state, m.index)) + ';">' + esc(m.name) + '</strong>' +
-              '<div style="font-size:11px;color:var(--ink-soft);">' + esc(Cal.getZodiacForMonth(m.index)) + '</div>' +
-            '</div>' +
-            '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>' +
-          '</div>' +
-          '<div class="annual-month-split">' +
-            '<div class="annual-month-cal-col">' +
-              '<div class="cal-grid">' +
-                Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
-                cells.join('') +
-              '</div>' +
-              (footLines.length ? '<div class="cal-month-foot-list">' + footLines.join('') + '</div>' : '') +
-            '</div>' +
-            '<div class="annual-month-side-col">' +
-              '<div class="annual-quick-cats" aria-label="Adicionar marcador em ' + esc(m.name) + '">' +
-                quickCatBtns +
-              '</div>' +
-              '<div class="annual-tasks-box">' +
-                '<div class="row-wrap card-head-between" style="margin-bottom:6px;">' +
-                  '<strong class="annual-tasks-title">Tarefas de ' + esc(m.name) + '</strong>' +
-                  '<span class="pill-tag">' + list.filter(function (t) { return t.done; }).length + '/' + list.length + '</span>' +
-                '</div>' +
-                '<div class="task-list">' + renderTaskItems(list, 'annual', String(m.index)) + '</div>' +
-                '<form class="add-row" data-action="add-task" data-scope="annual" data-key="' + m.index + '">' +
-                  '<input class="input" name="text" type="text" placeholder="Objetivo ou tarefa de ' + esc(m.name) + '..." maxlength="300" required>' +
-                  '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
-                '</form>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</article>'
+      cells.push(
+        '<button type="button" class="cal-day' + holClass + seasonClass + evClass + (sel === iso ? ' selected' : '') + '" ' + dayAttrs + ' title="' + esc(tip.join(' · ')) + '">' +
+          '<div class="cal-day-top"><span>' + d + '</span><span class="cal-badges">' + icons.join('') + '</span></div>' +
+          (dm.seasonStart ? '<span class="cal-season-tag" style="color:' + dm.season.color + ';">' + esc(dm.season.name) + '</span>' : '') +
+        '</button>'
       );
+    }
+
+    var monthUserEvents = Sto.getCalendarEventsForMonth(state, m.index).map(function (ev) {
+      return ev.emoji + ' ' + ev.dateLabel + ' ' + ev.title;
+    });
+    var footLines = [];
+    if (monthSeasonNote) footLines.push('<div class="cal-month-foot-line">' + esc(monthSeasonNote) + '</div>');
+    if (monthMoons.length) footLines.push('<div class="cal-month-foot-line">' + esc(monthMoons.join(' · ')) + '</div>');
+    if (monthHolidays.length) footLines.push('<div class="cal-month-foot-line">🎉 ' + esc(monthHolidays.join(' · ')) + '</div>');
+    if (monthUserEvents.length) footLines.push('<div class="cal-month-foot-line cal-month-foot-events">' + esc(monthUserEvents.join(' · ')) + '</div>');
+
+    var quickCatBtns = calCats.map(function (c) {
+      return (
+        '<button type="button" class="btn btn-sm annual-quick-cat-btn" data-action="open-cal-events" data-month="' + m.index + '" data-category="' + esc(c.id) + '" title="Adicionar ' + esc(c.label) + ' em ' + esc(m.name) + '">' +
+          '<span aria-hidden="true">' + esc(c.emoji) + '</span> ' + esc(c.label) +
+        '</button>'
+      );
+    }).join('');
+
+    var headerBtn = showOpenMonthBtn
+      ? '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + m.index + '">Abrir mês →</button>'
+      : '<button type="button" class="btn btn-sm" data-action="open-cal-events" data-month="' + m.index + '">✏️ Datas & emojis</button>';
+
+    return (
+      '<article class="card annual-month-card">' +
+        '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+          '<div>' +
+            '<strong style="font-family:var(--font-serif);font-size:22px;color:' + esc(Sto.getMonthColor(state, m.index)) + ';">' + esc(m.name) + '</strong>' +
+            '<div style="font-size:11px;color:var(--ink-soft);">' + esc(Cal.getZodiacForMonth(m.index)) + '</div>' +
+          '</div>' +
+          headerBtn +
+        '</div>' +
+        '<div class="annual-month-split">' +
+          '<div class="annual-month-cal-col">' +
+            '<div class="cal-grid">' +
+              Cal.WEEKDAYS_MON.map(function (w) { return '<div class="cal-head">' + w + '</div>'; }).join('') +
+              cells.join('') +
+            '</div>' +
+            (footLines.length ? '<div class="cal-month-foot-list">' + footLines.join('') + '</div>' : '') +
+          '</div>' +
+          '<div class="annual-month-side-col">' +
+            '<div class="annual-quick-cats" aria-label="Adicionar marcador em ' + esc(m.name) + '">' +
+              quickCatBtns +
+            '</div>' +
+            '<div class="annual-tasks-box">' +
+              '<div class="row-wrap card-head-between" style="margin-bottom:6px;">' +
+                '<strong class="annual-tasks-title">Tarefas de ' + esc(m.name) + '</strong>' +
+                '<span class="pill-tag">' + list.filter(function (t) { return t.done; }).length + '/' + list.length + '</span>' +
+              '</div>' +
+              '<div class="task-list">' + renderTaskItems(list, 'annual', String(m.index)) + '</div>' +
+              '<form class="add-row" data-action="add-task" data-scope="annual" data-key="' + m.index + '">' +
+                '<input class="input" name="text" type="text" placeholder="Objetivo ou tarefa de ' + esc(m.name) + '..." maxlength="300" required>' +
+                '<button type="submit" class="btn btn-sm btn-primary">+</button>' +
+              '</form>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderPlanejamentoAnual(state, ui) {
+    var cards = Cal.MONTHS.map(function (m) {
+      return renderMonthPlannerPanel(state, ui, m, { dayAction: 'pick-cal-day', showOpenMonthBtn: true });
     }).join('');
 
     return (
@@ -1787,6 +1804,7 @@
     renderMetas: renderMetas,
     renderPlanoAcao: renderPlanoAcao,
     renderCalendarioAnual: renderCalendarioAnual,
+    renderMonthPlannerPanel: renderMonthPlannerPanel,
     renderPlanejamentoAnual: renderPlanejamentoAnual,
     renderVisionBoard: renderVisionBoard,
     renderProjetos: renderProjetos,
