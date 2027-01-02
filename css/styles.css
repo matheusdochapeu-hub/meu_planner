@@ -3447,7 +3447,7 @@ dialog.app-dialog::backdrop {
 
 .hm-months-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -3458,7 +3458,7 @@ dialog.app-dialog::backdrop {
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -3466,7 +3466,7 @@ dialog.app-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .hm-month-head strong {
@@ -3474,42 +3474,66 @@ dialog.app-dialog::backdrop {
   font-size: 19px;
 }
 
-.hm-row {
-  display: grid;
-  grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 22px;
-  align-items: center;
-  gap: 6px;
+.hm-table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
-.hm-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.hm-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.hm-cells {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.hm-head {
-  font-size: 8px;
-  font-weight: 700;
+.hm-table th,
+.hm-table td {
+  padding: 2px 3px;
+  border-bottom: 1px solid rgba(232, 206, 214, 0.45);
   text-align: center;
+  vertical-align: middle;
+}
+
+.hm-day-head {
+  width: 28px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--vinho);
+  text-align: left !important;
+}
+
+.hm-day-num {
+  width: 28px;
+  font-size: 10.5px;
+  font-weight: 700;
   color: var(--ink-soft);
+  text-align: left !important;
+}
+
+.hm-col-head {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bordo);
+  line-height: 1.15;
+  vertical-align: bottom !important;
+  padding-bottom: 4px !important;
+}
+
+.hm-col-head span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
+  word-break: break-word;
 }
 
 .hm-cell {
-  display: block;
-  aspect-ratio: 1;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
   border-radius: 3px;
   border: 1px solid var(--line-strong);
   background: #FFFFFF;
+  vertical-align: middle;
 }
 
 .hm-cell.is-off {
@@ -3517,20 +3541,20 @@ dialog.app-dialog::backdrop {
   border-color: var(--line);
 }
 
-.hm-count {
-  font-size: 11px;
+.hm-foot-count {
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--bordo);
-  text-align: right;
+  padding-top: 4px !important;
 }
 
-.hm-row-head .hm-name,
-.hm-row-head .hm-count {
-  font-size: 10.5px;
-  color: var(--vinho);
+@media (max-width: 1120px) {
+  .hm-months-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 680px) {
   .hm-months-grid {
     grid-template-columns: minmax(0, 1fr);
   }

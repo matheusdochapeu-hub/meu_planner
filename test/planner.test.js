@@ -759,5 +759,8 @@ describe('Estado padrão, Metas 2027, Métricas e Carrossel do Mês', () => {
     assert.ok(habPage.indexOf('Rastreamento Mensal dos Hábitos') < habPage.indexOf('Descanso e autocuidado'));
     assert.equal((habPage.match(/class="hm-month"/g) || []).length, 12);
     assert.ok(habPage.includes('hm-cell is-done'));
+    assert.ok(habPage.includes('<th class="hm-day-head">Dia</th>'));
+    assert.ok(habPage.includes('<th class="hm-col-head"'));
+    assert.ok(habPage.includes('<th class="hm-day-num" scope="row">1</th>'));
   });
 });

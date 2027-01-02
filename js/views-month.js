@@ -165,41 +165,52 @@
     var habitsList = state.habits || [];
     var monthGrids = Cal.MONTHS.map(function (mo) {
       var moColor = Sto.getMonthColor(state, mo.index);
-      var headCells = '';
-      for (var hd = 1; hd <= mo.days; hd++) headCells += '<span class="hm-head">' + hd + '</span>';
-      var rows = habitsList.length
-        ? habitsList.map(function (h) {
+      var tableHtml = '';
+      if (habitsList.length) {
+        var headCols = habitsList.map(function (h) {
+          return '<th class="hm-col-head" title="' + esc(h.name) + '"><span>' + esc(h.name) + '</span></th>';
+        }).join('');
+        var counts = habitsList.map(function () { return 0; });
+        var bodyRows = '';
+        for (var d = 1; d <= mo.days; d++) {
+          var iso = Cal.toIso(2027, mo.index, d);
+          var cells = habitsList.map(function (h, hIdx) {
             var logs = (state.habitLogs && state.habitLogs[h.id]) || {};
-            var doneCount = 0;
-            var cells = '';
-            for (var d = 1; d <= mo.days; d++) {
-              var iso = Cal.toIso(2027, mo.index, d);
-              var done = Boolean(logs[iso]);
-              var active = Sto.isHabitActiveForDate(h, iso);
-              if (done) doneCount++;
-              cells += '<span class="hm-cell' + (done ? ' is-done' : '') + (!active ? ' is-off' : '') + '"' +
-                (done ? ' style="background:' + esc(moColor) + ';border-color:' + esc(moColor) + ';"' : '') +
-                ' title="' + esc(h.name + ' · ' + Cal.formatShortBr(iso) + (done ? ' · feito' : (active ? ' · não feito' : ' · não programado'))) + '"></span>';
-            }
+            var done = Boolean(logs[iso]);
+            var active = Sto.isHabitActiveForDate(h, iso);
+            if (done) counts[hIdx]++;
             return (
-              '<div class="hm-row">' +
-                '<span class="hm-name" title="' + esc(h.name) + '">' + esc(h.name) + '</span>' +
-                '<div class="hm-cells" style="grid-template-columns:repeat(' + mo.days + ', minmax(0, 1fr));">' + cells + '</div>' +
-                '<span class="hm-count">' + doneCount + '</span>' +
-              '</div>'
+              '<td>' +
+                '<span class="hm-cell' + (done ? ' is-done' : '') + (!active ? ' is-off' : '') + '"' +
+                  (done ? ' style="background:' + esc(moColor) + ';border-color:' + esc(moColor) + ';"' : '') +
+                  ' title="' + esc(h.name + ' · ' + Cal.formatShortBr(iso) + (done ? ' · feito' : (active ? ' · não feito' : ' · não programado'))) + '"></span>' +
+              '</td>'
             );
-          }).join('')
-        : '<p class="page-subtitle" style="margin:0;">Cadastre um hábito acima para acompanhar aqui.</p>';
+          }).join('');
+          bodyRows += '<tr><th class="hm-day-num" scope="row">' + d + '</th>' + cells + '</tr>';
+        }
+        var footCols = counts.map(function (cnt) {
+          return '<td class="hm-foot-count">' + cnt + '</td>';
+        }).join('');
+        tableHtml = (
+          '<div class="hm-table-wrap">' +
+            '<table class="hm-table">' +
+              '<thead><tr><th class="hm-day-head">Dia</th>' + headCols + '</tr></thead>' +
+              '<tbody>' + bodyRows + '</tbody>' +
+              '<tfoot><tr><th class="hm-day-head">✓</th>' + footCols + '</tr></tfoot>' +
+            '</table>' +
+          '</div>'
+        );
+      } else {
+        tableHtml = '<p class="page-subtitle" style="margin:0;">Cadastre um hábito acima para acompanhar aqui.</p>';
+      }
       return (
         '<article class="hm-month">' +
           '<div class="hm-month-head">' +
             '<strong style="color:' + esc(moColor) + ';">' + esc(mo.name) + '</strong>' +
             '<button type="button" class="btn btn-sm" data-action="open-month" data-month="' + mo.index + '">Abrir →</button>' +
           '</div>' +
-          (habitsList.length
-            ? '<div class="hm-row hm-row-head"><span class="hm-name">Hábito</span><div class="hm-cells" style="grid-template-columns:repeat(' + mo.days + ', minmax(0, 1fr));">' + headCells + '</div><span class="hm-count">✓</span></div>'
-            : '') +
-          rows +
+          tableHtml +
         '</article>'
       );
     }).join('');
